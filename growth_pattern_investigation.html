@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom Investigations — Growth Patterns</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  @keyframes popIn { 0%{opacity:0;transform:translateY(8px) scale(.98)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+  .animate-pop { animation: popIn .3s ease-out forwards; }
+  .pattern-svg { display: block; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-rose-500/30">
+
+<header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center shadow-lg shadow-rose-500/20">
+        <i data-lucide="workflow" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-white">Axiom Investigations</h1>
+        <p class="text-[11px] text-slate-400">Patterns · Data · Rules · Justification</p>
+      </div>
+    </div>
+    <nav class="flex items-center gap-1.5 overflow-x-auto py-1">
+      <select id="inv-select" onchange="switchInv(this.value)" class="bg-slate-800 text-white border border-slate-700 text-xs font-bold rounded-lg px-2 py-1 focus:outline-none"></select>
+      <a href="graphing.html" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">Calculator</a>
+      <a href="index.html" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">Portal</a>
+    </nav>
+  </div>
+</header>
+
+<div class="bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+  <span class="text-slate-400">Progress saves automatically</span>
+  <button onclick="startFresh()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3 py-1 rounded-lg">Start Fresh</button>
+</div>
+
+<div class="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 md:p-6">
+  <main id="stage-container" class="lg:col-span-8 space-y-6"></main>
+  <aside class="lg:col-span-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl flex flex-col h-[600px] sticky top-24">
+      <div class="p-4 border-b border-slate-800 flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-600 to-pink-500 flex items-center justify-center text-white">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white">Axiom AI Math Tutor</h3>
+          <span class="text-[11px] text-emerald-400">Live Socratic Guidance</span>
+        </div>
+      </div>
+      <div id="chat-stream" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3">
+        <div class="bg-slate-800 border border-slate-700 text-slate-200 p-3 rounded-xl text-xs">
+          <span class="text-[10px] font-bold text-rose-400 uppercase block mb-1">Axiom AI</span>
+          Welcome to Growth Patterns! Work through the parts in order. Use the "Ask Axiom" buttons on the rule-writing and explanation parts to get feedback before you commit to an answer.
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60 rounded-b-2xl flex items-center gap-2">
+        <input id="chat-input" onkeydown="if(event.key==='Enter') sendChat()" placeholder="Ask Axiom for a hint..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-rose-400 focus:outline-none">
+        <button onclick="sendChat()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2 rounded-xl text-sm">Send</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// =====================================================================
+// ============ CONFIG & STATE =========================================
+// =====================================================================
+const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+const STORAGE_KEY = 'axiom-investigations-v2';
+
+let state = {
+  currentInv: 'growth-patterns',
+  data: {}
+};
+
+function ensureInv(id) {
+  if (!state.data[id]) state.data[id] = { parts: {} };
+  if (!state.data[id].parts) state.data[id].parts = {};
+  return state.data[id];
+}
+function ensurePart(invId, partId) {
+  const inv = ensureInv(invId);
+  if (!inv.parts[partId]) inv.parts[partId] = { done: false, value: '', cells: {} };
+  return inv.parts[partId];
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d && typeof d === 'object') {
+      state.currentInv = d.currentInv || state.currentInv;
+      state.data = d.data || {};
+    }
+  } catch (e) {}
+}
+
+// =====================================================================
+// ============ HELPERS ================================================
+// =====================================================================
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function numVal(raw) {
+  if (typeof raw === 'number') return raw;
+  let s = String(raw ?? '').replace(/−/g, '-').replace(/[^0-9.+\-]/g, '').trim();
+  if (s === '' || s === '+' || s === '-') return NaN;
+  const n = Number(s);
+  return isNaN(n) ? NaN : n;
+}
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// =====================================================================
+// ============ PATTERN SVG BUILDERS ===================================
+// =====================================================================
+function svgPurpleL(n) {
+  const cell = 22, pad = 4;
+  const cols = n + 1, rows = 2;
+  const W = pad * 2 + cols * cell;
+  const H = pad * 2 + rows * cell;
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="pattern-svg">`;
+  for (let c = 0; c < cols; c++) {
+    out += `<rect x="${pad + c * cell}" y="${pad}" width="${cell - 2}" height="${cell - 2}" fill="#a855f7" stroke="#0f172a" stroke-width="1.5"/>`;
+  }
+  for (let c = 0; c < cols - 1; c++) {
+    out += `<rect x="${pad + c * cell}" y="${pad + cell}" width="${cell - 2}" height="${cell - 2}" fill="#a855f7" stroke="#0f172a" stroke-width="1.5"/>`;
+  }
+  out += `</svg>`;
+  return out;
+}
+
+function svgRedSquare(n) {
+  const cell = 18, pad = 4;
+  const cols = n + 1, rows = n + 1;
+  const W = pad * 2 + cols * cell;
+  const H = pad * 2 + rows * cell;
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="pattern-svg">`;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r === rows - 1 && c === cols - 1) continue;
+      out += `<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell - 2}" height="${cell - 2}" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/>`;
+    }
+  }
+  out += `</svg>`;
+  return out;
+}
+
+function svgGreenSquares(n) {
+  const cell = 16, pad = 4;
+  const leftCols = n, gapCols = 1, rightCols = n + 1;
+  const totalCols = leftCols + gapCols + rightCols;
+  const totalRows = n + 1;
+  const W = pad * 2 + totalCols * cell;
+  const H = pad * 2 + totalRows * cell;
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="pattern-svg">`;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      out += `<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell - 2}" height="${cell - 2}" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/>`;
+    }
+  }
+  const startC = n + gapCols;
+  for (let r = 0; r < n + 1; r++) {
+    for (let c = 0; c < n + 1; c++) {
+      out += `<rect x="${pad + (startC + c) * cell}" y="${pad + r * cell}" width="${cell - 2}" height="${cell - 2}" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/>`;
+    }
+  }
+  out += `</svg>`;
+  return out;
+}
+
+function svgCircleChords(n) {
+  const size = 220, cx = 110, cy = 110;
+  const R = n <= 3 ? 55 : n <= 5 ? 75 : 92;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    let deg = i * (360 / n);
+    // Slight deterministic jitter for n>=6 so no 3 chords are concurrent
+    // (a regular hexagon has 3 diameters meeting at the center → 30 regions instead of 31)
+    if (n >= 6) deg += (((i * 7 + 3) % 11) - 5) * 0.55;
+    const rad = deg * Math.PI / 180;
+    pts.push({ x: cx + R * Math.cos(rad), y: cy + R * Math.sin(rad) });
+  }
+  let out = `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" class="pattern-svg">`;
+  out += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>`;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      out += `<line x1="${pts[i].x.toFixed(1)}" y1="${pts[i].y.toFixed(1)}" x2="${pts[j].x.toFixed(1)}" y2="${pts[j].y.toFixed(1)}" stroke="#22d3ee" stroke-width="1.1" opacity="0.85"/>`;
+    }
+  }
+  pts.forEach(p => {
+    out += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>`;
+  });
+  out += `</svg>`;
+  return out;
+}
+
+const SVG_BUILDERS = { svgPurpleL, svgRedSquare, svgGreenSquares, svgCircleChords };
+
+// =====================================================================
+// ============ INVESTIGATION DATA =====================================
+// =====================================================================
+const INVESTIGATIONS = [
+  {
+    id: 'growth-patterns',
+    title: 'Growth Patterns',
+    subtitle: 'Visual patterns → data tables → rules → justification',
+    level: 'MYP 1–2 · Levels 1–8',
+    intro: 'Explore three growth patterns. For each one, record the data in a table, describe how the pattern grows, find a general rule, and justify why it works.',
+    sections: [
+      {
+        id: 'A',
+        label: 'Part A — Purple Pattern',
+        color: '#a855f7',
+        note: 'Levels 1–4',
+        pattern: { svgFn: 'svgPurpleL', show: [1, 2, 3] },
+        parts: [
+          {
+            id: 'a1', type: 'text',
+            prompt: 'How do you see the pattern growing? Describe what changes from one figure to the next.',
+            keywords: [
+              ['add', 'plus', 'more', 'increase'],
+              ['2', 'two'],
+              ['top', 'side', 'row', 'column', 'bar', 'strip', 'square', 'block', 'edge']
+            ],
+            minLength: 30,
+            hint: 'From one figure to the next, you add one square on the top and one below it — so 2 new squares each time.'
+          },
+          {
+            id: 'a2', type: 'table',
+            prompt: 'Continue the pattern to figure 6 and record the data in the table. Compute the first difference S(n) − S(n−1).',
+            columns: [
+              { key: 'n', label: 'Figure n', fixed: true },
+              { key: 'S', label: 'Squares S(n)', editable: true },
+              { key: 'd1', label: 'First difference', editable: true, hint: 'S(n) − S(n−1)' }
+            ],
+            rows: [
+              { n: 1, S: 3, d1: null },
+              { n: 2, S: 5, d1: 2 },
+              { n: 3, S: 7, d1: 2 },
+              { n: 4, S: 9, d1: 2 },
+              { n: 5, S: 11, d1: 2 },
+              { n: 6, S: 13, d1: 2 }
+            ]
+          },
+          {
+            id: 'a3', type: 'text',
+            prompt: 'What do you notice about the first differences?',
+            keywords: [['2', 'two', 'same', 'constant', 'equal', 'always']],
+            minLength: 15,
+            hint: 'They are all the same (2). A constant first difference means the growth is linear — an arithmetic sequence.'
+          },
+          {
+            id: 'a4', type: 'expression',
+            prompt: 'Write a rule S(n) for the number of squares in figure n.',
+            at: [1, 2, 3, 5, 10],
+            values: [3, 5, 7, 11, 21],
+            hint: 'A constant first difference means S(n) = kn + c. Try k = 2: S(1) = 3 → 2(1) + c = 3 → c = 1. Rule: S(n) = 2n + 1.',
+            askAxiom: true
+          },
+          {
+            id: 'a5', type: 'numeric',
+            prompt: 'Using your rule, which figure has exactly 25 squares?',
+            value: 12, tol: 0.01,
+            hint: 'Solve 2n + 1 = 25.'
+          },
+          {
+            id: 'a6', type: 'text',
+            prompt: 'If I had 52 squares, which figure in the sequence could I make? Explain your answer.',
+            keywords: [
+              ['no', 'not possible', 'impossible', 'cannot', "can't", 'doesn', "doesn't", '25.5', 'half', 'between', '51', '53', 'odd']
+            ],
+            minLength: 25,
+            hint: '2n + 1 = 52 → n = 25.5 — not a whole number. So no single figure uses exactly 52 squares; it would fall between figures 25 (51 squares) and 26 (53 squares).'
+          }
+        ]
+      },
+      {
+        id: 'B',
+        label: 'Part B — Red Pattern',
+        color: '#dc2626',
+        note: 'Levels 1–4 · challenge',
+        pattern: { svgFn: 'svgRedSquare', show: [1, 2, 3] },
+        parts: [
+          {
+            id: 'b1', type: 'text',
+            prompt: 'How do you "see" this new pattern growing? How is it different from the purple pattern?',
+            keywords: [
+              ['square', 'grid', 'row', 'column', 'layer', 'grow', 'add'],
+              ['corner', 'missing', 'minus', 'less', 'one less', 'take', 'remove']
+            ],
+            minLength: 30,
+            hint: 'Each figure is a square of side n+1 with the bottom-right corner removed. Unlike purple, the number of new squares added each time keeps increasing.'
+          },
+          {
+            id: 'b2', type: 'table',
+            prompt: 'Record the data for figures 1 through 6. Compute the first and second differences.',
+            columns: [
+              { key: 'n', label: 'Figure n', fixed: true },
+              { key: 'S', label: 'Squares S(n)', editable: true },
+              { key: 'd1', label: 'First difference', editable: true },
+              { key: 'd2', label: 'Second difference', editable: true, hint: 'd1(n) − d1(n−1)' }
+            ],
+            rows: [
+              { n: 1, S: 3, d1: null, d2: null },
+              { n: 2, S: 8, d1: 5, d2: null },
+              { n: 3, S: 15, d1: 7, d2: 2 },
+              { n: 4, S: 24, d1: 9, d2: 2 },
+              { n: 5, S: 35, d1: 11, d2: 2 },
+              { n: 6, S: 48, d1: 13, d2: 2 }
+            ]
+          },
+          {
+            id: 'b3', type: 'text',
+            prompt: 'What do you notice about the second differences, and what does that tell you about the rule?',
+            keywords: [
+              ['2', 'two', 'same', 'constant', 'equal'],
+              ['quadratic', 'square', 'n²', 'n^2', 'n2', 'second', 'coefficient', 'leading']
+            ],
+            minLength: 20,
+            hint: 'The second differences are all 2. A constant second difference means the rule is quadratic (has an n² term), and since the second difference is 2, the coefficient of n² is 1.'
+          },
+          {
+            id: 'b4', type: 'expression',
+            prompt: 'Write a rule S(n) for the number of squares in figure n.',
+            at: [1, 2, 3, 4, 5, 10],
+            values: [3, 8, 15, 24, 35, 120],
+            hint: 'Constant second difference 2 → rule is n² + bn + c. Try n² + 2n: at n=1 → 3 ✓, at n=2 → 8 ✓.',
+            askAxiom: true
+          },
+          {
+            id: 'b5', type: 'numeric',
+            prompt: 'Using your rule, if S(n) = 99 what is n?',
+            value: 9, tol: 0.01,
+            hint: 'Solve n² + 2n = 99 → n² + 2n − 99 = 0 → (n + 11)(n − 9) = 0 → n = 9.'
+          }
+        ]
+      },
+      {
+        id: 'C',
+        label: 'Part C — Green Pattern',
+        color: '#22c55e',
+        note: 'Levels 5–8',
+        pattern: { svgFn: 'svgGreenSquares', show: [1, 2, 3] },
+        parts: [
+          {
+            id: 'c1', type: 'text',
+            prompt: 'Explain the new pattern. How is it different from the previous two?',
+            keywords: [
+              ['square', 'squares'],
+              ['two', '2', 'both', 'pair', 'two different'],
+              ['side', 'size', 'larger', 'smaller', 'different', 'n+1', 'bigger', 'grow']
+            ],
+            minLength: 30,
+            hint: 'Each figure is made of TWO squares side by side: a smaller n×n square and a larger (n+1)×(n+1) square.'
+          },
+          {
+            id: 'c2', type: 'table',
+            prompt: 'Record the data for figures 1 through 5. Compute the first and second differences.',
+            columns: [
+              { key: 'n', label: 'Figure n', fixed: true },
+              { key: 'S', label: 'Squares S(n)', editable: true },
+              { key: 'd1', label: 'First difference', editable: true },
+              { key: 'd2', label: 'Second difference', editable: true }
+            ],
+            rows: [
+              { n: 1, S: 5, d1: null, d2: null },
+              { n: 2, S: 13, d1: 8, d2: null },
+              { n: 3, S: 25, d1: 12, d2: 4 },
+              { n: 4, S: 41, d1: 16, d2: 4 },
+              { n: 5, S: 61, d1: 20, d2: 4 }
+            ]
+          },
+          {
+            id: 'c3', type: 'text',
+            prompt: 'What is the second difference, and what does it tell you about the rule?',
+            keywords: [
+              ['4', 'four'],
+              ['quadratic', 'square', 'n²', 'n^2', 'n2', 'coefficient', 'leading', '2', 'twice', 'double']
+            ],
+            minLength: 20,
+            hint: 'The second difference is 4 (not 2). That means the coefficient of n² is 2 (not 1), because each n² term contributes 2 to the second difference — and there are two of them.'
+          },
+          {
+            id: 'c4', type: 'expression',
+            prompt: 'Write a rule S(n) for the number of squares in figure n.',
+            at: [1, 2, 3, 4, 5, 10],
+            values: [5, 13, 25, 41, 61, 221],
+            hint: 'Since the figure is n² + (n+1)², expand to get 2n² + 2n + 1. Check n=1: 2 + 2 + 1 = 5 ✓.',
+            askAxiom: true
+          },
+          {
+            id: 'c5', type: 'numeric',
+            prompt: 'Using your rule, find S(10).',
+            value: 221, tol: 0.5,
+            hint: 'Substitute n = 10: 2(100) + 2(10) + 1 = 221.'
+          },
+          {
+            id: 'c6', type: 'text',
+            prompt: 'SHOW that your rule works AND explain WHY it works. Use the visual decomposition of the figure.',
+            keywords: [
+              ['n²', 'n^2', 'n2', 'squared', 'n squared'],
+              ['(n+1)', 'n+1', 'next square', 'larger square', 'bigger square']
+            ],
+            minLength: 60,
+            hint: 'Each figure is literally n² squares PLUS (n+1)² squares. So S(n) = n² + (n+1)² = 2n² + 2n + 1. The rule is not a coincidence — it matches the physical decomposition of the figure.',
+            askAxiom: true
+          },
+          {
+            id: 'euclid-proof',
+            title: "Euclid's Proof Problem",
+            subtitle: 'Regions in a circle — when does a pattern break?',
+            level: 'MYP 4–5 · Levels 5–8',
+            intro: 'Connect every pair of points on a circle with straight lines and count the regions. First look for a pattern — then find out whether it holds.',
+            sections: [
+              {
+                id: 'A',
+                label: 'Part A — The Pattern (1 to 5 points)',
+                color: '#22d3ee',
+                note: 'Observe · Tabulate · Predict',
+                pattern: { svgFn: 'svgCircleChords', show: [1, 2, 3, 4, 5] },
+                parts: [
+                  {
+                    id: 'q1', type: 'table',
+                    prompt: 'Look at the diagrams above and complete the table.',
+                    columns: [
+                      { key: 'n', label: 'Number of points on the circle', fixed: true },
+                    { key: 'R', label: 'Number of different regions in the circle', editable: true }
+                   ],
+                   rows: [
+                      { n: 1, R: 1 },
+                      { n: 2, R: 2 },
+                      { n: 3, R: 4 },
+                      { n: 4, R: 8 },
+                      { n: 5, R: 16 }
+                    ],
+                    hint: 'Count every enclosed region inside the circle, including the ones cut off by the chords near the edge. Don\'t forget the outside-looking pieces between the chords and the circle.'
+                 },
+                 {
+                    id: 'q2a', type: 'numeric',
+                    prompt: 'What do you predict will be the number of regions if there are SIX points on the circle?',
+                    value: 32, tol: 0.01,
+                    hint: 'Look at 1, 2, 4, 8, 16 — each number is double the one before. Double 16.'
+                  },
+                  {
+                    id: 'q2b', type: 'numeric',
+                    prompt: 'What about SEVEN points?',
+                    value: 64, tol: 0.01,
+                    hint: 'Double your prediction for six points.'
+                  },
+                  {
+                    id: 'q2c', type: 'text',
+                    prompt: 'Explain your reasoning for these predictions.',
+                    keywords: [
+                      ['double', 'times 2', 'multiply by 2', 'times two', 'doubling', 'x2', '×2', '2^n', '2^(n-1)', 'powers of 2']
+                    ],
+                    minLength: 25,
+                    hint: 'Each time a point is added, the number of regions doubles: 1 → 2 → 4 → 8 → 16 → 32 → 64.'
+                  },
+                  {
+                    id: 'q3', type: 'expression',
+                    prompt: 'Write down a conjecture formula R(n) predicting how many regions there will be in any circle based on this pattern.',
+                    at: [1, 2, 3, 4, 5, 6, 7],
+                    values: [1, 2, 4, 8, 16, 32, 64],
+                    hint: 'Doubling every time means R(n) = 2^(n-1). Check n=1 → 1, n=2 → 2, n=3 → 4.',
+                    askAxiom: true
+                  },
+                
+                  {
+                    id: 'q4', type: 'text',
+                    prompt: 'Do your results in this activity PROVE the statement you wrote in question 3? Explain.',
+                    keywords: [
+                      ['no', 'not prove', 'does not prove', "doesn't prove", 'cannot prove', 'not enough', 'insufficient', 'not proof', 'unproven', 'only'],
+                      ['test', 'example', 'case', 'pattern', 'more', 'larger', 'general', 'proof', 'prove', 'counterexample', 'n=6', 'six']
+                    ],
+                    minLength: 35,
+                    hint: 'Testing 5 cases shows the pattern is consistent so far — but a pattern in a finite number of cases is never a proof. A rule must hold for ALL n, which needs reasoning/justification.',
+                    askAxiom: true
+                  }
+                ]
+              },
+              {
+                id: 'B',
+                label: 'Part B — The Reveal (6 and 7 points)',
+                color: '#f43f5e',
+                note: 'Count · Compare · Reflect',
+                pattern: { svgFn: 'svgCircleChords', show: [6, 7] },
+                parts: [
+                  {
+                    id: 'q5', type: 'table',
+                    prompt: 'Look at the diagrams above and count the number of regions in the circles when there are SIX points and SEVEN points.',
+                    columns: [
+                      { key: 'n', label: 'Number of points on the circle', fixed: true },
+                      { key: 'R', label: 'Number of different regions in the circle', editable: true }
+                    ],
+                    rows: [
+                      { n: 6, R: 31 },
+                      { n: 7, R: 57 }
+                    ],
+                    hint: 'Count carefully — there are more regions than you might expect, and a few very small ones near the middle. For 6 points the answer is 31 (not 32); for 7 points it is 57 (not 64).'
+                  },
+                  {
+                    id: 'q6', type: 'text',
+                    prompt: 'Was your conjecture true? Explain.',
+                    keywords: [
+                      ['no', 'false', 'wrong', 'incorrect', 'not true', 'failed', 'fail', 'breaks', 'broken', 'not 32', 'not 64'],
+                      ['31', '57', '32', '64', 'different', 'off', 'less', 'smaller', 'fewer']
+                    ],
+                    minLength: 25,
+                    hint: 'No — 6 points gives 31 (not 32) and 7 points gives 57 (not 64). The doubling pattern breaks when chords start crossing each other in more complicated ways.',
+                    askAxiom: true
+                  },
+                  {
+                    id: 'q7', type: 'text',
+                    prompt: 'Is establishing a pattern enough proof? Explain.',
+                    keywords: [
+                      ['no', 'not enough', 'insufficient', 'cannot', "can't", 'never enough', 'not sufficient'],
+                      ['proof', 'prove', 'counterexample', 'justify', 'reasoning', 'why', 'deductive', 'general', 'all cases', 'logic']
+                    ],
+                    minLength: 35,
+                    hint: 'No. A pattern can hold for many cases and then fail — as it did here at 6 points. Proof requires showing WHY the rule must hold for every case (e.g., a general argument or formula), not just checking examples.',
+                    askAxiom: true
+                  }
+                ]
+              }
+            ]
+          }          
+        ]
+      }
+    ]
+  }
+];
+
+// =====================================================================
+// ============ EXPRESSION EVALUATOR ===================================
+// =====================================================================
+function buildExprFn(raw) {
+  let s = String(raw || '').trim().toLowerCase();
+  if (!s) return null;
+  s = s.replace(/[−–—]/g, '-').replace(/÷/g, '/').replace(/×|·/g, '*');
+  s = s.replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4').replace(/⁵/g, '^5');
+  s = s.replace(/^[a-z]\s*(?:\(\s*[a-z]\s*\))?\s*=\s*/i, '');
+  s = s.replace(/\^/g, '**');
+  s = s.replace(/(\d)([a-z(])/g, '$1*$2');
+  s = s.replace(/([a-z])(\d)/g, '$1*$2');
+  s = s.replace(/(\))(\()/g, ')*(');
+  s = s.replace(/([a-z)])(\()/g, '$1*$2');
+  s = s.replace(/(\))([a-z])/g, '$1*$2');
+  s = s.replace(/(\d)(\()/g, '$1*$2');
+  if (!/^[0-9a-z+\-*/().\s]+$/.test(s)) return null;
+  try {
+    const fn = new Function('n', 'x', `"use strict"; return (${s});`);
+    const test = fn(5, 5);
+    if (!isFinite(test)) return null;
+    return fn;
+  } catch (e) { return null; }
+}
+
+function checkPart(part, partState) {
+  if (part.type === 'numeric') {
+    const v = numVal(partState.value);
+    return isFinite(v) && Math.abs(v - part.value) <= (part.tol ?? 0.01);
+  }
+  if (part.type === 'expression') {
+    const s = String(partState.value || '').trim();
+    if (!s) return false;
+    const fn = buildExprFn(s);
+    if (!fn) return false;
+    const tol = part.tol ?? 0.05;
+    for (let i = 0; i < part.at.length; i++) {
+      let y;
+      try { y = fn(part.at[i], part.at[i]); } catch (e) { return false; }
+      if (!isFinite(y)) return false;
+      if (Math.abs(y - part.values[i]) > tol) return false;
+    }
+    return true;
+  }
+  if (part.type === 'text') {
+    const s = String(partState.value || '').trim();
+    if (s.length < (part.minLength || 20)) return false;
+    const l = s.toLowerCase();
+    for (const group of (part.keywords || [])) {
+      if (!group.some(k => l.includes(k))) return false;
+    }
+    return true;
+  }
+  if (part.type === 'table') {
+    const cells = partState.cells || {};
+    for (const row of part.rows) {
+      for (const col of part.columns) {
+        if (col.fixed) continue;
+        const key = `${row.n}-${col.key}`;
+        const expected = row[col.key];
+        const actual = (cells[key] || '').trim();
+        if (expected === null || expected === undefined) {
+          if (actual !== '' && actual !== '-' && actual !== '—' && actual.toLowerCase() !== 'na') {
+            return false;
+          }
+        } else {
+          const v = numVal(actual);
+          if (!isFinite(v) || Math.abs(v - expected) > 0.01) return false;
+        }
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+// =====================================================================
+// ============ RENDERING ==============================================
+// =====================================================================
+function isPartDone(invId, partId) {
+  const inv = ensureInv(invId);
+  return !!(inv.parts[partId] && inv.parts[partId].done);
+}
+function isSectionComplete(inv, invId, section) {
+  return section.parts.every(p => isPartDone(invId, p.id));
+}
+function findPart(inv, partId) {
+  for (const sec of inv.sections) {
+    for (const p of sec.parts) {
+      if (p.id === partId) return { part: p, section: sec };
+    }
+  }
+  return null;
+}
+
+function renderPatternFigures(section) {
+  const builder = SVG_BUILDERS[section.pattern.svgFn];
+  const figs = section.pattern.show;
+  return `
+    <div class="flex flex-wrap justify-center gap-8 items-end py-4">
+      ${figs.map(n => `
+        <div class="text-center">
+          <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase tracking-wider">Figure ${n}</div>
+          ${builder(n)}
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function renderTextPart(invId, part, partState, locked) {
+  const done = partState.done;
+  const dis = done || locked ? 'disabled' : '';
+  const id = `in-${invId}-${part.id}`;
+  const value = partState.value || '';
+  const askBtn = (!done && !locked && part.askAxiom) ? `<button type="button" onclick="askAxiom('${invId}','${part.id}')" class="text-[11px] font-bold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-2.5 py-1.5 rounded-lg">💬 Ask Axiom</button>` : '';
+  const checkBtn = (!done && !locked) ? `<button type="button" onclick="checkTextPart('${invId}','${part.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>` : '';
+  const hintBtn = (!done && !locked) ? `<button type="button" onclick="toggleHint('${invId}','${part.id}')" class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2.5 py-1.5 rounded-lg">Hint</button>` : '';
+  return `
+    <div class="bg-slate-950 border ${done ? 'border-emerald-500/40' : locked ? 'border-slate-800 opacity-60' : 'border-slate-800'} rounded-xl p-4 space-y-2">
+      <p class="text-sm text-slate-200">${escapeHtml(part.prompt)}</p>
+      <textarea id="${id}" rows="3" ${dis} oninput="updateValue('${invId}','${part.id}',this.value)" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-cyan-400">${escapeHtml(value)}</textarea>
+      <div class="flex flex-wrap items-center gap-2">${checkBtn} ${askBtn} ${hintBtn}</div>
+      <div id="hint-${invId}-${part.id}" class="hidden text-xs text-cyan-200 bg-slate-900 border border-slate-800 rounded-lg p-3"><strong class="block mb-1 text-cyan-300">Hint</strong>${escapeHtml(part.hint || '')}</div>
+      <div id="fb-${invId}-${part.id}" class="text-xs font-semibold"></div>
+    </div>`;
+}
+
+function renderNumericPart(invId, part, partState, locked) {
+  const done = partState.done;
+  const dis = done || locked ? 'disabled' : '';
+  const id = `in-${invId}-${part.id}`;
+  const value = partState.value || '';
+  const checkBtn = (!done && !locked) ? `<button type="button" onclick="checkNumericPart('${invId}','${part.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>` : '';
+  const hintBtn = (!done && !locked) ? `<button type="button" onclick="toggleHint('${invId}','${part.id}')" class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2.5 py-1.5 rounded-lg">Hint</button>` : '';
+  return `
+    <div class="bg-slate-950 border ${done ? 'border-emerald-500/40' : locked ? 'border-slate-800 opacity-60' : 'border-slate-800'} rounded-xl p-4 space-y-2">
+      <p class="text-sm text-slate-200">${escapeHtml(part.prompt)}</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="${id}" type="text" ${dis} value="${escapeHtml(value)}" oninput="updateValue('${invId}','${part.id}',this.value)" onkeydown="if(event.key==='Enter') checkNumericPart('${invId}','${part.id}')" class="w-32 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-sm" placeholder="answer">
+        ${checkBtn} ${hintBtn}
+      </div>
+      <div id="hint-${invId}-${part.id}" class="hidden text-xs text-cyan-200 bg-slate-900 border border-slate-800 rounded-lg p-3"><strong class="block mb-1 text-cyan-300">Hint</strong>${escapeHtml(part.hint || '')}</div>
+      <div id="fb-${invId}-${part.id}" class="text-xs font-semibold"></div>
+    </div>`;
+}
+
+function renderExpressionPart(invId, part, partState, locked) {
+  const done = partState.done;
+  const dis = done || locked ? 'disabled' : '';
+  const id = `in-${invId}-${part.id}`;
+  const value = partState.value || '';
+  const checkBtn = (!done && !locked) ? `<button type="button" onclick="checkExpressionPart('${invId}','${part.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>` : '';
+  const askBtn = (!done && !locked && part.askAxiom) ? `<button type="button" onclick="askAxiom('${invId}','${part.id}')" class="text-[11px] font-bold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-2.5 py-1.5 rounded-lg">💬 Ask Axiom</button>` : '';
+  const hintBtn = (!done && !locked) ? `<button type="button" onclick="toggleHint('${invId}','${part.id}')" class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2.5 py-1.5 rounded-lg">Hint</button>` : '';
+  return `
+    <div class="bg-slate-950 border ${done ? 'border-emerald-500/40' : locked ? 'border-slate-800 opacity-60' : 'border-slate-800'} rounded-xl p-4 space-y-2">
+      <p class="text-sm text-slate-200">${escapeHtml(part.prompt)}</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-sm text-slate-400">S(n) =</span>
+        <input id="${id}" type="text" ${dis} value="${escapeHtml(value)}" oninput="updateValue('${invId}','${part.id}',this.value)" onkeydown="if(event.key==='Enter') checkExpressionPart('${invId}','${part.id}')" class="w-64 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-sm" placeholder="e.g. 2n + 1">
+        ${checkBtn} ${askBtn} ${hintBtn}
+      </div>
+      <div id="hint-${invId}-${part.id}" class="hidden text-xs text-cyan-200 bg-slate-900 border border-slate-800 rounded-lg p-3"><strong class="block mb-1 text-cyan-300">Hint</strong>${escapeHtml(part.hint || '')}</div>
+      <div id="fb-${invId}-${part.id}" class="text-xs font-semibold"></div>
+    </div>`;
+}
+
+function renderTablePart(invId, part, partState, locked) {
+  const done = partState.done;
+  const cells = partState.cells || {};
+  const dis = done || locked ? 'disabled' : '';
+  const headerHTML = `<tr class="bg-slate-900/60 text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+    ${part.columns.map(col => `<th class="px-3 py-2 text-left">${escapeHtml(col.label)}</th>`).join('')}
+  </tr>`;
+  const rowsHTML = part.rows.map(row => {
+    const tds = part.columns.map(col => {
+      if (col.fixed) {
+        return `<td class="px-3 py-2 text-slate-300 font-mono">${row[col.key]}</td>`;
+      }
+      const key = `${row.n}-${col.key}`;
+      const val = cells[key] || '';
+      return `<td class="px-3 py-2">
+        <input id="cell-${invId}-${part.id}-${key}" type="text" ${dis} value="${escapeHtml(val)}" oninput="updateCell('${invId}','${part.id}','${key}',this.value)" class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center font-mono text-white text-sm" placeholder="${row[col.key] === null ? '—' : ''}">
+      </td>`;
+    }).join('');
+    return `<tr class="border-t border-slate-800">${tds}</tr>`;
+  }).join('');
+  const checkBtn = (!done && !locked) ? `<button type="button" onclick="checkTablePart('${invId}','${part.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>` : '';
+  const hintBtn = (!done && !locked) ? `<button type="button" onclick="toggleHint('${invId}','${part.id}')" class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2.5 py-1.5 rounded-lg">Hint</button>` : '';
+  return `
+    <div class="bg-slate-950 border ${done ? 'border-emerald-500/40' : locked ? 'border-slate-800 opacity-60' : 'border-slate-800'} rounded-xl p-4 space-y-3">
+      <p class="text-sm text-slate-200">${escapeHtml(part.prompt)}</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border border-slate-800 rounded-lg">
+          <thead>${headerHTML}</thead>
+          <tbody>${rowsHTML}</tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">${checkBtn} ${hintBtn}</div>
+      <div id="hint-${invId}-${part.id}" class="hidden text-xs text-cyan-200 bg-slate-900 border border-slate-800 rounded-lg p-3"><strong class="block mb-1 text-cyan-300">Hint</strong>${escapeHtml(part.hint || 'Fill in the cells. A "—" cell means there is no previous figure to subtract from.')}</div>
+      <div id="fb-${invId}-${part.id}" class="text-xs font-semibold"></div>
+    </div>`;
+}
+
+function renderPart(invId, part, locked) {
+  const partState = ensurePart(invId, part.id);
+  if (part.type === 'text') return renderTextPart(invId, part, partState, locked);
+  if (part.type === 'numeric') return renderNumericPart(invId, part, partState, locked);
+  if (part.type === 'expression') return renderExpressionPart(invId, part, partState, locked);
+  if (part.type === 'table') return renderTablePart(invId, part, partState, locked);
+  return '';
+}
+
+function renderSection(inv, section, index, allSections) {
+  const locked = index > 0 && !isSectionComplete(inv, inv.id, allSections[index - 1]);
+  const doneCount = section.parts.filter(p => isPartDone(inv.id, p.id)).length;
+  const total = section.parts.length;
+  const allDone = doneCount === total;
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 animate-pop">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider" style="color: ${section.color}">${escapeHtml(section.note || '')}</span>
+        <h2 class="text-xl font-bold text-white">${escapeHtml(section.label)}</h2>
+      </div>
+      ${locked
+        ? `<span class="text-xs text-slate-500">🔒 Complete the previous part first</span>`
+        : allDone
+          ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ Complete</span>`
+          : `<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">${doneCount} / ${total}</span>`}
+    </div>
+    ${section.pattern ? renderPatternFigures(section) : ''}
+    <div class="space-y-3 ${locked ? 'pointer-events-none opacity-60' : ''}">
+      ${section.parts.map(p => renderPart(inv.id, p, locked)).join('')}
+    </div>
+  </section>`;
+}
+
+function renderInvestigation() {
+  const inv = INVESTIGATIONS.find(i => i.id === state.currentInv) || INVESTIGATIONS[0];
+  const invState = ensureInv(inv.id);
+  const allDone = inv.sections.every(sec => isSectionComplete(inv, inv.id, sec));
+  const totalParts = inv.sections.reduce((acc, s) => acc + s.parts.length, 0);
+  const doneParts = inv.sections.reduce((acc, s) => acc + s.parts.filter(p => isPartDone(inv.id, p.id)).length, 0);
+  return `
+    <div class="bg-gradient-to-r from-slate-900 via-rose-950/30 to-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-400">${escapeHtml(inv.level || '')}</span>
+          <h1 class="text-2xl font-bold text-white">${escapeHtml(inv.title)}</h1>
+          <p class="text-sm text-slate-300 mt-1">${escapeHtml(inv.subtitle || '')}</p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">${doneParts} / ${totalParts} parts</span>
+      </div>
+      <p class="text-xs text-slate-400 pt-2 border-t border-slate-800">${escapeHtml(inv.intro || '')}</p>
+    </div>
+    ${allDone ? `<div class="bg-emerald-950/50 border border-emerald-500/50 rounded-2xl p-6 text-center space-y-3 animate-pop">
+      <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/30 border-2 border-emerald-400 flex items-center justify-center text-3xl">🏆</div>
+      <h2 class="text-xl font-bold text-emerald-300">Investigation complete!</h2>
+      <p class="text-sm text-slate-200">You worked all the way through — from visual patterns to rules and justifications.</p>
+    </div>` : ''}
+    ${inv.sections.map((sec, i) => renderSection(inv, sec, i, inv.sections)).join('')}
+  `;
+}
+
+function showInvestigation(invId) {
+  const inv = INVESTIGATIONS.find(i => i.id === invId) || INVESTIGATIONS[0];
+  state.currentInv = inv.id;
+  document.getElementById('stage-container').innerHTML = renderInvestigation();
+  if (window.lucide) lucide.createIcons();
+  document.getElementById('inv-select').value = inv.id;
+  saveState();
+}
+
+function switchInv(id) {
+  showInvestigation(id);
+  populateSelector();
+}
+
+function populateSelector() {
+  const sel = document.getElementById('inv-select');
+  if (!sel) return;
+  sel.innerHTML = INVESTIGATIONS.map(inv => {
+    const totalParts = inv.sections.reduce((acc, s) => acc + s.parts.length, 0);
+    const doneParts = inv.sections.reduce((acc, s) => acc + s.parts.filter(p => isPartDone(inv.id, p.id)).length, 0);
+    const check = doneParts === totalParts ? '✓ ' : '';
+    return `<option value="${inv.id}">${check}${inv.title} (${doneParts}/${totalParts})</option>`;
+  }).join('');
+}
+
+// =====================================================================
+// ============ PART INPUT HANDLERS ====================================
+// =====================================================================
+function updateValue(invId, partId, value) {
+  const ps = ensurePart(invId, partId);
+  ps.value = value;
+  saveState();
+}
+
+function updateCell(invId, partId, cellKey, value) {
+  const ps = ensurePart(invId, partId);
+  if (!ps.cells) ps.cells = {};
+  ps.cells[cellKey] = value;
+  saveState();
+}
+
+function toggleHint(invId, partId) {
+  document.getElementById(`hint-${invId}-${partId}`)?.classList.toggle('hidden');
+}
+
+function markPartDone(invId, partId) {
+  const ps = ensurePart(invId, partId);
+  ps.done = true;
+  saveState();
+  const inv = INVESTIGATIONS.find(i => i.id === invId);
+  if (inv.sections.every(sec => isSectionComplete(inv, invId, sec)) && typeof confetti === 'function') {
+    confetti({ particleCount: 160, spread: 100, origin: { y: 0.6 } });
+  }
+  populateSelector();
+  showInvestigation(invId);
+}
+
+function setFeedback(invId, partId, msg, ok) {
+  const fb = document.getElementById(`fb-${invId}-${partId}`);
+  if (!fb) return;
+  fb.className = `text-xs font-semibold ${ok ? 'text-emerald-400' : 'text-rose-400'}`;
+  fb.textContent = msg;
+}
+
+function checkNumericPart(invId, partId) {
+  const found = findPart(INVESTIGATIONS.find(i => i.id === invId), partId);
+  if (!found) return;
+  const part = found.part;
+  const ps = ensurePart(invId, partId);
+  if (checkPart(part, ps)) {
+    markPartDone(invId, partId);
+  } else {
+    setFeedback(invId, partId, 'Not quite. Try again or click Hint.', false);
+  }
+}
+
+function checkExpressionPart(invId, partId) {
+  const found = findPart(INVESTIGATIONS.find(i => i.id === invId), partId);
+  if (!found) return;
+  const part = found.part;
+  const ps = ensurePart(invId, partId);
+  if (checkPart(part, ps)) {
+    markPartDone(invId, partId);
+  } else {
+    setFeedback(invId, partId, 'Not quite — your rule doesn\'t match the data at every test point. Try again, or use "Ask Axiom" for feedback.', false);
+  }
+}
+
+function checkTextPart(invId, partId) {
+  const found = findPart(INVESTIGATIONS.find(i => i.id === invId), partId);
+  if (!found) return;
+  const part = found.part;
+  const ps = ensurePart(invId, partId);
+  if (checkPart(part, ps)) {
+    markPartDone(invId, partId);
+  } else {
+    setFeedback(invId, partId, 'Not quite — mention the key idea in your own words. Try again or click Hint. You can also "Ask Axiom" for feedback.', false);
+  }
+}
+
+function checkTablePart(invId, partId) {
+  const inv = INVESTIGATIONS.find(i => i.id === invId);
+  const found = findPart(inv, partId);
+  if (!found) return;
+  const part = found.part;
+  const ps = ensurePart(invId, partId);
+  if (checkPart(part, ps)) {
+    markPartDone(invId, partId);
+  } else {
+    // Highlight wrong cells
+    const cells = ps.cells || {};
+    let wrongCount = 0;
+    part.rows.forEach(row => {
+      part.columns.forEach(col => {
+        if (col.fixed) return;
+        const key = `${row.n}-${col.key}`;
+        const el = document.getElementById(`cell-${invId}-${partId}-${key}`);
+        if (!el) return;
+        const expected = row[col.key];
+        const actual = (cells[key] || '').trim();
+        let wrong = false;
+        if (expected === null || expected === undefined) {
+          if (actual !== '' && actual !== '-' && actual !== '—' && actual.toLowerCase() !== 'na') wrong = true;
+        } else {
+          const v = numVal(actual);
+          if (!isFinite(v) || Math.abs(v - expected) > 0.01) wrong = true;
+        }
+        if (wrong) {
+          el.classList.add('border-rose-500');
+          el.classList.remove('border-slate-600');
+          wrongCount++;
+        } else {
+          el.classList.add('border-emerald-500');
+          el.classList.remove('border-slate-600');
+        }
+      });
+    });
+    setFeedback(invId, partId, `Not quite — ${wrongCount} cell${wrongCount === 1 ? '' : 's'} need fixing (highlighted in red).`, false);
+  }
+}
+
+// =====================================================================
+// ============ AXIOM FEEDBACK =========================================
+// =====================================================================
+async function askAxiom(invId, partId) {
+  const inv = INVESTIGATIONS.find(i => i.id === invId);
+  if (!inv) return;
+  const found = findPart(inv, partId);
+  if (!found) return;
+  const part = found.part;
+  const ps = ensurePart(invId, partId);
+  const text = (ps.value || '').trim();
+  if (!text) {
+    setFeedback(invId, partId, 'Write your answer first, then Ask Axiom to review it.', false);
+    return;
+  }
+  const msg = `I am working on the "${inv.title}" investigation.\n\nQuestion: "${part.prompt}"\n\nMy answer: "${text}"\n\nPlease review my answer. Is it correct? If not, what should I change, and can you explain why?`;
+  await sendChatWithMessage(msg);
+}
+
+// =====================================================================
+// ============ CHAT ===================================================
+// =====================================================================
+function currentContext() {
+  const inv = INVESTIGATIONS.find(i => i.id === state.currentInv) || INVESTIGATIONS[0];
+  const invState = ensureInv(inv.id);
+  // Find the first unfinished part across sections
+  for (const sec of inv.sections) {
+    for (const p of sec.parts) {
+      if (!isPartDone(inv.id, p.id)) {
+        return `Investigation: ${inv.title}. Section: ${sec.label}. Next part: ${p.prompt.slice(0, 200)}`;
+      }
+    }
+  }
+  return `Investigation: ${inv.title}. All parts complete.`;
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  await sendChatWithMessage(msg);
+}
+
+async function sendChatWithMessage(msg) {
+  const stream = document.getElementById('chat-stream');
+  stream.innerHTML += `<div class="bg-rose-600 text-white p-2.5 rounded-xl text-xs self-end max-w-[85%]">${escapeHtml(msg)}</div>`;
+  const tid = 't-' + Date.now();
+  stream.innerHTML += `<div id="${tid}" class="bg-slate-800 p-2.5 rounded-xl text-xs text-slate-400 animate-pulse">Axiom is thinking...</div>`;
+  stream.scrollTop = stream.scrollHeight;
+  let reply = null;
+  try {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 15000);
+    const res = await fetch(BACKEND_URL + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({
+        message: msg,
+        student_id: 'investigations-student',
+        problem_text: currentContext()
+      })
+    });
+    if (res.ok) { const d = await res.json(); reply = d.reply || d.response || d.message; }
+  } catch (e) {}
+  document.getElementById(tid)?.remove();
+  if (!reply) reply = 'Good question — compare your rule with the data table. Does it produce the right S(n) for n = 1, 2, 3? And look at how the figure is built — can you decompose it?';
+  stream.innerHTML += `<div class="bg-slate-800 border border-slate-700 text-slate-200 p-2.5 rounded-xl text-xs"><span class="text-[10px] font-bold text-rose-400 block">Axiom AI</span>${reply}</div>`;
+  stream.scrollTop = stream.scrollHeight;
+}
+
+// =====================================================================
+// ============ RESET ==================================================
+// =====================================================================
+function startFresh() {
+  if (!confirm('Start fresh? This clears all your progress on every investigation.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = { currentInv: state.currentInv, data: {} };
+  populateSelector();
+  showInvestigation(state.currentInv);
+}
+
+// =====================================================================
+// ============ BOOT ===================================================
+// =====================================================================
+window.addEventListener('load', () => {
+  loadState();
+  populateSelector();
+  showInvestigation(state.currentInv || 'growth-patterns');
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

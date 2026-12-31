@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Algebra Lab — Inquiry Based Learning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; height: 100vh; overflow: hidden; display: flex; }
+        .font-lab { font-family: 'Fredoka One', cursive; }
+        
+        /* Scale CSS */
+        .scale-container { position: relative; width: 100%; height: 350px; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 20px; }
+        .scale-beam { position: absolute; top: 40px; width: 95%; height: 12px; background: #64748b; border-radius: 6px; transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: center; }
+        .scale-pivot { position: absolute; top: 40px; width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 180px solid #334155; z-index: 0; }
+        
+        .pan { position: absolute; top: 40px; width: 200px; min-height: 120px; background: rgba(30, 41, 59, 0.9); border: 2px solid #475569; border-radius: 12px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 10px; transition: top 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .pan.left { left: 1%; }
+        .pan.right { right: 1%; }
+        
+        .item-box { width: 44px; height: 44px; background: #fbbf24; border-radius: 8px; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #000; font-size: 1.2rem; box-shadow: inset -3px -3px 0 rgba(0,0,0,0.2); }
+        .item-weight { width: 30px; height: 30px; background: #38bdf8; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #000; font-size: 0.9rem; cursor: pointer; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.2); transition: transform 0.2s; }
+        .item-weight:hover { transform: scale(1.1); }
+
+        /* Drag and Drop */
+        .draggable-word { cursor: grab; user-select: none; }
+        .draggable-word:active { cursor: grabbing; }
+        .drop-zone { border: 2px dashed #475569; border-radius: 8px; display: flex; justify-content: center; align-items: center; transition: all 0.2s; min-width: 40px; min-height: 40px; }
+        .drop-zone.drag-over { border-color: #22d3ee; background: rgba(34, 211, 238, 0.1); }
+
+        /* Chat */
+        .chat-bubble { border-radius: 12px; padding: 12px; max-width: 85%; font-size: 0.875rem; line-height: 1.5; }
+        .chat-bubble.student { background-color: #2563eb; color: white; margin-left: auto; }
+        .chat-bubble.ai { background-color: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+        
+        /* Animations */
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop { animation: pop 0.3s ease-out forwards; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        
+        /* Vertical Math UI */
+        .vertical-math input { background: #1e293b; border: 1px solid #475569; border-radius: 4px; text-align: center; color: white; font-family: monospace; }
+        .vertical-math input:focus { outline: none; border-color: #22d3ee; }
+
+        /* OBNOXIOUS WRONG SCREEN */
+        .obnoxious-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+        .obnoxious-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .obnoxious-text {
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            font-size: 120px;
+            color: #ef4444;
+            -webkit-text-stroke: 4px white;
+            text-shadow: 8px 8px 0 #000;
+            animation: shake 0.1s infinite;
+            letter-spacing: 10px;
+        }
+        @keyframes shake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-2deg); }
+            20% { transform: translate(-3px, 0px) rotate(2deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(2deg); }
+            50% { transform: translate(-1px, 2px) rotate(-2deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-2deg); }
+            80% { transform: translate(-1px, -1px) rotate(2deg); }
+            90% { transform: translate(2px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-2deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-900">
+
+    <!-- OBNOXIOUS WRONG OVERLAY -->
+    <div class="obnoxious-overlay" id="obnoxious-overlay">
+        <div class="obnoxious-text">WRONG!</div>
+    </div>
+
+    <!-- LEFT SIDE: THE LAB WORKSPACE -->
+    <div class="flex-1 flex flex-col relative h-full">
+        
+        <!-- Lab Header -->
+        <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center z-10 shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-cyan-600 rounded-lg flex justify-center items-center text-white"><i data-lucide="flask-conical"></i></div>
+                <div>
+                    <h1 class="text-xl font-bold font-lab text-white">The Algebra Lab</h1>
+                    <p class="text-xs text-cyan-400">Inquiry-Based Discovery</p>
+                </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="flex gap-2">
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-cyan-600 text-white transition-colors" id="dot-1">1</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-2">2</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-3">3</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-4">4</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-5">5</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-6">6</div>
+            </div>
+        </div>
+
+       <!-- AXIOM SAVE / RESUME BAR -->
+        <div class="no-print bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-sm shrink-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <label for="axiom-student-name" class="font-bold text-cyan-300">Student Name:</label>
+                <input id="axiom-student-name" type="text" placeholder="Enter your full name..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-cyan-500" />
+                <button type="button" onclick="axiomSaveLab(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">💾 Save Progress</button>
+                <button type="button" onclick="axiomClearLab()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3 py-1.5 rounded-lg text-xs">Start Fresh</button>
+            </div>
+            <span class="text-xs text-slate-400">Progress saves automatically</span>
+        </div>
+
+        <div id="axiom-resume-banner" class="hidden no-print bg-emerald-950/80 border-b border-emerald-500/50 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-sm shrink-0">
+            <div class="text-emerald-100"><strong>Welcome back<span id="axiom-resume-name"></span>!</strong> Saved <span id="axiom-resume-time"></span>.</div>
+            <div class="flex gap-2">
+                <button type="button" onclick="axiomResumeLab()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Resume Session</button>
+                <button type="button" onclick="axiomDiscardSavedLab()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold px-3 py-1.5 rounded-lg text-xs">Start Fresh</button>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 p-8 overflow-y-auto relative" id="lab-content">
+            
+            <!-- ================= STAGE 1 ================= -->
+            <div id="stage-1" class="stage-panel max-w-2xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 1: The Mystery Box</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6">
+                    <div id="s1-content" class="text-center mb-6"></div>
+                    <div class="bg-slate-900 p-6 rounded-lg flex flex-col items-center justify-center min-h-[150px]" id="s1-input-area"></div>
+                </div>
+            </div>
+
+            <!-- ================= STAGE 2 ================= -->
+            <div id="stage-2" class="stage-panel hidden max-w-5xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 2: The Balance Scale</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 flex flex-col md:flex-row gap-8 items-center">
+                    <div class="flex-1 w-full">
+                        <p class="mb-4 text-center">Isolate the box (x) by clicking weights to remove them from BOTH sides.</p>
+                        <div class="scale-container">
+                            <div class="scale-pivot"></div>
+                            <div class="scale-beam" id="scale-beam">
+                                <div class="pan left" id="pan-left"></div>
+                                <div class="pan right" id="pan-right"></div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-6">
+                            <p class="text-lg">Current: <span class="font-mono text-xl font-bold text-white" id="scale-eq-display">x + 2 = 4</span></p>
+                            <button onclick="resetScale()" class="text-xs text-cyan-400 underline mt-2 hover:text-white transition">Reset Scale</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 w-full opacity-0 transition-opacity duration-500" id="s2-vertical-reveal">
+                        <p class="mb-4 text-center text-emerald-400 font-bold">Here is what that looks like algebraically:</p>
+                        <div class="bg-slate-900 p-6 rounded-xl font-mono text-xl border border-slate-700 flex flex-col items-center w-full max-w-xs mx-auto">
+                            <div class="flex items-center mb-2 w-full justify-between px-4">
+                                <span class="text-white" id="s2v-left">x + 2</span><span>=</span><span class="text-white" id="s2v-right">4</span>
+                            </div>
+                            <div class="flex items-center mb-2 text-red-400 w-full justify-between px-4">
+                                <span id="s2v-op-left">- 2</span><span></span><span id="s2v-op-right">- 2</span>
+                            </div>
+                            <div class="w-full border-t border-slate-600 my-1"></div>
+                            <div class="flex items-center w-full justify-between px-4">
+                                <span class="font-bold text-white">x</span><span>=</span><span class="font-bold text-emerald-400" id="s2v-ans">2</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-center mt-6">
+                            <button id="s2-next-btn" onclick="nextScale()" class="hidden bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-lg transition">Next Scale →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= STAGE 3 ================= -->
+            <div id="stage-3" class="stage-panel hidden max-w-2xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 3: The Vertical Method</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6">
+                    <p class="mb-6 text-center text-slate-300">Solve these without the visual scale. What inverse operation do you need to apply to both sides?</p>
+                    <div class="bg-slate-900 p-8 rounded-xl border border-slate-700 flex flex-col items-center" id="s3-container"></div>
+                </div>
+            </div>
+
+            <!-- ================= STAGE 4 ================= -->
+            <div id="stage-4" class="stage-panel hidden max-w-5xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 4: The Word Translator</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6">
+                    <p class="mb-4 text-center">Drag the math operation to the words that represent it.</p>
+                    
+                    <div class="flex justify-center gap-6 mb-8 sticky top-0 bg-slate-800 py-4 z-10">
+                        <div class="draggable-word bg-cyan-600 text-white font-bold text-2xl px-6 py-2 rounded-lg shadow-lg cursor-grab" draggable="true" ondragstart="drag(event)" id="op-plus">+</div>
+                        <div class="draggable-word bg-cyan-600 text-white font-bold text-2xl px-6 py-2 rounded-lg shadow-lg cursor-grab" draggable="true" ondragstart="drag(event)" id="op-minus">−</div>
+                        <div class="draggable-word bg-cyan-600 text-white font-bold text-2xl px-6 py-2 rounded-lg shadow-lg cursor-grab" draggable="true" ondragstart="drag(event)" id="op-mult">×</div>
+                        <div class="draggable-word bg-cyan-600 text-white font-bold text-2xl px-6 py-2 rounded-lg shadow-lg cursor-grab" draggable="true" ondragstart="drag(event)" id="op-div">÷</div>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="s4-grid"></div>
+                    
+                    <div class="flex justify-end mt-6">
+                        <button onclick="checkStage4()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-8 rounded-lg transition">Check Translations</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= STAGE 5 ================= -->
+            <div id="stage-5" class="stage-panel hidden max-w-3xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 5: Word Problems</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6">
+                    <p class="mb-6">Translate the sentence into an equation, identify the inverse operation, and solve it.</p>
+                    <div class="bg-slate-900 p-8 rounded-xl border border-slate-700 flex flex-col items-center" id="s5-container"></div>
+                </div>
+            </div>
+
+            <!-- ================= STAGE 6 ================= -->
+            <div id="stage-6" class="stage-panel hidden max-w-2xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 6: Lab Report & Reflection</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6">
+                    <p class="mb-4">Inquiry-based learning requires us to reflect on what we've discovered. Please answer the reflection question below.</p>
+                    
+                    <div class="bg-slate-900 p-4 rounded-lg mb-6">
+                        <label class="block text-sm text-slate-400 mb-2">Reflection: How are inverse operations used to solve equations? What happens when an equation has multiple steps (like 2x + 3 = 11)?</label>
+                        <textarea id="reflection-input" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white h-32 focus:outline-none focus:border-cyan-500" placeholder="Type your reflection here..."></textarea>
+                    </div>
+                    
+                    <p class="text-sm text-amber-400 mb-6"><i data-lucide="info" class="inline w-4 h-4"></i> Once you submit your reflection, you can download your 2-page Lab Worksheet PDF.</p>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="finishLab()" class="bg-amber-500 hover:bg-amber-400 text-black font-bold py-3 px-8 rounded-lg transition">Complete Lab & Generate PDF</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- RIGHT SIDE: AI TUTOR CHAT -->
+    <div class="w-80 md:w-96 bg-slate-900 flex flex-col shadow-2xl border-l border-slate-800 z-20 h-full">
+        <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-500 flex items-center justify-center text-white">
+                <img src="chat.png" class="w-8 h-10">
+            </div>
+            <div>
+                <h2 class="text-sm font-bold text-white">Axiom Lab Assistant</h2>
+                <p class="text-[10px] text-cyan-400">Ask me for help at any stage!</p>
+            </div>
+        </div>
+
+        <div id="chat-stream" class="flex-1 p-4 overflow-y-auto space-y-4">
+            <div class="chat-bubble ai">
+                <span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>
+                Welcome to the Algebra Lab! I will be your guide. If you get stuck on a stage, just ask me!
+            </div>
+        </div>
+
+        <div class="p-4 bg-slate-950 border-t border-slate-800">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendMessage()" placeholder="Ask Axiom..." class="flex-1 bg-slate-800 text-white text-sm border border-slate-700 rounded-xl px-4 py-2 focus:outline-none focus:border-cyan-500">
+                <button onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-500 text-white p-2 rounded-xl transition">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRUE/FALSE MODAL FOR STAGE 2 -->
+    <div id="s2-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-slate-800 p-8 rounded-2xl text-center border border-slate-600 shadow-2xl max-w-md w-full">
+            <h3 class="text-xl font-bold text-white mb-6">To solve an equation we use the inverse operation.</h3>
+            <div class="flex justify-center gap-4">
+                <button onclick="checkTF(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg transition text-lg">True</button>
+                <button onclick="checkTF(false)" class="bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-8 rounded-lg transition text-lg">False</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+        
+        let currentStage = 1;
+        let stageData = {
+            stage1: "", stage2: false, stage3: [], stage4: false, stage5: [], stage6: ""
+        };
+
+        async function loadLogoForPdf() {
+            const candidates = ['logobanner.png', 'logo-banner.png', 'logo.png'];
+            for (const file of candidates) {
+                try {
+                    if (location.protocol === 'file:') continue;
+                    const res = await fetch(file);
+                    if (!res.ok) continue;
+                    const blob = await res.blob();
+                    // make sure it's actually an image
+                    if (!blob.type.startsWith('image/')) continue;
+                    return await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.onerror = () => resolve(null);
+                        reader.readAsDataURL(blob);
+                    });
+                } catch (e) {}
+            }
+            return null;
+        }    
+
+        // Helper to get exact context for Axiom AI
+        function getCurrentProblemContext() {
+            if (currentStage === 1) {
+                const p = s1Problems[s1Index];
+                return `Stage 1 (Mystery Box). Current prompt: "${p.hint || 'Intro to variables'}".`;
+            }
+            if (currentStage === 2) {
+                const p = s2Problems[s2Index];
+                return `Stage 2 (Balance Scale). Equation: x + ${p.left} = ${p.right}. Current scale state: x + ${currentLeft} = ${currentRight}. Target x = ${p.x}.`;
+            }
+            if (currentStage === 3) {
+                const p = s3Problems[s3Index];
+                return `Stage 3 (Vertical Method). Equation: ${p.eq}. Expected inverse operation: ${p.op}. Target x = ${p.ans}.`;
+            }
+            if (currentStage === 4) {
+                return `Stage 4 (Word Translator). Matching math keywords (Sum, Difference, Product, Quotient, etc.) to +, -, *, /.`;
+            }
+            if (currentStage === 5) {
+                const p = s5Problems[s5Index];
+                return `Stage 5 (Word Problems). Problem: "${p.text}". Expected equation: ${p.eq}, Inverse op: ${p.op}, Answer: x = ${p.ans}.`;
+            }
+            return `Stage 6 (Final Reflection).`;
+        }
+
+        // Helper to trigger Axiom AI automatically when a student gets stuck
+        function askAxiomForHelp(studentAttempt, mistakeSummary) {
+            const stream = document.getElementById('chat-stream');
+            if (!stream) return;
+
+            const context = getCurrentProblemContext();
+            const autoPrompt = `[System Auto-Check] ${context} The student just submitted: "${studentAttempt}". Issue: ${mistakeSummary}. Give a short, encouraging 1-2 sentence Socratic hint without giving away the final answer.`;
+        
+            callAxiomAPI(autoPrompt, true, mistakeSummary);
+        }
+
+        // --- STAGE 1: MYSTERY BOX, EXPRESSIONS, & THE WRONG MOMENT ---
+        let s1Index = 0;
+        const s1Problems = [
+            { type: 'intro', html: `
+                <p class="text-lg mb-4">In algebra, a <strong>variable</strong> is a symbol (usually a letter) that stands for an unknown number.</p>
+                <p class="mb-6">Think of a variable like a <strong>mystery box</strong>. We don't know what's inside yet, but we know it holds a specific value. Let's look at a box:</p>
+                <div class="flex justify-center mb-6">
+                    <div class="w-24 h-24 bg-amber-400 rounded-xl flex justify-center items-center text-4xl font-bold text-black shadow-[inset_-5px_-5px_0_rgba(0,0,0,0.2)] cursor-pointer hover:scale-105 transition" onclick="revealVariable()">
+                        <span id="box-content" class="font-lab">?</span>
+                    </div>
+                </div>
+                <p class="text-center font-bold text-amber-400 mb-6" id="variable-reveal-text">Click the box to reveal its hidden value.</p>
+            `, hint: "" },
+            { type: 'expr', calc: (x) => x + 3, html: '<span class="text-2xl text-white font-mono">[box] + 3</span>', hint: "Try putting any number in the box!" },
+            { type: 'expr', calc: (x) => 4*x - 9, html: '<span class="text-2xl text-white font-mono">4[box] - 9</span>', hint: "Multiply your number by 4, then subtract 9." },
+            { type: 'expr', calc: (x) => x*x + 2*x, html: '<span class="text-2xl text-white font-mono">[box]² + 2[box]</span>', hint: "Square your number, then add 2 times your number." },
+            { type: 'eq', calc: (x) => 2*x + 3, target: 11, html: '<span class="text-2xl text-white font-mono">2[box] + 3 = 11</span>', hint: "Now we have an equals sign. Put 5 in the box. What happens?" }
+        ];
+
+        function loadS1Problem() {
+            const p = s1Problems[s1Index];
+            const content = document.getElementById('s1-content');
+            const inputArea = document.getElementById('s1-input-area');
+        
+            content.innerHTML = `
+                ${p.hint ? `<p class="text-lg mb-4">${p.hint}</p>` : ''}
+                ${p.type === 'intro' ? p.html : `<div class="bg-slate-900 p-6 rounded-xl inline-block border border-slate-700">${p.html}</div>`}
+            `;
+
+            if (p.type === 'intro') {
+                inputArea.innerHTML = `
+                    <div class="w-full max-w-lg">
+                        <label class="block text-sm text-slate-400 mb-2">In your own words, how is a box and a variable the same?</label>
+                        <input type="text" id="s1-input" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white focus:outline-none focus:border-cyan-500" placeholder="Type your answer here...">
+                        <button onclick="submitS1Intro()" class="mt-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-lg w-full">Submit & Continue</button>
+                    </div>
+                `;
+            } else if (p.type === 'expr') {
+                inputArea.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <input type="number" id="s1-input" class="w-24 bg-slate-800 border-2 border-cyan-500 rounded-lg text-center text-2xl text-white font-bold p-2 focus:outline-none">
+                        <button onclick="submitS1Expr()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-lg transition">Plug In</button>
+                    </div>
+                    <div id="s1-result" class="mt-4 text-xl font-mono text-cyan-300 min-h-[30px]"></div>
+                `;
+            } else if (p.type === 'eq') {
+                inputArea.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <input type="number" id="s1-input" class="w-24 bg-slate-800 border-2 border-cyan-500 rounded-lg text-center text-2xl text-white font-bold p-2 focus:outline-none">
+                        <button onclick="submitS1EqWrong()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-lg transition">Check Answer</button>
+                    </div>
+                    <div id="s1-result" class="mt-4 text-xl font-mono text-cyan-300 min-h-[30px]"></div>
+                `;
+            }
+        }
+
+        function revealVariable() {
+            document.getElementById('box-content').innerText = "5";
+            document.getElementById('variable-reveal-text').innerText = "The box held the number 5! The letter 'x' works exactly the same way.";
+        }
+
+        function submitS1Intro() {
+            const ans = document.getElementById('s1-input').value.trim();
+            if (ans.length < 4) { 
+                askAxiomForHelp(ans, "Student wrote a very short answer explaining how a mystery box is like a variable.");
+                return; 
+            }
+            s1Index = 1;
+            loadS1Problem();
+        }
+
+        function submitS1Expr() {
+            const val = parseFloat(document.getElementById('s1-input').value);
+            if (isNaN(val)) { alert("Please enter a number!"); return; }
+        
+            const p = s1Problems[s1Index];
+            const result = p.calc(val);
+            document.getElementById('s1-result').innerHTML = `If x = ${val}, then the expression equals <span class="text-emerald-400 font-bold text-2xl">${result}</span>`;
+        
+            if (!document.getElementById('s1-next-btn')) {
+                const btn = document.createElement('button');
+                btn.id = 's1-next-btn';
+                btn.className = 'mt-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-6 rounded-lg transition animate-pop';
+                btn.innerText = 'Next Challenge →';
+                btn.onclick = () => {
+                    s1Index++;
+                    loadS1Problem();
+                };
+                document.getElementById('s1-input-area').appendChild(btn);
+            }
+        }
+
+        function submitS1EqWrong() {
+            const val = parseFloat(document.getElementById('s1-input').value);
+        
+            // Looking for 13, because 2(5) + 3 = 13 (which does NOT equal 11)
+            if (val === 13) {
+                document.getElementById('s1-result') && (document.getElementById('s1-result').innerHTML = '');
+                document.getElementById('s1-result').innerHTML = `Left side = 13. Right side = 11 (Not Equal!).`;
+            
+                const overlay = document.getElementById('obnoxious-overlay');
+                overlay.classList.add('active');
+                
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                    // Replace inline input instead of browser prompt() so it never gets blocked
+                    document.getElementById('s1-input-area').innerHTML = `
+                        <div class="w-full max-w-lg animate-pop">
+                            <p class="text-amber-400 font-bold mb-2">Whoa! 2(5) + 3 = 13, not 11!</p>
+                            <label class="block text-sm text-slate-300 mb-2">What happened? State the difference between an expression and an equation:</label>
+                            <input type="text" id="s1-diff-input" class="w-full bg-slate-800 border border-cyan-500 rounded-lg p-3 text-white mb-3" placeholder="An expression has no equals sign, while an equation...">
+                            <button onclick="finishStage1()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-6 rounded-lg w-full">Save Discovery & Go to Stage 2 →</button>
+                        </div>
+                    `;
+                }, 2500);
+            } else {
+                askAxiomForHelp(isNaN(val) ? "blank" : val, "Student needs to evaluate 2(5) + 3 when 5 is placed in the box.");
+            }
+        }z
+
+        async function finishStage1() {
+            const diff = document.getElementById('s1-diff-input').value.trim();
+            if (diff.length < 10) {
+                alert("Please write a full sentence.");
+                return;
+            }
+
+            const btn = document.querySelector('#s1-input-area button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = 'Axiom is checking...';
+            btn.disabled = true;
+
+            const result = await checkAxiomConcept(1, diff, "Must explain that an expression has no equals sign and an equation does (or that an equation states two things are equal).");
+        
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+
+            if (result.startsWith("PASS")) {
+                stageData.stage1 = diff;
+                appendAxiomBubble(result.replace("PASS:", ""));
+                confetti({ particleCount: 40, spread: 60, origin: { y: 0.6 } });
+                setTimeout(() => {
+                    advanceStage(2);
+                    loadS2Scale(0);
+                }, 2000);
+            } else {
+                appendAxiomBubble(result.replace("FAIL:", ""));
+            }
+        }
+
+        // --- STAGE 2: SCALES ---
+        let s2Index = 0;
+        const s2Problems = [
+            { left: 2, right: 4, x: 2 },
+            { left: 3, right: 7, x: 4 },
+            { left: 1, right: 5, x: 4 }
+        ];
+        let currentLeft = 0;
+        let currentRight = 0;
+    
+        function loadS2Scale(index) {
+            const p = s2Problems[index];
+            currentLeft = p.left;
+            currentRight = p.right;
+            document.getElementById('s2-vertical-reveal').classList.add('opacity-0');
+            document.getElementById('s2-next-btn').classList.add('hidden');
+            document.getElementById('s2-next-btn').innerText = 'Next Scale →';
+            document.getElementById('s2-next-btn').onclick = () => { s2Index++; loadS2Scale(s2Index); };
+
+            document.getElementById('s2v-left').innerText = `x + ${p.left}`;
+                document.getElementById('s2v-left').innerText = `x + ${p.left}`;
+            document.getElementById('s2v-right').innerText = p.right;
+            document.getElementById('s2v-op-left').innerText =`- ${p.left}` 
+            document.getElementById('s2v-op-right').innerText = `- ${p.left}`;
+            document.getElementById('s2v-ans').innerText = p.x;
+            updateScale();
+        }
+        function updateScale() {
+            const leftPan = document.getElementById('pan-left');
+            const rightPan = document.getElementById('pan-right');
+            
+            leftPan.innerHTML = 'x';
+            rightPan.innerHTML = '';
+            for (let i = 0; i < currentLeft; i++) {
+                const w = document.createElement('div'); w.className = 'item-weight'; w.innerText = '+1'; w.onclick = () => removeWeight('left'); leftPan.appendChild(w);
+            }
+            for (let i = 0; i < currentRight; i++) {
+                const w = document.createElement('div'); w.className = 'item-weight'; w.innerText = '1'; w.onclick = () => removeWeight('right'); rightPan.appendChild(w);
+            }
+            let eqLeft = currentLeft === 0 ? "x" : "x + " + currentLeft;
+            document.getElementById('scale-eq-display').innerText = `${eqLeft} = ${currentRight}`;
+            const beam = document.getElementById('scale-beam');
+            const trueLeftWeight = s2Problems[s2Index].x + currentLeft;
+            const trueRightWeight = currentRight;
+            if (trueLeftWeight > trueRightWeight) {
+                beam.style.transform = 'rotate(10deg)';
+                leftPan.style.top = '60px'; rightPan.style.top = '20px';
+            } else if (trueRightWeight > trueLeftWeight) {
+                beam.style.transform = 'rotate(-10deg)';
+                leftPan.style.top = '20px'; rightPan.style.top = '60px';
+            } else {
+                beam.style.transform = 'rotate(0deg)';
+                leftPan.style.top = '40px'; rightPan.style.top = '40px';
+            }
+            if (currentLeft === 0 && currentRight === s2Problems[s2Index].x) {
+                document.getElementById('s2-vertical-reveal').classList.remove('opacity-0');
+                if (s2Index === 2) {
+                    document.getElementById('s2-modal').classList.remove('hidden');
+                } else {
+                    document.getElementById('s2-next-btn').classList.remove('hidden');
+                }
+            }
+        }
+        
+        function checkTF(ans) {
+            if (ans) {
+                stageData.stage2 = true;
+                document.getElementById('s2-modal').classList.add('hidden');
+                
+                // Show the explanation prompt instead of the next button
+                const revealArea = document.getElementById('s2-vertical-reveal');
+                document.getElementById('s2-next-btn').classList.add('hidden');
+                
+                if (!document.getElementById('s2-explain-area')) {
+                    revealArea.innerHTML += `
+                        <div id="s2-explain-area" class="mt-6 w-full animate-pop bg-slate-900 p-4 rounded-xl border border-slate-700">
+                            <p class="text-sm text-cyan-400 mb-2">Axiom Check: How does the balance scale relate to the vertical method?</p>
+                            <textarea id="s2-explanation" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white h-20 focus:outline-none focus:border-cyan-500" placeholder="They both..."></textarea>
+                            <button onclick="finishStage2()" class="mt-3 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-4 rounded-lg transition">Submit Explanation</button>
+                        </div>
+                    `;
+                }
+            } else {
+                askAxiomForHelp("False", "Student answered False on whether subtraction undoes addition to balance a scale.");
+            }
+        }
+
+        async function finishStage2() {
+            const text = document.getElementById('s2-explanation').value.trim();
+            if (text.length < 10) { alert("Please write a complete sentence."); return; }
+            
+            const btn = document.querySelector('#s2-explain-area button');
+            btn.innerHTML = 'Axiom is checking...';
+            btn.disabled = true;
+
+            const result = await checkAxiomConcept(2, text, "Must explain that whatever you do to one side of the equals sign (or scale), you must do to the other to keep it balanced, which is exactly what the vertical method shows.");
+            
+            btn.innerHTML = 'Submit Explanation';
+            btn.disabled = false;
+
+            if (result.startsWith("PASS")) {
+                appendAxiomBubble(result.replace("PASS:", ""));
+                confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => { advanceStage(3); loadS3Problem(0); }, 2000);
+            } else {
+                appendAxiomBubble(result.replace("FAIL:", ""));
+            }
+        }
+
+        function removeWeight(side) {
+            if (side === 'left' && currentLeft > 0) currentLeft--;
+            else if (side === 'right' && currentRight > 0) currentRight--;
+            updateScale();
+        }
+    
+        function resetScale() {
+            currentLeft = s2Problems[s2Index].left;
+            currentRight = s2Problems[s2Index].right;
+            updateScale();
+        }
+
+        // --- STAGE 3: VERTICAL MATH ---
+        let s3Index = 0;
+        const s3Problems = [
+            { eq: 'x - 6 = 9', validOps: ['+6'], ans: 15, left: 'x - 6', right: '9' },
+            { eq: '3x = 12', validOps: ['/3', '÷3'], ans: 4, left: '3x', right: '12' },
+            { eq: 'x + 8 = -10', validOps: ['-8'], ans: -18, left: 'x + 8', right: '-10' },
+            { eq: '-5x = -20', validOps: ['/-5', '÷-5'], ans: 4, left: '-5x', right: '-20' }
+        ];
+
+        function loadS3Problem(index) {
+            s3Index = index;
+            const p = s3Problems[index];
+            const container = document.getElementById('s3-container');
+            container.innerHTML = `
+                <div class="font-mono text-2xl mb-2 flex items-center justify-between w-64"> 
+                    <span>${p.left}</span><span>=</span><span>${p.right}</span> 
+                </div> 
+                <div class="flex items-center justify-between w-64 mb-2"> 
+                    <input type="text" id="s3-op" class="w-20 text-center text-red-400 font-bold" placeholder="?"> 
+                    <input type="text" id="s3-op2" class="w-20 text-center text-red-400 font-bold" placeholder="?"> 
+                </div> 
+                <div class="w-64 border-t-2 border-slate-600 mb-2"></div> 
+                <div class="font-mono text-2xl flex items-center justify-between w-64"> 
+                    <span>x</span><span>=</span> 
+                    <input type="number" id="s3-ans" class="w-20 text-center text-emerald-400 font-bold" placeholder="?"> 
+                </div> 
+                <button onclick="checkS3(${index})" class="mt-6 bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-8 rounded-lg transition">Submit</button>
+            `;
+        }
+
+        function normalizeOp(str) {
+            return str.replace(/\s+/g, '').replace(/÷/g, '/').replace(/[xX×]/g, '*').toLowerCase();
+        }
+
+        async function checkS3(index) {
+            const op1 = normalizeOp(document.getElementById('s3-op').value);
+            const op2 = normalizeOp(document.getElementById('s3-op2').value);
+            const ans = parseFloat(document.getElementById('s3-ans').value);
+            const p = s3Problems[index];
+            const op1Valid = p.validOps.includes(op1);
+            const op2Valid = p.validOps.includes(op2);
+            
+            if (op1Valid && op2Valid && ans === p.ans) {
+                stageData.stage3.push({ eq: p.eq, op: op1, ans: p.ans });
+                confetti({ particleCount: 30, spread: 50, origin: { y: 0.6 } });
+                
+                if (index < s3Problems.length - 1) {
+                    setTimeout(() => loadS3Problem(index + 1), 800);
+                } else {
+                    // Show Axiom Check prompt after the last equation
+                    const container = document.getElementById('s3-container');
+                    container.innerHTML += `
+                        <div class="mt-8 w-full max-w-md animate-pop bg-slate-900 p-4 rounded-xl border border-slate-700">
+                            <p class="text-sm text-cyan-400 mb-2">Axiom Check: What is an inverse operation and why do we use it to solve equations?</p>
+                            <textarea id="s3-explanation" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white h-20 focus:outline-none focus:border-cyan-500" placeholder="An inverse operation is..."></textarea>
+                            <button onclick="finishStage3()" class="mt-3 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-4 rounded-lg transition">Submit Explanation</button>
+                        </div>
+                    `;
+                    document.getElementById('s3-container').scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }
+            } else {
+                askAxiomForHelp(`Left op: "${op1}", Right op: "${op2}", x = ${ans}`, `Failed vertical check on ${p.eq}. Expected inverse op like ${p.validOps[0]} on both sides and x = ${p.ans}.`);
+            }
+        }
+
+        async function finishStage3() {
+            const text = document.getElementById('s3-explanation').value.trim();
+            if (text.length < 10) { alert("Please write a complete sentence."); return; }
+            
+            const btn = document.querySelector('#s3-container button:last-child');
+            btn.innerHTML = 'Axiom is checking...';
+            btn.disabled = true;
+
+            const result = await checkAxiomConcept(3, text, "Must explain that an inverse operation is the opposite math operation (like adding to undo subtracting) used to get the variable by itself.");
+            
+            btn.innerHTML = 'Submit Explanation';
+            btn.disabled = false;
+
+            if (result.startsWith("PASS")) {
+                appendAxiomBubble(result.replace("PASS:", ""));
+                confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => { advanceStage(4); loadStage4(); }, 2000);
+            } else {
+                appendAxiomBubble(result.replace("FAIL:", ""));
+            }
+        }
+
+        // --- STAGE 4: WORD TRANSLATOR ---
+        const s4Terms = [
+            { word: 'Sum', op: 'op-plus' }, { word: 'Difference', op: 'op-minus' }, { word: 'Product', op: 'op-mult' }, { word: 'Quotient', op: 'op-div' },
+            { word: 'Plus', op: 'op-plus' }, { word: 'Minus', op: 'op-minus' }, { word: 'Times', op: 'op-mult' }, { word: 'Divided by', op: 'op-div' },
+            { word: 'Increased by', op: 'op-plus' }, { word: 'Decreased by', op: 'op-minus' }, { word: 'Multiplied by', op: 'op-mult' }, { word: 'Per', op: 'op-div' },
+            { word: 'More than', op: 'op-plus' }, { word: 'Less than', op: 'op-minus' }, { word: 'Of', op: 'op-mult' }, { word: 'Ratio of', op: 'op-div' },
+            { word: 'Total of', op: 'op-plus' }, { word: 'Fewer than', op: 'op-minus' }, { word: 'Twice', op: 'op-mult' }, { word: 'Split evenly', op: 'op-div' }
+        ];
+
+        s4Terms.sort(() => Math.random() - 0.5);
+
+        function loadStage4() {
+            const grid = document.getElementById('s4-grid');
+            grid.innerHTML = s4Terms.map((t) => `  
+                <div class="bg-slate-900 p-3 rounded-lg border border-slate-600 flex justify-between items-center transition-colors" id="card-${t.word.replace(/\s+/g, '-')}">
+                <span class="text-sm text-slate-300 font-medium">${t.word}</span> 
+                <div class="drop-zone w-10 h-10" ondrop="drop(event)" ondragover="allowDrop(event)" data-word="${t.word}" data-ans="${t.op}" data-placed=""></div> 
+                </div>
+            `).join('');
+        }
+
+        function allowDrop(ev) { ev.preventDefault(); }
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+            ev.target.style.opacity = '0.5';
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            const draggedElement = document.getElementById(data);
+            if (!draggedElement) return;
+                draggedElement.style.opacity = '1';
+                // Ensure we target the .drop-zone even if dropped on an existing child inside it
+                const zone = ev.target.closest('.drop-zone');
+                if (zone) {
+                zone.innerHTML = '';
+                zone.dataset.placed = draggedElement.id;
+                zone.classList.remove('border-red-500', 'border-emerald-500');
+                const clone = draggedElement.cloneNode(true);
+                clone.id = 'clone-' + Math.random();
+                clone.setAttribute('draggable', 'false');
+                clone.classList.remove('cursor-grab');
+                clone.classList.add('cursor-default', 'scale-75');
+                zone.appendChild(clone);
+            }
+        }
+
+        async function checkStage4() {
+            const zones = document.querySelectorAll('#s4-grid .drop-zone');
+            let correctCount = 0;
+            let wrongWords = [];
+            
+            zones.forEach(zone => {
+                const expected = zone.dataset.ans;
+                const placed = zone.dataset.placed;
+                if (placed === expected) {
+                    correctCount++;
+                    zone.classList.remove('border-red-500');
+                    zone.classList.add('border-emerald-500', 'bg-emerald-950/30');
+                } else {
+                    zone.classList.remove('border-emerald-500');
+                    zone.classList.add('border-red-500', 'bg-red-950/30');
+                    wrongWords.push(zone.dataset.word);
+                }
+            });
+                
+            if (correctCount === zones.length) {
+                stageData.stage4 = true;
+                confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+                
+                // Append Axiom Check
+                const stage4Div = document.getElementById('stage-4');
+                if (!document.getElementById('s4-explain-area')) {
+                    stage4Div.innerHTML += `
+                        <div id="s4-explain-area" class="mt-6 bg-slate-800 p-6 rounded-xl border border-slate-700 animate-pop">
+                            <p class="text-sm text-cyan-400 mb-2">Axiom Check: How does understanding the meaning of words help you translate a word problem into an equation?</p>
+                            <textarea id="s4-explanation" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white h-20 focus:outline-none focus:border-cyan-500" placeholder="It helps because..."></textarea>
+                            <button onclick="finishStage4()" class="mt-3 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-4 rounded-lg transition">Submit Explanation</button>
+                        </div>
+                    `;
+                    stage4Div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }
+            } else {
+                askAxiomForHelp(`${correctCount}/${zones.length} matched`, `Student missed these keyword matches: ${wrongWords.slice(0, 4).join(', ')}${wrongWords.length > 4 ? '...' : ''}.`);
+            }
+        }
+
+        async function finishStage4() {
+            const text = document.getElementById('s4-explanation').value.trim();
+            if (text.length < 10) { alert("Please write a complete sentence."); return; }
+            
+            const btn = document.querySelector('#s4-explain-area button');
+            btn.innerHTML = 'Axiom is checking...';
+            btn.disabled = true;
+
+            const result = await checkAxiomConcept(4, text, "Must explain that specific words (keywords) translate directly to math operations (like 'sum' means +, 'product' means x), acting as a bridge between English and math.");
+            
+            btn.innerHTML = 'Submit Explanation';
+            btn.disabled = false;
+
+            if (result.startsWith("PASS")) {
+                appendAxiomBubble(result.replace("PASS:", ""));
+                confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => { advanceStage(5); loadS5Problem(0); }, 2000);
+            } else {
+                appendAxiomBubble(result.replace("FAIL:", ""));
+            }
+        }
+
+        // --- STAGE 5: WORD PROBLEMS ---
+        let s5Index = 0;
+        const s5Problems = [
+            { text: "The sum of a number and 5 is 12.", validEqs: ["x+5=12", "5+x=12", "12=x+5", "12=5+x"], validOps: ["-5"], ans: 7 },
+            { text: "Twice a number is 18.", validEqs: ["2x=18", "2x=18", "18=2x", "18=2x"], validOps: ["/2", "÷2"], ans: 9 },
+            { text: "6 less than a number is 10.", validEqs: ["x-6=10", "10=x-6"], validOps: ["+6"], ans: 16 },
+            { text: "The quotient of a number and 4 is 3.", validEqs: ["x/4=3", "x÷4=3", "3=x/4", "3=x÷4"], validOps: ["*4", "x4"], ans: 12 },
+            { text: "A number increased by 8 is 15.", validEqs: ["x+8=15", "8+x=15", "15=x+8", "15=8+x"], validOps: ["-8"], ans: 7 }
+        ];
+
+        function loadS5Problem(index) {
+            s5Index = index;
+            const p = s5Problems[index];
+            const container = document.getElementById('s5-container');
+            container.innerHTML = `
+                <div class="text-lg text-amber-300 mb-6 font-bold text-center">"${p.text}"</div>
+                <div class="space-y-4 w-full max-w-md">
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Write the equation:</label>
+                        <input type="text" id="s5-eq" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white focus:outline-none focus:border-cyan-500" placeholder="e.g., x + 5 = 12">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Inverse operation needed to solve (e.g., -5):</label>
+                        <input type="text" id="s5-op" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white focus:outline-none focus:border-cyan-500" placeholder="e.g., -5">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Solve for x:</label>
+                        <input type="number" id="s5-ans" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-emerald-400 font-bold focus:outline-none focus:border-cyan-500" placeholder="e.g., 7">
+                    </div>
+                    <button onclick="checkS5(${index})" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-lg transition mt-2">Submit</button>
+                </div>
+            `;
+        }
+
+        async function checkS5(index) {
+            const rawEq = document.getElementById('s5-eq').value;
+            const eq = rawEq.replace(/\s+/g, '').replace(/÷/g, '/').replace(/×/g, '*').toLowerCase();
+            const op = normalizeOp(document.getElementById('s5-op').value);
+            const ans = parseFloat(document.getElementById('s5-ans').value);
+            const p = s5Problems[index];
+            const eqValid = p.validEqs.includes(eq);
+            const opValid = p.validOps.includes(op);
+            const ansValid = ans === p.ans;
+            
+            if (eqValid && opValid && ansValid) {
+                stageData.stage5.push({ text: p.text, eq: rawEq.trim(), op: op, ans: ans });
+                confetti({ particleCount: 30, spread: 50, origin: { y: 0.6 } });
+                
+                if (index < s5Problems.length - 1) {
+                    setTimeout(() => loadS5Problem(index + 1), 800);
+                } else {
+                    // Append Axiom Check
+                    const container = document.getElementById('s5-container');
+                    container.innerHTML = `
+                        <div class="w-full max-w-md animate-pop">
+                            <p class="text-sm text-cyan-400 mb-2">Axiom Check: How are you able to check if you translated a word problem correctly?</p>
+                            <textarea id="s5-explanation" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white h-24 focus:outline-none focus:border-cyan-500" placeholder="You can check by..."></textarea>
+                            <button onclick="finishStage5()" class="mt-3 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg transition">Submit Explanation</button>
+                        </div>
+                    `;
+                }
+            } else {
+                let issues = [];
+                if (!eqValid) issues.push(`equation "${rawEq}" doesn't match the sentence`);
+                if (!opValid) issues.push(`inverse operation "${op}" won't isolate x`);
+                if (!ansValid) issues.push(`solution x = ${isNaN(ans) ? '?' : ans} is off`);
+                
+                askAxiomForHelp(`Eq: ${rawEq}, Op: ${op}, x = ${ans}`, issues.join('; '));
+            }
+        }
+
+        async function finishStage5() {
+            const text = document.getElementById('s5-explanation').value.trim();
+            if (text.length < 10) { alert("Please write a complete sentence."); return; }
+            
+            const btn = document.querySelector('#s5-container button');
+            btn.innerHTML = 'Axiom is checking...';
+            btn.disabled = true;
+
+            const result = await checkAxiomConcept(5, text, "Must explain that you can check by plugging the answer back into the original equation (substitution) to see if both sides equal, or by re-reading the sentence to ensure the math matches the story.");
+            
+            btn.innerHTML = 'Submit Explanation';
+            btn.disabled = false;
+
+            if (result.startsWith("PASS")) {
+                appendAxiomBubble(result.replace("PASS:", ""));
+                confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => { advanceStage(6); }, 2000);
+            } else {
+                appendAxiomBubble(result.replace("FAIL:", ""));
+            }
+        }
+
+        // --- STAGE 6: REFLECTION ---
+
+        async function finishLab() {
+            const reflection = document.getElementById('reflection-input').value.trim();
+            if (reflection.length < 15) {
+                alert("Please write a complete reflection paragraph.");
+                return;
+            }
+            
+            const btn = document.querySelector('#stage-6 button');
+            btn.innerHTML = 'Axiom is checking...';
+            btn.disabled = true;
+
+            const result = await checkAxiomConcept(6, reflection, "Must explain that inverse operations undo each other to isolate the variable, and for multiple steps, you must work backwards (e.g., undo addition/subtraction first, then multiplication/division).");
+            
+            if (result.startsWith("PASS")) {
+                stageData.stage6 = reflection;
+                appendAxiomBubble(result.replace("PASS:", ""));
+                confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 } });
+                btn.innerHTML = 'Complete Lab & Generate PDF';
+                setTimeout(() => { generatePDF(); }, 1500);
+            } else {
+                appendAxiomBubble(result.replace("FAIL:", ""));
+                btn.innerHTML = 'Complete Lab & Generate PDF';
+                btn.disabled = false;
+            }
+        }
+
+        // --- NAVIGATION ---
+        function advanceStage(newStage) {
+            document.getElementById(`stage-${currentStage}`).classList.add('hidden');
+            document.getElementById(`dot-${currentStage}`).className = 'stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-emerald-600 text-white transition-colors';
+                
+            currentStage = newStage;    
+            
+            const nextPanel = document.getElementById(`stage-${currentStage}`);
+            nextPanel.classList.remove('hidden');
+            document.getElementById(`dot-${currentStage}`).className = 'stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-cyan-600 text-white transition-colors';
+        }
+
+        // --- PDF GENERATOR (2 Pages) ---
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const sanitizeMath = (s) => (s || '')
+                .replace(/\\\(|\\\)/g, '')
+                .replace(/\^\{?\\?circ\}?/g, '°')
+                .replace(/√\s*(\d+)/g, 'sqrt($1)')
+                .replace(/√/g, 'sqrt')
+                .replace(/×/g, 'x')
+                .replace(/÷/g, '/');
+                
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(22);
+            doc.text("The Algebra Lab - Lab Report", 105, 20, { align: "center" });
+            doc.setFontSize(12);
+            doc.setFont("calibri", "normal");
+            doc.text("Name: ____________________________", 20, 35);
+            doc.text("Date: _________________", 150, 35);
+            doc.addImage("logobanner.png", "PNG", 15, 10, 50, 0); // logo top-left (height auto-scales)
+            // at the bottom of each page:
+            doc.setFontSize(9);
+            doc.setTextColor(120);
+            doc.text("© 2026 Axiom AI Tutor. Built for IB MYP Educators.", 105, 287, { align: "center" });
+
+            let y = 50;
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(14);
+            doc.text("Stage 1: Expressions vs Equations", 20, y);
+            doc.setFont("calibri", "normal");
+            doc.setFontSize(11);
+            y += 8;
+            const s1Lines = doc.splitTextToSize(`Discovery: ${stageData.stage1}`, 170);
+            doc.text(s1Lines, 25, y);
+            y += s1Lines.length * 6 + 5;
+
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(14);
+            doc.text("Stage 2 & 3: The Balance Scale & Vertical Method", 20, y);
+            doc.setFont("calibri", "normal");
+            doc.setFontSize(11);
+            y += 8;
+                stageData.stage3.forEach(item => {
+                doc.text(`Solved: ${item.eq}`, 25, y);
+                doc.text(`Solution: x = ${item.ans}`, 100, y);
+                y += 6;
+            });
+            y += 5;
+
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(14);
+            doc.text("Stage 4 & 5: Word Problems", 20, y);
+            doc.setFont("calibri", "normal");
+            doc.setFontSize(11);
+            y += 8;
+            stageData.stage5.forEach(item => {
+                doc.text("${item.text}", 25, y);
+                y += 6;
+                doc.text(`Equation: ${item.eq}  |  Inverse Op: ${item.op}  |  Solution: ${item.ans}`, 25, y);
+                y += 10;
+            });
+
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(14);
+            doc.text("Stage 6: Reflection", 20, y);
+            doc.setFont("calibri", "normal");
+            doc.setFontSize(11);
+            y += 8;
+            const s6Lines = doc.splitTextToSize(`${stageData.stage6}`, 170);
+            doc.text(s6Lines, 25, y);
+
+            doc.addPage();
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(20);
+            doc.text("Extra Practice (Complete after printing)", 105, 20, { align: "center" });
+            doc.setFontSize(14);
+                
+            doc.text("Evaluate the expression (let x = 4):", 20, 50);
+            doc.setFont("calibri", "normal");
+            doc.setFontSize(12);
+            doc.text("1. 3x + 2", 25, 60);
+            doc.text("2. 4x - 5", 25, 70);
+                
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(14);
+            doc.text("Solve for x:", 20, 95);
+            doc.setFont("calibri", "normal");
+            doc.setFontSize(12);
+            doc.text("3. x - 5 = 12", 25, 105);
+            doc.text("4. 2x = 14", 25, 115);
+            doc.text("5. -3x = -18", 25, 125);
+            doc.text("6. x + 7 = 2", 25, 135);
+                
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(14);
+            doc.text("Translate into an equation and solve:", 20, 160);
+            doc.setFont("calibri", "normal");
+            doc.setFontSize(12);
+            doc.text("7. 5 less than a number is 8", 25, 170);
+            doc.text("8. The quotient of a number and 3 is 4", 25, 180);
+            doc.text("9. Twice a number increased by 4 is 10", 25, 190);
+            doc.save("Algebra_Lab_Worksheet.pdf");
+
+            const totalPages = doc.internal.getNumberOfPages ? doc.internal.getNumberOfPages() : doc.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setFont("calibri", "normal");
+                doc.setFontSize(9);
+                doc.setTextColor(110);
+                doc.text("© 2026 Axiom AI Tutor. Built for IB MYP Educators.", 105, 287, { align: "center" });
+                doc.text(`Page ${i} of ${totalPages}`, 195, 287, { align: "right" });
+            }
+        }
+
+        // --- AXIOM CONCEPT CHECKER ---
+        async function checkAxiomConcept(stageNum, studentText, criteria) {
+            const prompt = `You are Axiom, an AI Math Tutor for IB MYP students.
+            The student just completed Stage ${stageNum} of the Algebra Lab.
+            Here is their explanation: "${studentText}"
+            Your job is to grade this explanation based on this specific criteria: ${criteria}
+            
+            RULES:
+            1. If the explanation demonstrates understanding of the criteria, reply EXACTLY starting with "PASS: " followed by a 1-sentence encouraging feedback.
+            2. If the explanation is incorrect, too brief, or misses the core concept, reply EXACTLY starting with "FAIL: " followed by a 1-2 sentence hint guiding them to the right answer. Do not give away the direct answer.
+            3. Do not include any other text outside of the PASS/FAIL formatting.`;
+
+            try {
+                const response = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: prompt,
+                        student_id: "lab-student",
+                        problem_key: "algebra-lab-check",
+                        problem_text: "Concept Check"
+                    })
+                });
+                if (!response.ok) throw new Error("Server error");
+                const data = await response.json();
+                return data.reply; 
+            } catch (err) {
+                // Graceful fallback if the server is asleep
+                if (studentText.length > 20) {
+                    return "PASS: Great job! Your explanation is well thought out.";
+                } else {
+                    return "FAIL: Try to expand your answer using more math vocabulary and a complete sentence.";
+                }
+            }
+        }
+
+        // --- AXIOM AI CHAT & AUTO-TUTOR LOGIC ---
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const stream = document.getElementById('chat-stream');
+            const studentMsg = document.createElement('div');
+
+            studentMsg.className = 'chat-bubble student';
+            studentMsg.textContent = text;
+            stream.appendChild(studentMsg);
+            input.value = '';
+            stream.scrollTop = stream.scrollHeight;
+
+            const contextStr = getCurrentProblemContext();
+            const promptWithContext = `${contextStr} The student asked: "${text}"`;
+
+            await callAxiomAPI(promptWithContext, false, text);
+        }
+
+        async function callAxiomAPI(promptWithContext, isAutoCheck, fallbackContext) {
+            const stream = document.getElementById('chat-stream');
+            const typing = document.createElement('div');
+
+            typing.className = 'chat-bubble ai text-slate-400 animate-pulse';
+            typing.textContent = 'Axiom is checking your work...';
+
+            stream.appendChild(typing);
+            stream.scrollTop = stream.scrollHeight;
+            try {
+                const contextStr = getCurrentProblemContext();
+                const response = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                    message: promptWithContext,
+                    student_id: "lab-student",
+                    problem_key: "algebra-lab",
+                    problem_text: contextStr
+                })
+            });
+            if (!response.ok) throw new Error("Server error");
+                const data = await response.json();
+                typing.remove();
+                appendAxiomBubble(data.reply);
+
+            } catch (err) {
+                typing.remove();
+
+                // Graceful built-in Socratic fallback if Render server is sleeping
+                const fallbackHint = generateLocalFallbackHint(fallbackContext);
+                appendAxiomBubble(fallbackHint);
+            }
+        }
+
+        function appendAxiomBubble(replyText) {
+            const stream = document.getElementById('chat-stream');
+            const aiMsg = document.createElement('div');
+
+            aiMsg.className = 'chat-bubble ai animate-pop';
+            aiMsg.innerHTML = `<span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>${replyText}`;
+            stream.appendChild(aiMsg);
+            setTimeout(() => { stream.scrollTop = stream.scrollHeight; }, 100);
+        }
+
+        function generateLocalFallbackHint(issue) {
+            if (currentStage === 1) return "Look closely at 2[box] + 3 = 11. If you put 5 inside the box, calculate 2 × 5 + 3 first!";
+            if (currentStage === 2) return "Remember: whatever you remove from the left pan, you must also remove from the right pan to keep the scale balanced.";
+            
+            // Add backticks to the following three lines:
+            if (currentStage === 3) return `Look at what is happening to x in ${s3Problems[s3Index].eq}. Apply the exact opposite (inverse) operation to both sides!`;
+            if (currentStage === 4) return `Check the highlighted red boxes! Think about what each word means: for example, "Sum" and "More than" mean addition (+), while "Quotient" and "Split" mean division (÷).`;
+            if (currentStage === 5) return `Break the sentence into parts: "a number" is x, "is" means =. Then use the opposite operation to get x by itself. (${issue})`;
+            
+            return "Write a sentence or two about how keeping both sides equal helps you solve for x!";
+        }
+
+        // Allow pressing Enter in chat input
+        document.addEventListener('DOMContentLoaded', () => {
+        const chatInput = document.getElementById('chat-input');
+        if (chatInput) {
+            chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+            });
+        }
+    });
+
+    window.onload = () => {
+        if (window.lucide) lucide.createIcons();
+        loadS1Problem();
+    };
+    </script>
+<!-- AXIOM SAVE / RESUME ENGINE (ALGEBRA LAB) -->
+<script>
+(function () {
+  const LAB_KEY = 'axiom_algebra_lab_v1';
+  let autoTimer = null;
+  let debounceTimer = null;
+  let resumePending = false;
+  let isClearing = false;
+
+  const htmlIds = [
+    'chat-stream',
+    's1-content', 's1-input-area',
+    'pan-left', 'pan-right',
+    's2-vertical-reveal',
+    's3-container',
+    's4-grid',
+    's5-container'
+  ];
+
+  const textIds = [
+    'scale-eq-display',
+    's2v-left', 's2v-right', 's2v-op-left', 's2v-op-right', 's2v-ans'
+  ];
+
+  function getClassAttr(el) {
+    if (!el) return '';
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') return el.getAttribute('class') || '';
+    return typeof el.className === 'string' ? el.className : (el.getAttribute('class') || '');
+  }
+  function setClassAttr(el, cls) {
+    if (!el) return;
+    let str = cls;
+    if (typeof str === 'object' && str !== null && str.baseVal !== undefined) str = str.baseVal;
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') el.setAttribute('class', str || '');
+    else el.className = str || '';
+  }
+
+  function snapshot() {
+    const fields = {};
+    document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+      if (el.id === 'axiom-student-name') return;
+      fields[el.id] = { value: el.value, disabled: el.disabled, checked: el.checked };
+    });
+
+    const classes = {};
+    document.querySelectorAll('[id]').forEach(el => {
+      if (!el.id.startsWith('axiom-')) classes[el.id] = getClassAttr(el);
+    });
+
+    const html = {};
+    htmlIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) html[id] = el.innerHTML;
+    });
+
+    const texts = {};
+    textIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) texts[id] = el.textContent;
+    });
+
+    return {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      studentName: document.getElementById('axiom-student-name')?.value.trim() || '',
+      state: {
+        currentStage: typeof currentStage !== 'undefined' ? currentStage : 1,
+        stageData: typeof stageData !== 'undefined' ? JSON.parse(JSON.stringify(stageData)) : {},
+        s1Index: typeof s1Index !== 'undefined' ? s1Index : 0,
+        s2Index: typeof s2Index !== 'undefined' ? s2Index : 0,
+        s3Index: typeof s3Index !== 'undefined' ? s3Index : 0,
+        s5Index: typeof s5Index !== 'undefined' ? s5Index : 0,
+        currentLeft: typeof currentLeft !== 'undefined' ? currentLeft : 0,
+        currentRight: typeof currentRight !== 'undefined' ? currentRight : 0
+      },
+      fields, classes, html, texts
+    };
+  }
+
+  function restore(snap) {
+    if (!snap || snap.version !== 1) return;
+    const st = snap.state || {};
+    try {
+      if (typeof st.currentStage !== 'undefined') currentStage = st.currentStage;
+      if (typeof stageData !== 'undefined' && st.stageData) Object.assign(stageData, st.stageData);
+      if (typeof st.s1Index !== 'undefined') s1Index = st.s1Index;
+      if (typeof st.s2Index !== 'undefined') s2Index = st.s2Index;
+      if (typeof st.s3Index !== 'undefined') s3Index = st.s3Index;
+      if (typeof st.s5Index !== 'undefined') s5Index = st.s5Index;
+      if (typeof st.currentLeft !== 'undefined') currentLeft = st.currentLeft;
+      if (typeof st.currentRight !== 'undefined') currentRight = st.currentRight;
+    } catch (e) {}
+
+    if (snap.html) {
+      Object.entries(snap.html).forEach(([id, htmlStr]) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = htmlStr;
+      });
+    }
+    if (snap.fields) {
+      Object.entries(snap.fields).forEach(([id, f]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = f.value;
+        el.disabled = f.disabled;
+        if (f.checked !== undefined) el.checked = f.checked;
+      });
+    }
+    if (snap.classes) {
+      Object.entries(snap.classes).forEach(([id, cls]) => {
+        const el = document.getElementById(id);
+        if (el) setClassAttr(el, cls);
+      });
+    }
+    if (snap.texts) {
+      Object.entries(snap.texts).forEach(([id, txt]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      });
+    }
+    const nameInput = document.getElementById('axiom-student-name');
+    if (nameInput && snap.studentName) nameInput.value = snap.studentName;
+
+    const overlay = document.getElementById('obnoxious-overlay');
+    if (overlay) overlay.classList.remove('active');
+
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function save(showNotice) {
+    if (isClearing) return;
+    try {
+      localStorage.setItem(LAB_KEY, JSON.stringify(snapshot()));
+      if (showNotice && window.event && window.event.target) {
+        const btn = window.event.target;
+        const old = btn.textContent;
+        btn.textContent = '✅ Saved!';
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      }
+    } catch (e) { console.error('Save failed:', e); }
+  }
+
+  function initBanner() {
+    const raw = localStorage.getItem(LAB_KEY);
+    if (!raw) { resumePending = false; return; }
+    try {
+      const snap = JSON.parse(raw);
+      resumePending = true;
+      const banner = document.getElementById('axiom-resume-banner');
+      const nameEl = document.getElementById('axiom-resume-name');
+      const timeEl = document.getElementById('axiom-resume-time');
+      if (nameEl) nameEl.textContent = snap.studentName ? ` (${snap.studentName})` : '';
+      if (timeEl && snap.savedAt) timeEl.textContent = new Date(snap.savedAt).toLocaleString();
+      if (banner) banner.classList.remove('hidden');
+    } catch (e) { resumePending = false; }
+  }
+
+  window.axiomSaveLab = function (showNotice) { save(showNotice); };
+
+  window.axiomResumeLab = function () {
+    const raw = localStorage.getItem(LAB_KEY);
+    if (!raw) return;
+    try {
+      restore(JSON.parse(raw));
+      resumePending = false;
+      document.getElementById('axiom-resume-banner')?.classList.add('hidden');
+      const chat = document.getElementById('chat-stream');
+      if (chat) {
+        chat.querySelectorAll('.axiom-restore-notice').forEach(el => el.remove());
+        const div = document.createElement('div');
+        div.className = 'chat-bubble ai animate-pop axiom-restore-notice';
+        div.innerHTML = `<span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>Welcome back! Your saved progress has been restored.`;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+      }
+    } catch (e) { console.error('Resume failed:', e); }
+  };
+
+  window.axiomDiscardSavedLab = function () {
+    isClearing = true;
+    if (autoTimer) clearInterval(autoTimer);
+    clearTimeout(debounceTimer);
+    localStorage.removeItem(LAB_KEY);
+    location.reload();
+  };
+
+  window.axiomClearLab = function () {
+    if (confirm('Start fresh? This will erase saved progress for this lab.')) {
+      isClearing = true;
+      if (autoTimer) clearInterval(autoTimer);
+      clearTimeout(debounceTimer);
+      localStorage.removeItem(LAB_KEY);
+      location.reload();
+    }
+  };
+
+  function scheduleSave() {
+    if (resumePending || isClearing) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => save(false), 500);
+  }
+
+  function startAutoSave() {
+    if (autoTimer) clearInterval(autoTimer);
+    autoTimer = setInterval(() => {
+      if (resumePending || isClearing) return;
+      const hasActivity =
+        document.getElementById('axiom-student-name')?.value.trim() ||
+        (typeof currentStage !== 'undefined' && currentStage > 1);
+      if (hasActivity) save(false);
+    }, 3000);
+    document.addEventListener('change', scheduleSave);
+    document.addEventListener('input', scheduleSave);
+    document.addEventListener('click', scheduleSave);
+  }
+
+  window.addEventListener('load', function () {
+    initBanner();
+    startAutoSave();
+  });
+})();
+</script>
+</body>
+</html>

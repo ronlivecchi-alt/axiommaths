@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Axiom Graphing Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Inter', sans-serif; margin: 0; height: 100vh; display: flex; overflow: hidden; }
+        canvas { background-color: #090d16; border-radius: 12px; cursor: crosshair; }
+        .chat-bubble { border-radius: 12px; padding: 12px; max-width: 85%; font-size: 0.875rem; line-height: 1.5; }
+        .chat-bubble.student { background-color: #2563eb; color: white; margin-left: auto; }
+        .chat-bubble.ai { background-color: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        
+        .formula-box { background: #1e293b; border: 1px solid #334155; padding: 16px; border-radius: 12px; margin-bottom: 12px; }
+        .formula-box h3 { color: #22d3ee; font-weight: bold; margin-bottom: 8px; font-size: 1rem; }
+        .formula-box .math-content { color: #f8fafc; font-size: 1.1rem; }
+        
+        /* Custom dropdown styling to match dark theme */
+        select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
+    </style>
+</head>
+<body class="bg-slate-900">
+
+    <div class="flex-1 flex flex-col p-4 md:p-6 items-center border-r border-slate-800 h-full">
+        
+        <!-- Control Panel Container -->
+        <div class="w-full max-w-[650px] bg-slate-800 px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 mb-4 flex-shrink-0 z-10">
+            
+            <!-- Tabs -->
+            <div class="flex space-x-4 mb-3 border-b border-slate-700 pb-2">
+                <button id="tab-lines" class="text-xs font-bold text-cyan-400 border-b-2 border-cyan-400 pb-1 transition" onclick="switchTab('lines')">Equations & Inequalities</button>
+                <button id="tab-points" class="text-xs font-bold text-slate-400 hover:text-white pb-1 transition" onclick="switchTab('points')">Points & Segments</button>
+            </div>
+
+            <!-- Lines Panel -->
+            <div id="panel-lines" class="block">
+                <div id="equation-list" class="space-y-2 mb-3 max-h-48 overflow-y-auto pr-1">
+                    <!-- Equations will be injected here -->
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="addLineInput()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-2 rounded-lg transition flex items-center justify-center space-x-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Add Line</span>
+                    </button>
+                    <button onclick="renderGraph()" class="flex-1 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold py-2 rounded-lg transition shadow-lg">
+                        Plot Graph
+                    </button>
+                    <button onclick="openFormulas()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-2 rounded-lg transition">
+                        Formulas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Points & Segments Panel -->
+            <div id="panel-points" class="hidden">
+                <div class="space-y-2 mb-3">
+                    <div class="flex space-x-2">
+                        <input type="text" id="pt-label" placeholder="Name (A)" class="w-16 bg-slate-900 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-500">
+                        <input type="number" id="pt-x" placeholder="X" class="w-20 bg-slate-900 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-500">
+                        <input type="number" id="pt-y" placeholder="Y" class="w-20 bg-slate-900 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-500">
+                        <button onclick="addPoint()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-1.5 rounded-lg transition">Add Point</button>
+                    </div>
+                    <div class="flex space-x-2">
+                        <input type="text" id="seg-p1" placeholder="Point 1 (A)" class="flex-1 bg-slate-900 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-500">
+                        <input type="text" id="seg-p2" placeholder="Point 2 (B)" class="flex-1 bg-slate-900 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-500">
+                        <button onclick="addSegment()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold py-1.5 rounded-lg transition">Connect</button>
+                    </div>
+                    <div id="points-list" class="flex flex-wrap gap-1 mt-2 text-[10px] text-slate-400 max-h-16 overflow-y-auto"></div>
+                    <button onclick="clearPoints()" class="w-full bg-red-900/50 hover:bg-red-800 text-red-200 text-[10px] py-1 rounded border border-red-800/50 transition mt-1">Clear All Points & Segments</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Canvas Wrapper -->
+        <div class="flex-1 w-full flex items-center justify-center overflow-hidden">
+            <div class="relative w-full h-full max-w-[650px] max-h-[650px] aspect-square">
+                <canvas id="graphCanvas" width="700" height="700" class="w-full h-full shadow-2xl"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT SIDE: AI TUTOR CHAT -->
+    <div class="w-80 md:w-96 bg-slate-900 flex flex-col shadow-2xl z-20 h-full">
+        <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-500 flex items-center justify-center text-white">
+                <i data-lucide="bot" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h2 class="text-sm font-bold text-white">Axiom Graphing Tutor</h2>
+                <p class="text-[10px] text-cyan-400">Ask me about your lines, inequalities, and points!</p>
+            </div>
+        </div>
+
+        <div id="chat-stream" class="flex-1 p-4 overflow-y-auto space-y-4">
+            <div class="chat-bubble ai">
+                <span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>
+                Hello! Add lines, quadratics (x^2), trig functions (sin(x)), or inequalities (y > 2x). Ask me anything if you get stuck!
+            </div>
+        </div>
+
+        <div class="p-4 bg-slate-950 border-t border-slate-800">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendMessage()" placeholder="Ask Axiom..." class="flex-1 bg-slate-800 text-white text-sm border border-slate-700 rounded-xl px-4 py-2 focus:outline-none focus:border-cyan-500">
+                <button onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-500 text-white p-2 rounded-xl transition">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORMULA MODAL -->
+    <div id="formula-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-slate-800 p-6 rounded-2xl max-w-lg w-full relative border border-slate-700 shadow-2xl mx-4">
+            <button onclick="closeFormulas()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <h2 class="text-xl font-bold text-cyan-400 mb-4 flex items-center gap-2">
+                <i data-lucide="book-open" class="w-5 h-5"></i> Math Formulas
+            </h2>
+            
+            <div id="formula-content" class="space-y-2 overflow-y-auto max-h-[70vh] pr-2">
+                <div class="formula-box">
+                    <h3>Distance Formula</h3>
+                    <div class="math-content">$$d = \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}$$</div>
+                </div>
+                <div class="formula-box">
+                    <h3>Midpoint Formula</h3>
+                    <div class="math-content">$$M = \left( \frac{x_1 + x_2}{2}, \frac{y_1 + y_2}{2} \right)$$</div>
+                </div>
+                <div class="formula-box">
+                    <h3>Slope Formula</h3>
+                    <div class="math-content">$$m = \frac{y_2 - y_1}{x_2 - x_1}$$</div>
+                </div>
+                <div class="formula-box">
+                    <h3>General Form of a Line</h3>
+                    <div class="math-content">$$Ax + By + C = 0$$</div>
+                </div>
+                <div class="formula-box">
+                    <h3>Gradient-Intercept Form</h3>
+                    <div class="math-content">$$y = mx + b$$</div>
+                </div>
+                <div class="formula-box">
+                    <h3>Point-Gradient Form</h3>
+                    <div class="math-content">$$y - y_1 = m(x - x_1)$$</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const scale = 30; 
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        
+        const colors = ['#22d3ee', '#f87171', '#4ade80', '#fbbf24', '#a855f7'];
+        let lineCount = 0;
+
+        let points = {};
+        let segments = [];
+
+        function toCanvasX(x) { return centerX + (x * scale); }
+        function toCanvasY(y) { return centerY - (y * scale); }
+
+        function switchTab(tab) {
+            document.getElementById('panel-lines').classList.toggle('hidden', tab !== 'lines');
+            document.getElementById('panel-points').classList.toggle('hidden', tab !== 'points');
+            const tabLines = document.getElementById('tab-lines');
+            const tabPoints = document.getElementById('tab-points');
+            if (tab === 'lines') {
+                tabLines.className = 'text-xs font-bold text-cyan-400 border-b-2 border-cyan-400 pb-1 transition';
+                tabPoints.className = 'text-xs font-bold text-slate-400 hover:text-white pb-1 transition';
+            } else {
+                tabLines.className = 'text-xs font-bold text-slate-400 hover:text-white pb-1 transition';
+                tabPoints.className = 'text-xs font-bold text-cyan-400 border-b-2 border-cyan-400 pb-1 transition';
+            }
+        }
+
+        // --- NEW: Handles Equations AND Inequalities ---
+        function addLineInput(val = "") {
+            const list = document.getElementById('equation-list');
+            const color = colors[lineCount % colors.length];
+            const id = 'eq-' + lineCount;
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center space-x-2';
+            row.innerHTML = `
+                <div class="w-3 h-3 rounded-full flex-shrink-0" style="background-color: ${color}"></div>
+                <label class="text-cyan-400 font-bold text-sm">y</label>
+                <select id="${id}-op" class="bg-slate-900 text-white font-bold text-sm px-2 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-500">
+                    <option value="=">=</option>
+                    <option value=">">&gt;</option>
+                    <option value="<">&lt;</option>
+                    <option value=">=">≥</option>
+                    <option value="<=">≤</option>
+                </select>
+                <input type="text" id="${id}" value="${val}" data-color="${color}" class="flex-1 bg-slate-900 text-white font-mono text-sm px-3 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-500" placeholder="e.g., 2x + 3, x^2, sin(x)">
+                <button onclick="this.parentElement.remove(); renderGraph();" class="text-slate-500 hover:text-red-400 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+            `;
+            list.appendChild(row);
+            lineCount++;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // --- NEW: Safely parses math strings (implicit multiplication, trig, exponents) ---
+        function parseMathString(str) {
+            let s = str.toLowerCase().replace(/\s+/g, '');
+            if (s.startsWith('y=')) s = s.substring(2);
+            
+            // 1. Handle implicit multiplication (2x -> 2*x, 2( -> 2*(, )( -> )*()
+            s = s.replace(/(\d)([a-z\(])/g, '$1*$2');
+            s = s.replace(/([x\)])([a-z\(0-9])/g, '$1*$2');
+            
+            // 2. Handle Trig functions and Constants
+            s = s.replace(/sin\(/g, 'Math.sin(');
+            s = s.replace(/cos\(/g, 'Math.cos(');
+            s = s.replace(/tan\(/g, 'Math.tan(');
+            s = s.replace(/pi/g, 'Math.PI');
+            
+            // 3. Handle Exponents
+            s = s.replace(/\^/g, '**');
+            
+            // 4. Fix double asterisks that might have been created
+            s = s.replace(/\*\*/g, '**').replace(/\*\*\*/g, '**');
+            
+            return s;
+        }
+
+        function addPoint() {
+            const label = document.getElementById('pt-label').value.trim().toUpperCase();
+            const x = parseFloat(document.getElementById('pt-x').value);
+            const y = parseFloat(document.getElementById('pt-y').value);
+            if (!label || isNaN(x) || isNaN(y)) { alert("Please enter a valid name, X, and Y."); return; }
+            points[label] = { x, y };
+            document.getElementById('pt-label').value = ''; document.getElementById('pt-x').value = ''; document.getElementById('pt-y').value = '';
+            updatePointsList(); renderGraph();
+        }
+
+        function addSegment() {
+            const p1 = document.getElementById('seg-p1').value.trim().toUpperCase();
+            const p2 = document.getElementById('seg-p2').value.trim().toUpperCase();
+            if (!points[p1] || !points[p2]) { alert("Both points must exist before you can connect them."); return; }
+            segments.push({ p1, p2 });
+            document.getElementById('seg-p1').value = ''; document.getElementById('seg-p2').value = '';
+            renderGraph();
+        }
+
+        function clearPoints() {
+            points = {}; segments = []; updatePointsList(); renderGraph();
+        }
+
+        function updatePointsList() {
+            const list = document.getElementById('points-list');
+            const entries = Object.entries(points);
+            if (entries.length === 0) { list.innerHTML = '<span class="text-slate-500 italic">No points added yet.</span>'; return; }
+            list.innerHTML = entries.map(([label, pt]) => `<span class="bg-slate-700 px-2 py-1 rounded">${label}: (${pt.x}, ${pt.y})</span>`).join('');
+        }
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+            for (let i = -12; i <= 12; i++) {
+                ctx.beginPath(); ctx.moveTo(toCanvasX(i), 0); ctx.lineTo(toCanvasX(i), canvas.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, toCanvasY(i)); ctx.lineTo(canvas.width, toCanvasY(i)); ctx.stroke();
+            }
+            ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, centerY); ctx.lineTo(canvas.width, centerY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX, canvas.height); ctx.stroke();
+            
+            ctx.fillStyle = '#94a3b8'; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+            for (let i = -10; i <= 10; i+=2) {
+                if(i !== 0) {
+                    ctx.fillText(i, toCanvasX(i), centerY + 15);
+                    ctx.fillText(i, centerX - 15, toCanvasY(i) + 4);
+                }
+            }
+        }
+
+        function renderGraph() {
+            drawGrid();
+
+            const inputs = document.querySelectorAll('#equation-list input');
+            inputs.forEach(input => {
+                let eq = input.value.trim();
+                if (!eq) return;
+                
+                const color = input.getAttribute('data-color');
+                const op = document.getElementById(input.id + '-op').value; // Get the inequality operator
+                const parsedEq = parseMathString(eq);
+
+                try {
+                    const mathFunc = new Function('x', `return ${parsedEq};`);
+                    
+                    // Draw the boundary line (dashed for < or >, solid for <= or >=)
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 3;
+                    ctx.shadowBlur = 8; ctx.shadowColor = color;
+                    ctx.setLineDash(op === '>' || op === '<' ? [8, 6] : []); // Dashed for strict inequality
+                    
+                    ctx.beginPath();
+                    let started = false;
+                    for (let x = -15; x <= 15; x += 0.1) {
+                        let y = mathFunc(x);
+                        if (isNaN(y) || y > 50 || y < -50) { started = false; continue; }
+                        if (!started) { ctx.moveTo(toCanvasX(x), toCanvasY(y)); started = true; }
+                        else { ctx.lineTo(toCanvasX(x), toCanvasY(y)); }
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]); // Reset dash
+                    ctx.shadowBlur = 0;
+
+                    // If it's an inequality, shade the correct region
+                    if (op !== '=') {
+                        ctx.beginPath();
+                        
+                        // Determine top/bottom boundary based on the operator
+                        if (op === '>' || op === '>=') {
+                            // Shade ABOVE the line
+                            ctx.moveTo(toCanvasX(-15), toCanvasY(50)); // Top left
+                            // Trace curve left to right
+                            for (let x = -15; x <= 15; x += 0.1) {
+                                let y = mathFunc(x);
+                                if (isNaN(y)) y = 50; // Connect across asymptotes
+                                if (y > 50) y = 50;
+                                if (y < -50) y = -50;
+                                ctx.lineTo(toCanvasX(x), toCanvasY(y));
+                            }
+                            ctx.lineTo(toCanvasX(15), toCanvasY(50)); // Top right
+                        } else {
+                            // Shade BELOW the line
+                            ctx.moveTo(toCanvasX(-15), toCanvasY(-50)); // Bottom left
+                            // Trace curve left to right
+                            for (let x = -15; x <= 15; x += 0.1) {
+                                let y = mathFunc(x);
+                                if (isNaN(y)) y = -50; 
+                                if (y > 50) y = 50;
+                                if (y < -50) y = -50;
+                                ctx.lineTo(toCanvasX(x), toCanvasY(y));
+                            }
+                            ctx.lineTo(toCanvasX(15), toCanvasY(-50)); // Bottom right
+                        }
+                        ctx.closePath();
+                        
+                        // Fill with a translucent version of the line color
+                        ctx.fillStyle = color + '33'; // Hex alpha for 20% opacity
+                        ctx.fill();
+                    }
+
+                } catch (err) {
+                    console.error("Invalid equation: ", eq);
+                }
+            });
+
+            // Draw Segments
+            ctx.shadowBlur = 0;
+            segments.forEach(seg => {
+                const p1 = points[seg.p1]; const p2 = points[seg.p2];
+                if (p1 && p2) {
+                    ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]);
+                    ctx.beginPath(); ctx.moveTo(toCanvasX(p1.x), toCanvasY(p1.y)); ctx.lineTo(toCanvasX(p2.x), toCanvasY(p2.y)); ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            });
+
+            // Draw Points
+            Object.entries(points).forEach(([label, pt]) => {
+                const cx = toCanvasX(pt.x); const cy = toCanvasY(pt.y);
+                ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 10; ctx.shadowColor = '#22d3ee';
+                ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+                ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px Inter, sans-serif'; ctx.textAlign = 'left';
+                ctx.fillText(`${label} (${pt.x}, ${pt.y})`, cx + 10, cy - 10);
+            });
+        }
+
+        function openFormulas() {
+            const modal = document.getElementById('formula-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            renderMathInElement(document.getElementById('formula-content'), {
+                delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]
+            });
+        }
+
+        function closeFormulas() {
+            const modal = document.getElementById('formula-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim(); if (!text) return;
+
+            const stream = document.getElementById('chat-stream');
+            const studentMsg = document.createElement('div'); studentMsg.className = 'chat-bubble student'; studentMsg.textContent = text;
+            stream.appendChild(studentMsg); input.value = ''; stream.scrollTop = stream.scrollHeight;
+
+            const typing = document.createElement('div'); typing.className = 'chat-bubble ai text-slate-400 animate-pulse'; typing.textContent = 'Axiom is looking at your graph...';
+            stream.appendChild(typing);
+
+            try {
+                const inputs = document.querySelectorAll('#equation-list input');
+                let currentEqs = Array.from(inputs).map(i => {
+                    const op = document.getElementById(i.id + '-op').value;
+                    return `y ${op} ${i.value}`;
+                }).join(' and ');
+                
+                let currentPts = Object.entries(points).map(([k,v]) => `${k}(${v.x}, ${v.y})`).join(', ');
+                let currentSegs = segments.map(s => `segment ${s.p1}${s.p2}`).join(', ');
+                
+                let contextStr = `Graph features: ${currentEqs || 'None'}. `;
+                if (currentPts) contextStr += `Points: ${currentPts}. `;
+                if (currentSegs) contextStr += `Segments: ${currentSegs}. `;
+                
+                const promptWithContext = `The student is graphing. ${contextStr} They asked: "${text}"`;
+                
+                const response = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: promptWithContext, student_id: "graphing-student", problem_key: "graphing", problem_text: contextStr })
+                });
+
+                const data = await response.json();
+                typing.remove();
+
+                const aiMsg = document.createElement('div'); aiMsg.className = 'chat-bubble ai';
+                aiMsg.innerHTML = `<span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>${data.reply}`;
+                stream.appendChild(aiMsg);
+                
+                renderMathInElement(aiMsg, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });
+                setTimeout(() => { stream.scrollTop = stream.scrollHeight; }, 100);
+            } catch (err) {
+                typing.remove(); alert("Failed to reach the AI Tutor. The server might be waking up.");
+            }
+        }
+
+        window.onload = () => {
+            if (window.lucide) lucide.createIcons();
+            addLineInput("2x + 3");
+            updatePointsList();
+            renderGraph();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Algebraic Labyrinth: The Equation Escape</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Orbitron', sans-serif; overflow: hidden; background: #05050f; }
+        
+        /* ============ TITLE SCREEN ============ */
+        #title-screen {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at 50% 40%, #1a1a3a 0%, #0a0a1a 55%, #05050f 100%);
+            z-index: 1000;
+            display: flex; justify-content: center; align-items: center;
+            overflow-y: auto; animation: fadeIn 1s ease;
+            padding: 10px;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .particle {
+            position: absolute; background: rgba(255,215,0,0.35);
+            border-radius: 50%; pointer-events: none;
+            animation: floatParticle linear infinite;
+        }
+        @keyframes floatParticle {
+            from { transform: translateY(100vh) rotate(0deg); opacity: 1; }
+            to { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+        
+        .title-content {
+            position: relative; text-align: center; max-width: 780px;
+            padding: 20px 30px; margin: 10px;
+            background: rgba(10, 8, 30, 0.78);
+            backdrop-filter: blur(20px); border-radius: 22px;
+            border: 2px solid rgba(255, 215, 0, 0.45);
+            box-shadow: 0 0 100px rgba(255, 215, 0, 0.18), inset 0 0 60px rgba(100, 50, 200, 0.08);
+            animation: slideUp 0.8s ease;
+            max-height: 95vh; overflow-y: auto;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* Custom scrollbar for the title content just in case */
+        .title-content::-webkit-scrollbar { width: 6px; }
+        .title-content::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); border-radius: 3px; }
+        .title-content::-webkit-scrollbar-thumb { background: rgba(255,215,0,0.3); border-radius: 3px; }
+        .title-content::-webkit-scrollbar-thumb:hover { background: rgba(255,215,0,0.6); }
+
+        .game-title {
+            font-family: 'Cinzel', serif; font-weight: 900;
+            font-size: clamp(28px, 4vw, 42px); letter-spacing: 3px;
+            background: linear-gradient(135deg, #fff3a0, #ffd700, #ff8c00);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5));
+            margin-bottom: 6px; animation: titlePulse 3s infinite;
+        }
+        @keyframes titlePulse {
+            0%, 100% { letter-spacing: 3px; }
+            50% { letter-spacing: 5px; }
+        }
+        .subtitle {
+            font-family: 'Cinzel', serif; font-style: italic;
+            color: #ccbbff; font-size: 14px; letter-spacing: 2px;
+            margin-bottom: 16px;
+        }
+        .equation-banner {
+            background: rgba(0, 0, 0, 0.55); padding: 10px;
+            border-radius: 10px; margin: 12px 0;
+            font-family: 'Courier New', monospace; font-size: 12px;
+            color: #ffd700; letter-spacing: 1px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+        .info-section {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px; margin: 14px 0; text-align: left;
+        }
+        .info-card {
+            background: rgba(255,255,255,0.05); padding: 10px 12px;
+            border-radius: 10px; border-left: 3px solid #ffd700;
+            transition: transform 0.2s, background 0.2s;
+        }
+        .info-card:hover { transform: translateY(-2px); background: rgba(255,215,0,0.08); }
+        .info-card h3 { color: #ffd700; margin-bottom: 4px; font-size: 12px; letter-spacing: 1px; }
+        .info-card p { color: #aaa; font-size: 11px; line-height: 1.4; font-family: 'Courier New', monospace; }
+        
+        .theme-selector {
+            margin: 14px 0; padding: 12px;
+            background: rgba(0,0,0,0.5); border-radius: 12px;
+            border: 1px solid rgba(255,215,0,0.25);
+        }
+        .theme-selector h3 { color: #ffd700; margin-bottom: 10px; letter-spacing: 2px; font-size: 14px; }
+        .theme-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+        }
+        .theme-option {
+            padding: 8px 6px; background: rgba(255,255,255,0.06);
+            border: 2px solid transparent; border-radius: 8px;
+            cursor: pointer; transition: all 0.25s; text-align: center;
+        }
+        .theme-option:hover { transform: translateY(-2px); background: rgba(255,215,0,0.15); }
+        .theme-option.selected {
+            border-color: gold; background: rgba(255,215,0,0.25);
+            box-shadow: 0 0 15px rgba(255,215,0,0.5);
+        }
+        .theme-icon { font-size: 24px; display: block; margin-bottom: 2px; }
+        .theme-name { font-size: 10px; color: white; letter-spacing: 1px; }
+        
+        .controls-list {
+            display: flex; flex-wrap: wrap; justify-content: center;
+            gap: 6px; margin: 12px 0;
+        }
+        .control-key {
+            background: rgba(0,0,0,0.8); padding: 4px 8px;
+            border-radius: 4px; font-family: monospace; font-size: 10px;
+            border: 1px solid rgba(255,215,0,0.5); color: #ddd;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2a; border: none; padding: 12px 32px;
+            font-family: 'Cinzel', serif; font-size: 16px; font-weight: 900;
+            letter-spacing: 2px; border-radius: 50px; cursor: pointer;
+            margin-top: 10px; box-shadow: 0 6px 25px rgba(255,165,0,0.45);
+            transition: all 0.25s;
+        }
+        .start-btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 35px rgba(255,165,0,0.65); }
+        .version { margin-top: 10px; color: #555; font-size: 10px; letter-spacing: 1px; }
+        
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        
+        /* ============ GAME UI ============ */
+        #game-container { display: none; position: fixed; inset: 0; }
+        
+        .stats-panel {
+            position: absolute; top: 16px; right: 16px;
+            background: rgba(0,0,0,0.82); backdrop-filter: blur(12px);
+            padding: 14px 18px; border-radius: 12px;
+            font-family: 'Courier New', monospace; font-size: 13px;
+            z-index: 100; border: 2px solid rgba(255,215,0,0.6);
+            min-width: 220px; pointer-events: none; line-height: 1.8;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+        }
+        .stats-panel div { margin: 3px 0; white-space: nowrap; }
+        .stats-label { color: #999; display: inline-block; width: 95px; font-size: 12px; }
+        .stats-value { color: #ffd700; font-weight: bold; display: inline-block; text-align: right; width: 60px; }
+        
+        .message-queue {
+            position: absolute; bottom: 180px; left: 50%; transform: translateX(-50%);
+            z-index: 250; display: flex; flex-direction: column; align-items: center;
+            gap: 8px; pointer-events: none;
+        }
+        .message-item {
+            background: rgba(0,0,0,0.92); padding: 10px 22px;
+            border-radius: 10px; font-size: 14px; font-weight: bold;
+            animation: slideInMsg 0.3s ease, fadeOutMsg 0.5s ease 2.8s forwards;
+            white-space: nowrap; border-left: 4px solid;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        }
+        @keyframes slideInMsg { from { transform: translateX(80px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOutMsg { to { opacity: 0; transform: translateY(-15px); } }
+        
+        .game-title-bar {
+            position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+            background: linear-gradient(135deg, #1a0a2a, #2a1a3a);
+            padding: 10px 26px; border-radius: 40px;
+            font-family: 'Cinzel', serif; font-size: 16px; letter-spacing: 3px;
+            z-index: 100; white-space: nowrap; pointer-events: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 2px solid gold;
+            color: #ffd700; font-weight: 700;
+        }
+        
+        .mini-map {
+            position: absolute; top: 16px; left: 16px;
+            background: rgba(0,0,0,0.92); padding: 12px;
+            border-radius: 10px; z-index: 150;
+            border: 2px solid gold; backdrop-filter: blur(8px);
+            cursor: pointer;
+        }
+        .mini-map-title {
+            margin-bottom: 8px; font-size: 10px; text-align: center;
+            border-bottom: 1px solid rgba(255,215,0,0.4);
+            padding-bottom: 4px; color: #ccc; letter-spacing: 1px;
+        }
+        #map-container { font-family: monospace; font-size: 14px; line-height: 1.1; }
+        .map-cell {
+            display: inline-block; width: 14px; height: 14px;
+            margin: 0.5px; font-size: 9px; text-align: center;
+            line-height: 14px; vertical-align: top;
+        }
+        .map-cell-player {
+            display: inline-block; width: 14px; height: 14px;
+            margin: 0.5px; border-radius: 50%;
+            background: #ffd700; animation: pulseMap 1s infinite;
+            box-shadow: 0 0 8px #ffd700; vertical-align: top;
+        }
+        @keyframes pulseMap { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.9); } }
+        
+        .controls-hint {
+            position: absolute; bottom: 16px; left: 16px;
+            background: rgba(0,0,0,0.78); padding: 8px 12px;
+            border-radius: 6px; font-size: 10px; z-index: 100;
+            font-family: monospace; border: 1px solid rgba(255,215,0,0.4);
+            color: #bbb; pointer-events: none;
+        }
+        
+        .compass {
+            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.78); padding: 10px 24px;
+            border-radius: 30px; font-family: monospace; font-size: 18px;
+            font-weight: bold; z-index: 100; letter-spacing: 12px;
+            border: 2px solid gold; backdrop-filter: blur(5px);
+            pointer-events: none; color: #ffd700;
+        }
+        .compass .active { color: #ffd700; text-shadow: 0 0 12px #ffd700; }
+        .compass .inactive { color: #444; }
+        
+        .question-panel {
+            position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%);
+            background: rgba(5,5,20,0.95); padding: 24px 40px;
+            border-radius: 16px; text-align: center; z-index: 200;
+            backdrop-filter: blur(12px); border: 3px solid #4CAF50;
+            min-width: 460px; display: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+        }
+        .question-text {
+            font-size: 30px; margin-bottom: 16px; color: #ffd700;
+            font-weight: bold; font-family: 'Courier New', monospace;
+            text-shadow: 0 0 20px rgba(255,215,0,0.5);
+        }
+        .question-difficulty {
+            font-size: 11px; color: #888; letter-spacing: 2px; margin-bottom: 12px;
+        }
+        .answer-input {
+            font-size: 24px; padding: 10px 20px;
+            border: 2px solid #4CAF50; border-radius: 8px;
+            width: 160px; text-align: center;
+            background: #0a0a1a; color: #ffd700;
+            font-family: 'Courier New', monospace; margin-right: 8px;
+        }
+        .answer-input:focus { outline: none; box-shadow: 0 0 20px rgba(76,175,80,0.5); }
+        .submit-btn {
+            font-size: 20px; padding: 12px 28px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white; border: none; border-radius: 8px; cursor: pointer;
+            font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: 2px;
+            box-shadow: 0 4px 15px rgba(16,185,129,0.4); transition: transform 0.15s;
+        }
+        .submit-btn:hover { transform: scale(1.05); }
+        
+        .action-btn {
+            position: absolute; bottom: 16px;
+            background: rgba(0,0,0,0.9); padding: 10px;
+            border-radius: 50%; font-size: 20px; cursor: pointer;
+            z-index: 100; width: 58px; height: 58px;
+            text-align: center; line-height: 26px;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .action-btn:hover { transform: scale(1.08); }
+        .action-btn span { display: block; font-size: 9px; letter-spacing: 1px; font-family: monospace; }
+        
+        .buy-moves-btn {
+            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #1a0a2a; border: none; padding: 12px 26px;
+            border-radius: 50px; font-family: 'Cinzel', serif; font-weight: 700;
+            font-size: 14px; letter-spacing: 2px; cursor: pointer;
+            z-index: 100; box-shadow: 0 4px 20px rgba(251,191,36,0.5);
+            display: none; transition: transform 0.15s;
+        }
+        .buy-moves-btn:hover { transform: translateX(-50%) scale(1.05); }
+        
+        .theme-menu {
+            position: absolute; bottom: 90px; right: 160px;
+            background: rgba(5,5,20,0.95); padding: 14px;
+            border-radius: 10px; z-index: 150;
+            backdrop-filter: blur(10px); border: 2px solid #4CAF50;
+            display: none;
+        }
+        .theme-menu select {
+            background: #1a1a2a; color: white;
+            border: 1px solid gold; border-radius: 6px;
+            padding: 8px 12px; cursor: pointer;
+            font-family: monospace; font-size: 13px;
+        }
+        
+        /* ============ MODALS ============ */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 500;
+            background: rgba(5,5,15,0.9);
+            backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px; animation: fadeIn 0.3s ease;
+        }
+        .modal-content {
+            background: linear-gradient(135deg, #0a0a1f, #1a0a2f);
+            border: 3px solid #ffd700; border-radius: 22px;
+            padding: 36px 42px; max-width: 560px; text-align: center;
+            box-shadow: 0 0 80px rgba(255,215,0,0.35), inset 0 0 40px rgba(100,50,200,0.1);
+            animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes modalPop {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-content h2 {
+            font-family: 'Cinzel', serif; color: #ffd700;
+            font-size: 26px; letter-spacing: 3px; margin-bottom: 18px;
+        }
+        .modal-content p {
+            color: #ddd; font-family: 'Courier New', monospace;
+            font-size: 14px; line-height: 1.7; margin-bottom: 12px;
+        }
+        .modal-content button {
+            padding: 12px 26px; margin: 6px;
+            font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: 2px;
+            font-size: 14px; border: none; border-radius: 30px; cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .modal-content button:hover { transform: scale(1.05); }
+        .modal-btn-primary {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white; box-shadow: 0 4px 20px rgba(16,185,129,0.4);
+        }
+        .modal-btn-secondary {
+            background: transparent; color: #ff6666;
+            border: 2px solid #ff6666;
+        }
+        
+        /* Final Challenge Modal */
+        .challenge-content {
+            max-width: 620px; padding: 40px 46px;
+        }
+        .challenge-icon {
+            font-size: 60px; margin-bottom: 12px;
+            animation: iconFloat 2s ease-in-out infinite;
+        }
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .challenge-content h2 {
+            font-size: 30px; letter-spacing: 4px;
+            background: linear-gradient(135deg, #fff3a0, #ffd700, #ff8c00);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            margin-bottom: 20px;
+        }
+        .challenge-text {
+            font-family: 'Cinzel', serif !important;
+            color: #ccc; font-size: 15px !important;
+            line-height: 1.8 !important; margin-bottom: 16px !important;
+            text-align: left;
+        }
+        .challenge-quote {
+            background: rgba(0,0,0,0.5); border-left: 4px solid #ffd700;
+            border-radius: 10px; padding: 16px 20px;
+            font-family: 'Courier New', monospace !important;
+            color: #ddd; font-size: 14px !important;
+            line-height: 1.8 !important; margin: 16px 0 !important;
+            text-align: left;
+        }
+        .challenge-quote em { color: #ffd700; font-style: normal; font-weight: bold; }
+        .challenge-quote strong { color: #88ff88; }
+        .challenge-input {
+            width: 200px; padding: 14px; margin: 12px 8px 12px 0;
+            background: #0a0a1a; border: 2px solid #ffd700;
+            border-radius: 10px; color: #ffd700;
+            font-family: 'Courier New', monospace; font-size: 22px;
+            text-align: center;
+        }
+        .challenge-input:focus { outline: none; box-shadow: 0 0 25px rgba(255,215,0,0.6); }
+        .challenge-btn {
+            background: linear-gradient(135deg, #ffd700, #ff8c00) !important;
+            color: #1a0a2a !important;
+            box-shadow: 0 6px 25px rgba(255,165,0,0.5);
+        }
+        .challenge-message {
+            margin-top: 16px; font-family: 'Courier New', monospace;
+            font-size: 15px; font-weight: bold; min-height: 24px;
+        }
+        
+        /* Victory */
+        .victory-screen {
+            position: fixed; inset: 0; z-index: 1000;
+            background: radial-gradient(ellipse at center, #1a0a2a 0%, #0a0a1a 100%);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            text-align: center; padding: 20px; animation: fadeIn 1s ease;
+        }
+        .victory-title {
+            font-family: 'Cinzel', serif; font-size: 64px; font-weight: 900;
+            letter-spacing: 8px;
+            background: linear-gradient(135deg, #fff3a0, #ffd700, #ff8c00);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 0 40px rgba(255,215,0,0.8));
+            margin-bottom: 30px;
+            animation: victoryPop 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes victoryPop {
+            0% { transform: scale(0.3); opacity: 0; }
+            60% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .victory-stats {
+            background: rgba(0,0,0,0.75); padding: 30px 50px;
+            border-radius: 20px; border: 2px solid #ffd700;
+            margin-bottom: 30px; box-shadow: 0 0 60px rgba(255,215,0,0.4);
+        }
+        .victory-stats div {
+            margin: 10px 0; font-family: 'Courier New', monospace;
+            font-size: 17px; color: #ddd;
+        }
+        .victory-stats strong { color: #ffd700; }
+        
+        /* Confetti */
+        .confetti-piece {
+            position: fixed; width: 10px; height: 14px;
+            border-radius: 2px; pointer-events: none; z-index: 2000;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        
+        @media (max-width: 700px) {
+            .game-title { font-size: 36px; letter-spacing: 2px; }
+            .theme-grid { grid-template-columns: repeat(2, 1fr); }
+            .question-panel { min-width: 90%; padding: 18px; }
+            .question-text { font-size: 22px; }
+            .modal-content { padding: 24px; }
+            .challenge-content { padding: 26px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ============ TITLE SCREEN ============ -->
+    <div id="title-screen">
+        <div class="title-content">
+            <div class="game-title">🧩 ALGEBRAIC LABYRINTH 🧩</div>
+            <div class="subtitle">~ The Equation Escape ~</div>
+            
+            <div class="equation-banner">
+                📐 3x + 5 = 14 → x = 3 &nbsp;|&nbsp; 2(x + 4) = 20 → x = 6 &nbsp;|&nbsp; (2x + 6)/4 = 5 → x = 7 📐
+            </div>
+            
+            <div class="info-section">
+                <div class="info-card">
+                    <h3>🎮 GAMEPLAY</h3>
+                    <p>Navigate a 3D maze by solving equations. Each move costs one solved problem. Reach the golden door — then answer the Final Seal to escape!</p>
+                </div>
+                <div class="info-card">
+                    <h3>📈 ADAPTIVE DIFFICULTY</h3>
+                    <p>Equations grow harder as your score climbs and streaks lengthen: one-step → two-sided → distributive → fractions.</p>
+                </div>
+                <div class="info-card">
+                    <h3>⚡ MECHANICS</h3>
+                    <p>• 40 moves to escape<br>• Traps cost points<br>• Buy 10 extra moves for 100 pts<br>• 8-streak earns a power-up<br>• First trap vanishes after hitting!</p>
+                </div>
+            </div>
+            
+            <div class="theme-selector">
+                <h3>🎨 CHOOSE YOUR WORLD</h3>
+                <div class="theme-grid">
+                    <div class="theme-option" data-theme="space">
+                        <span class="theme-icon">🌌</span>
+                        <span class="theme-name">Space Station</span>
+                    </div>
+                    <div class="theme-option" data-theme="dungeon">
+                        <span class="theme-icon">🏰</span>
+                        <span class="theme-name">Dungeon</span>
+                    </div>
+                    <div class="theme-option" data-theme="forest">
+                        <span class="theme-icon">🌲</span>
+                        <span class="theme-name">Forest</span>
+                    </div>
+                    <div class="theme-option" data-theme="ocean">
+                        <span class="theme-icon">🌊</span>
+                        <span class="theme-name">Ocean Depths</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls-list">
+                <span class="control-key">⬆️ W / ↑</span>
+                <span class="control-key">⬇️ S / ↓</span>
+                <span class="control-key">⬅️ A / ←</span>
+                <span class="control-key">➡️ D / →</span>
+                <span class="control-key">💡 H = Hint</span>
+                <span class="control-key">⚡ P = Power-up</span>
+                <span class="control-key">🎨 T = Theme</span>
+                <span class="control-key">🗺️ M = Map</span>
+            </div>
+            
+            <button class="start-btn" id="start-game-btn">🚀 ENTER THE LABYRINTH 🚀</button>
+            <div class="version">v3.0 | Created for MYP Mathematics | Solve · Navigate · Escape!</div>
+        </div>
+    </div>
+    
+    <!-- ============ GAME CONTAINER ============ -->
+    <div id="game-container"></div>
+    
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js" } }
+    </script>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        
+        // ============ TITLE SCREEN PARTICLES ============
+        for (let i = 0; i < 50; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const size = Math.random() * 5 + 2;
+            p.style.width = size + 'px';
+            p.style.height = size + 'px';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDuration = (Math.random() * 10 + 5) + 's';
+            p.style.animationDelay = (Math.random() * 5) + 's';
+            document.getElementById('title-screen').appendChild(p);
+        }
+        
+        // ============ THEME SELECTION ============
+        let selectedTheme = 'space';
+        document.querySelectorAll('.theme-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                selectedTheme = opt.dataset.theme;
+            });
+        });
+        document.querySelector('.theme-option[data-theme="space"]').classList.add('selected');
+        
+        // ============ START GAME ============
+        document.getElementById('start-game-btn').addEventListener('click', () => {
+            const ts = document.getElementById('title-screen');
+            ts.style.animation = 'fadeOut 0.5s ease';
+            setTimeout(() => {
+                ts.style.display = 'none';
+                document.getElementById('game-container').style.display = 'block';
+                startGame(selectedTheme);
+            }, 500);
+        });
+        
+        // ============ GAME CORE ============
+        function startGame(initialTheme) {
+            // ---- CONFIG ----
+            const GRID_SIZE = 12;
+            const CELL_SIZE = 2.5;
+            const WALL_HEIGHT = 2.4;
+            const MAX_TRAPS = 8;
+            
+            // ---- THEMES ----
+            const THEMES = {
+                space: {
+                    name: '🌌 Space Station',
+                    bg: 0x050515, fog: 0x050515, fogDensity: 0.025,
+                    skyTop: 0x0a0a2a, skyBottom: 0x020210,
+                    wallBase: '#2a3a52', wallMortar: '#0a1525', trimColor: 0x5577aa,
+                    floorBase: '#1a2a3a', floorLine: '#0a1525',
+                    ambientColor: 0x334466, ambientIntensity: 0.55,
+                    mainColor: 0x88aaff, mainIntensity: 1.3,
+                    accentColor: 0x00ffff,
+                    particleColor: 0xaaccff, particleCount: 60
+                },
+                dungeon: {
+                    name: '🏰 Dungeon',
+                    bg: 0x1a0a05, fog: 0x1a0a05, fogDensity: 0.028,
+                    skyTop: 0x2a1508, skyBottom: 0x0a0500,
+                    wallBase: '#4a3322', wallMortar: '#0a0500', trimColor: 0xaa7733,
+                    floorBase: '#3a2211', floorLine: '#0a0500',
+                    ambientColor: 0x442211, ambientIntensity: 0.45,
+                    mainColor: 0xffaa66, mainIntensity: 1.1,
+                    accentColor: 0xff6622,
+                    particleColor: 0xffaa44, particleCount: 50
+                },
+                forest: {
+                    name: '🌲 Forest',
+                    bg: 0x0a1a0a, fog: 0x0a1a0a, fogDensity: 0.025,
+                    skyTop: 0x1a3a1a, skyBottom: 0x051005,
+                    wallBase: '#2a4a2a', wallMortar: '#051005', trimColor: 0x66aa55,
+                    floorBase: '#1a3a1a', floorLine: '#051005',
+                    ambientColor: 0x336633, ambientIntensity: 0.65,
+                    mainColor: 0x88ff88, mainIntensity: 1.25,
+                    accentColor: 0x44ff44,
+                    particleColor: 0xaaffaa, particleCount: 55
+                },
+                ocean: {
+                    name: '🌊 Ocean Depths',
+                    bg: 0x001428, fog: 0x001428, fogDensity: 0.03,
+                    skyTop: 0x002a4a, skyBottom: 0x000a1a,
+                    wallBase: '#1a3a5a', wallMortar: '#000a1a', trimColor: 0x3a7aaa,
+                    floorBase: '#0a2a4a', floorLine: '#000a1a',
+                    ambientColor: 0x224466, ambientIntensity: 0.55,
+                    mainColor: 0x66ccff, mainIntensity: 1.15,
+                    accentColor: 0x44ddff,
+                    particleColor: 0x88ddff, particleCount: 70
+                }
+            };
+            
+            // ---- STATE ----
+            let playerPos = { x: 0, z: 0 };
+            let playerFacing = 'north';
+            let exitPos = { x: GRID_SIZE - 1, z: GRID_SIZE - 1 };
+            let score = 0;
+            let movesLeft = 40;
+            let streak = 0;
+            let bestStreak = 0;
+            let hints = 2;
+            let powerups = 1;
+            let trapsHit = 0;
+            let currentQuestion = null;
+            let isAwaitingAnswer = false;
+            let maze = [];
+            let trapPositions = [];
+            let currentTheme = initialTheme;
+            let messageQueue = [];
+            let isShowingMessage = false;
+            let pendingDirection = null;
+            let gameActive = true;
+            let puzzleSolved = false;
+            
+            // ---- THREE.JS ----
+            let scene, camera, renderer, clock;
+            let wallMeshes = [];
+            let floorMesh, ceilingMesh;
+            let exitMesh, exitLight, exitParticles;
+            let ambientLight, mainLight, playerLight;
+            let ambientParticles;
+            let targetRotation = 0;
+            
+            // ---- AUDIO ----
+            let audioContext = null;
+            function initAudio() {
+                if (!audioContext) {
+                    try { audioContext = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+                }
+                if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+            }
+            function tone(freq, dur, type='sine', vol=0.12) {
+                if (!audioContext) return;
+                const t0 = audioContext.currentTime;
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t0);
+                gain.gain.setValueAtTime(vol, t0);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                osc.connect(gain).connect(audioContext.destination);
+                osc.start(t0); osc.stop(t0 + dur);
+            }
+            const sfxCorrect = () => { tone(880, 0.15, 'sine', 0.15); setTimeout(()=>tone(1100, 0.2, 'sine', 0.15), 100); };
+            const sfxWrong = () => tone(180, 0.3, 'sawtooth', 0.12);
+            const sfxMove = () => tone(440, 0.08, 'sine', 0.06);
+            const sfxTrap = () => tone(80, 0.4, 'sawtooth', 0.15);
+            const sfxVictory = () => { [523, 659, 784, 1046].forEach((f,i)=>setTimeout(()=>tone(f,0.2,'triangle',0.15),i*100)); };
+            const sfxPowerup = () => { [660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,0.15,'sine',0.12),i*80)); };
+            
+            // ---- MESSAGE QUEUE ----
+            function addMessage(text, color) {
+                messageQueue.push({ text, color });
+                if (!isShowingMessage) showNext();
+            }
+            function showNext() {
+                if (messageQueue.length === 0) { isShowingMessage = false; return; }
+                isShowingMessage = true;
+                const msg = messageQueue.shift();
+                const el = document.createElement('div');
+                el.className = 'message-item';
+                el.textContent = msg.text;
+                el.style.borderLeftColor = msg.color;
+                el.style.color = msg.color;
+                const container = document.getElementById('message-queue');
+                if (container) {
+                    container.appendChild(el);
+                    setTimeout(() => { el.remove(); showNext(); }, 3200);
+                } else {
+                    isShowingMessage = false;
+                }
+            }
+            
+            // ============ EQUATION GENERATORS ============
+            const fmtTerm = (v) => v === 0 ? '' : ` ${v > 0 ? '+' : '-'} ${Math.abs(v)}`;
+            
+            function genEasy() {
+                const x = Math.floor(Math.random() * 10) + 1;
+                const a = Math.floor(Math.random() * 5) + 1;
+                const b = Math.floor(Math.random() * 11) - 5;
+                return {
+                    equation: `${a}x${fmtTerm(b)} = ${a*x + b}`,
+                    solution: x, difficulty: 'EASY', type: 'one-step'
+                };
+            }
+            
+            function genMedium() {
+                for (let i = 0; i < 30; i++) {
+                    const x = Math.floor(Math.random() * 12) + 1;
+                    const a = Math.floor(Math.random() * 5) + 2;
+                    const c = Math.floor(Math.random() * (a - 1)) + 1;
+                    if (a === c) continue;
+                    const b = Math.floor(Math.random() * 16) - 8;
+                    const d = a*x + b - c*x;
+                    return {
+                        equation: `${a}x${fmtTerm(b)} = ${c}x${fmtTerm(d)}`,
+                        solution: x, difficulty: 'MEDIUM', type: 'two-sided'
+                    };
+                }
+                return genEasy();
+            }
+            
+            function genHard() {
+                if (Math.random() < 0.6) {
+                    const x = Math.floor(Math.random() * 10) + 1;
+                    const a = Math.floor(Math.random() * 3) + 2;
+                    const b = Math.floor(Math.random() * 3) + 1;
+                    const c = Math.floor(Math.random() * 9) - 4;
+                    return {
+                        equation: `${a}(${b}x${fmtTerm(c)}) = ${a*(b*x+c)}`,
+                        solution: x, difficulty: 'HARD', type: 'distributive'
+                    };
+                }
+                for (let i = 0; i < 30; i++) {
+                    const x = Math.floor(Math.random() * 10) + 2;
+                    const a = Math.floor(Math.random() * 4) + 2;
+                    const b = Math.floor(Math.random() * 12) - 6;
+                    const c = Math.floor(Math.random() * 3) + 2;
+                    if ((a*x + b) % c === 0) {
+                        return {
+                            equation: `(${a}x${fmtTerm(b)})/${c} = ${(a*x+b)/c}`,
+                            solution: x, difficulty: 'HARD', type: 'fraction'
+                        };
+                    }
+                }
+                return genMedium();
+            }
+            
+            function generateQuestion() {
+                let diff = 'EASY';
+                if (score > 150 && streak > 6) diff = 'HARD';
+                else if (score > 60 && streak > 3) diff = 'MEDIUM';
+                
+                const levelEl = document.getElementById('difficulty-level');
+                if (levelEl) levelEl.textContent = diff;
+                
+                if (diff === 'EASY') return genEasy();
+                if (diff === 'MEDIUM') return genMedium();
+                return genHard();
+            }
+            
+            // ============ MAZE GENERATION ============
+            function generateMaze() {
+                const m = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(1));
+                
+                function carve(x, z) {
+                    const dirs = [
+                        { dx: 0, dz: -2, wx: 0, wz: -1 },
+                        { dx: 0, dz: 2, wx: 0, wz: 1 },
+                        { dx: -2, dz: 0, wx: -1, wz: 0 },
+                        { dx: 2, dz: 0, wx: 1, wz: 0 }
+                    ];
+                    for (let i = dirs.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+                    }
+                    for (const d of dirs) {
+                        const nx = x + d.dx;
+                        const nz = z + d.dz;
+                        if (nx >= 0 && nx < GRID_SIZE && nz >= 0 && nz < GRID_SIZE && m[nx][nz] === 1) {
+                            m[x + d.wx][z + d.wz] = 0;
+                            m[nx][nz] = 0;
+                            carve(nx, nz);
+                        }
+                    }
+                }
+                
+                m[0][0] = 0;
+                carve(0, 0);
+                
+                // Force exit open + neighbors
+                if (m[exitPos.x][exitPos.z] === 1) m[exitPos.x][exitPos.z] = 0;
+                if (exitPos.x > 0 && m[exitPos.x - 1][exitPos.z] === 1) m[exitPos.x - 1][exitPos.z] = 0;
+                if (exitPos.z > 0 && m[exitPos.x][exitPos.z - 1] === 1) m[exitPos.x][exitPos.z - 1] = 0;
+                
+                // BRAIDING — remove interior walls to create loops
+                let braidsDone = 0;
+                let attempts = 0;
+                while (braidsDone < 22 && attempts < 200) {
+                    attempts++;
+                    const x = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
+                    const z = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
+                    if (m[x][z] === 1) {
+                        const hasN = m[x-1][z] === 0;
+                        const hasS = m[x+1][z] === 0;
+                        const hasW = m[x][z-1] === 0;
+                        const hasE = m[x][z+1] === 0;
+                        if ((hasN && hasS) || (hasW && hasE)) {
+                            m[x][z] = 0;
+                            braidsDone++;
+                        }
+                    }
+                }
+                
+                // Guarantee at least 2 exits from start
+                if (m[0][1] === 1 && m[1][0] === 1) {
+                    m[0][1] = 0; m[1][0] = 0;
+                    if (m[0][2] === 1) m[0][2] = 0;
+                    if (m[2][0] === 1) m[2][0] = 0;
+                } else if (m[0][1] === 1) {
+                    m[0][1] = 0;
+                    if (m[0][2] === 1) m[0][2] = 0;
+                } else if (m[1][0] === 1) {
+                    m[1][0] = 0;
+                    if (m[2][0] === 1) m[2][0] = 0;
+                }
+                
+                return m;
+            }
+            
+            // ============ TEXTURES ============
+            function createBrickTexture(baseHex, mortarHex) {
+                const size = 256;
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = baseHex;
+                ctx.fillRect(0, 0, size, size);
+                
+                const img = ctx.getImageData(0, 0, size, size);
+                for (let i = 0; i < img.data.length; i += 4) {
+                    const n = (Math.random() - 0.5) * 35;
+                    img.data[i]   = Math.max(0, Math.min(255, img.data[i] + n));
+                    img.data[i+1] = Math.max(0, Math.min(255, img.data[i+1] + n));
+                    img.data[i+2] = Math.max(0, Math.min(255, img.data[i+2] + n));
+                }
+                ctx.putImageData(img, 0, 0);
+                
+                ctx.strokeStyle = mortarHex;
+                ctx.lineWidth = 3;
+                const brickH = size / 4;
+                const brickW = size / 2;
+                for (let row = 0; row < 4; row++) {
+                    const y = row * brickH;
+                    const offset = (row % 2) * brickW / 2;
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
+                    for (let col = -1; col < 3; col++) {
+                        const x = offset + col * brickW;
+                        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + brickH); ctx.stroke();
+                    }
+                }
+                
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+            
+            function createTileTexture(baseHex, lineHex) {
+                const size = 256;
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = baseHex;
+                ctx.fillRect(0, 0, size, size);
+                
+                const img = ctx.getImageData(0, 0, size, size);
+                for (let i = 0; i < img.data.length; i += 4) {
+                    const n = (Math.random() - 0.5) * 25;
+                    img.data[i]   = Math.max(0, Math.min(255, img.data[i] + n));
+                    img.data[i+1] = Math.max(0, Math.min(255, img.data[i+1] + n));
+                    img.data[i+2] = Math.max(0, Math.min(255, img.data[i+2] + n));
+                }
+                ctx.putImageData(img, 0, 0);
+                
+                ctx.strokeStyle = lineHex;
+                ctx.lineWidth = 3;
+                for (let i = 0; i <= 4; i++) {
+                    const p = i * size / 4;
+                    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+                }
+                
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+            
+            // ============ THREE.JS SETUP ============
+            function initThreeJS() {
+                scene = new THREE.Scene();
+                camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 200);
+                camera.position.set(0, 1.7, 0);
+                
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.1;
+                document.body.insertBefore(renderer.domElement, document.body.firstChild);
+                renderer.domElement.style.position = 'fixed';
+                renderer.domElement.style.inset = '0';
+                renderer.domElement.style.zIndex = '0';
+                
+                clock = new THREE.Clock();
+                window.addEventListener('resize', () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+            
+            // ============ BUILD ROOM ============
+            function buildRoom() {
+                // Clear old
+                while (scene.children.length > 0) {
+                    const child = scene.children[0];
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) {
+                        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                        else child.material.dispose();
+                    }
+                    scene.remove(child);
+                }
+                wallMeshes = [];
+                trapPositions = [];
+                
+                const theme = THEMES[currentTheme];
+                maze = generateMaze();
+                
+                // Fog + background
+                scene.background = new THREE.Color(theme.bg);
+                scene.fog = new THREE.FogExp2(theme.fog, theme.fogDensity);
+                
+                // Sky gradient
+                const skyGeo = new THREE.SphereGeometry(80, 32, 16);
+                const skyMat = new THREE.ShaderMaterial({
+                    uniforms: {
+                        topColor: { value: new THREE.Color(theme.skyTop) },
+                        bottomColor: { value: new THREE.Color(theme.skyBottom) }
+                    },
+                    vertexShader: `varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+                    fragmentShader: `
+                        uniform vec3 topColor; uniform vec3 bottomColor;
+                        varying vec3 vPos;
+                        void main(){
+                            float h = normalize(vPos).y;
+                            gl_FragColor = vec4(mix(bottomColor, topColor, max(h, 0.0)), 1.0);
+                        }`,
+                    side: THREE.BackSide,
+                    depthWrite: false
+                });
+                scene.add(new THREE.Mesh(skyGeo, skyMat));
+                
+                // Lights
+                ambientLight = new THREE.AmbientLight(theme.ambientColor, theme.ambientIntensity);
+                scene.add(ambientLight);
+                
+                mainLight = new THREE.DirectionalLight(theme.mainColor, theme.mainIntensity);
+                mainLight.position.set(6, 14, 8);
+                mainLight.castShadow = true;
+                mainLight.shadow.mapSize.set(1024, 1024);
+                mainLight.shadow.camera.left = -20;
+                mainLight.shadow.camera.right = 20;
+                mainLight.shadow.camera.top = 20;
+                mainLight.shadow.camera.bottom = -20;
+                mainLight.shadow.camera.far = 50;
+                mainLight.shadow.bias = -0.0005;
+                scene.add(mainLight);
+                
+                playerLight = new THREE.PointLight(theme.accentColor, 1.2, 8);
+                scene.add(playerLight);
+                
+                // Textures
+                const wallTex = createBrickTexture(theme.wallBase, theme.wallMortar);
+                wallTex.repeat.set(1, 1);
+                const floorTex = createTileTexture(theme.floorBase, theme.floorLine);
+                floorTex.repeat.set(GRID_SIZE, GRID_SIZE);
+                
+                const wallMat = new THREE.MeshStandardMaterial({
+                    map: wallTex, roughness: 0.9, metalness: 0.05
+                });
+                const floorMat = new THREE.MeshStandardMaterial({
+                    map: floorTex, roughness: 0.85, metalness: 0.1
+                });
+                const trimMat = new THREE.MeshStandardMaterial({
+                    color: theme.trimColor, roughness: 0.5, metalness: 0.3,
+                    emissive: theme.trimColor, emissiveIntensity: 0.15
+                });
+                
+                // Floor
+                floorMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(GRID_SIZE * CELL_SIZE + 20, GRID_SIZE * CELL_SIZE + 20),
+                    floorMat
+                );
+                floorMesh.rotation.x = -Math.PI / 2;
+                floorMesh.position.y = -0.01;
+                floorMesh.receiveShadow = true;
+                scene.add(floorMesh);
+                
+                // Walls
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    for (let j = 0; j < GRID_SIZE; j++) {
+                        if (maze[i][j] === 1) {
+                            const wx = (j - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                            const wz = (i - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                            
+                            const wall = new THREE.Mesh(
+                                new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT, CELL_SIZE),
+                                wallMat
+                            );
+                            wall.position.set(wx, WALL_HEIGHT / 2, wz);
+                            wall.castShadow = true;
+                            wall.receiveShadow = true;
+                            scene.add(wall);
+                            wallMeshes.push(wall);
+                            
+                            const trim = new THREE.Mesh(
+                                new THREE.BoxGeometry(CELL_SIZE, 0.15, CELL_SIZE),
+                                trimMat
+                            );
+                            trim.position.set(wx, WALL_HEIGHT + 0.075, wz);
+                            scene.add(trim);
+                        }
+                    }
+                }
+                
+                // Exit door
+                const exitWx = (exitPos.z - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                const exitWz = (exitPos.x - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                
+                exitMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(CELL_SIZE * 0.7, WALL_HEIGHT * 0.85, 0.25),
+                    new THREE.MeshStandardMaterial({
+                        color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 1.5,
+                        metalness: 0.9, roughness: 0.2
+                    })
+                );
+                exitMesh.position.set(exitWx, WALL_HEIGHT * 0.42, exitWz);
+                scene.add(exitMesh);
+                
+                exitLight = new THREE.PointLight(0xffaa00, 2.5, 8);
+                exitLight.position.set(exitWx, 1.5, exitWz);
+                scene.add(exitLight);
+                
+                // Exit particles
+                exitParticles = createParticleSystem(30, 0xffd700, 1.2, 4);
+                exitParticles.position.set(exitWx, 1, exitWz);
+                scene.add(exitParticles);
+                
+                // Traps
+                let trapsAdded = 0;
+                const trapCandidates = [];
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    for (let j = 0; j < GRID_SIZE; j++) {
+                        if (maze[i][j] === 0 && !(i === 0 && j === 0) && !(i === exitPos.x && j === exitPos.z)) {
+                            let neighbors = 0;
+                            if (i > 0 && maze[i-1][j] === 0) neighbors++;
+                            if (i < GRID_SIZE-1 && maze[i+1][j] === 0) neighbors++;
+                            if (j > 0 && maze[i][j-1] === 0) neighbors++;
+                            if (j < GRID_SIZE-1 && maze[i][j+1] === 0) neighbors++;
+                            if (neighbors >= 2) trapCandidates.push({ x: i, z: j });
+                        }
+                    }
+                }
+                // Shuffle and pick
+                for (let i = trapCandidates.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [trapCandidates[i], trapCandidates[j]] = [trapCandidates[j], trapCandidates[i]];
+                }
+                for (const cand of trapCandidates) {
+                    if (trapsAdded >= MAX_TRAPS) break;
+                    const tx = (cand.z - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                    const tz = (cand.x - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                    const trapMesh = new THREE.Mesh(
+                        new THREE.CircleGeometry(CELL_SIZE * 0.38, 24),
+                        new THREE.MeshBasicMaterial({
+                            color: 0xff2233, transparent: true, opacity: 0.7
+                        })
+                    );
+                    trapMesh.rotation.x = -Math.PI / 2;
+                    trapMesh.position.set(tx, 0.02, tz);
+                    scene.add(trapMesh);
+                    trapPositions.push({ x: cand.x, z: cand.z, mesh: trapMesh });
+                    trapsAdded++;
+                }
+                
+                // Ambient particles
+                ambientParticles = createParticleSystem(
+                    theme.particleCount, theme.particleColor, 0.15, 18
+                );
+                scene.add(ambientParticles);
+                
+                // Position camera
+                updateCameraPosition(true);
+                camera.rotation.y = 0;
+                targetRotation = 0;
+            }
+            
+            function createParticleSystem(count, color, size, spread) {
+                const positions = new Float32Array(count * 3);
+                const phases = new Float32Array(count);
+                for (let i = 0; i < count; i++) {
+                    positions[i*3]   = (Math.random() - 0.5) * spread;
+                    positions[i*3+1] = 0.3 + Math.random() * 4;
+                    positions[i*3+2] = (Math.random() - 0.5) * spread;
+                    phases[i] = Math.random() * Math.PI * 2;
+                }
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const mat = new THREE.PointsMaterial({
+                    color, size, transparent: true, opacity: 0.7,
+                    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+                });
+                const points = new THREE.Points(geo, mat);
+                points.userData = { phases, basePositions: positions.slice() };
+                return points;
+            }
+            
+            // ============ CAMERA ============
+            function updateCameraPosition(instant = false) {
+                const camX = (playerPos.z - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                const camZ = (playerPos.x - GRID_SIZE/2) * CELL_SIZE + CELL_SIZE/2;
+                if (instant) {
+                    camera.position.set(camX, 1.7, camZ);
+                } else {
+                    camera.position.x = camX;
+                    camera.position.z = camZ;
+                }
+                if (playerLight) {
+                    playerLight.position.set(camX, 1.5, camZ);
+                }
+            }
+            
+            function getFacingAngle(direction) {
+                switch (direction) {
+                    case 'north': return 0;
+                    case 'east': return -Math.PI / 2;
+                    case 'south': return Math.PI;
+                    case 'west': return Math.PI / 2;
+                }
+                return 0;
+            }
+            
+            // ============ RENDER LOOP ============
+            function animate() {
+                requestAnimationFrame(animate);
+                if (!renderer || !scene || !camera) return;
+                
+                const dt = clock ? clock.getDelta() : 0.016;
+                const t = clock ? clock.elapsedTime : 0;
+                
+                // Smooth rotation with wraparound
+                let diff = targetRotation - camera.rotation.y;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                camera.rotation.y += diff * 0.18;
+                
+                // Gentle camera bob
+                camera.position.y = 1.7 + Math.sin(t * 1.5) * 0.025;
+                
+                // Trap pulse
+                trapPositions.forEach((trap, i) => {
+                    if (trap.mesh) {
+                        const pulse = 0.5 + Math.sin(t * 3 + i) * 0.3;
+                        trap.mesh.material.opacity = 0.4 + pulse * 0.3;
+                        trap.mesh.scale.setScalar(1 + Math.sin(t * 2 + i) * 0.05);
+                    }
+                });
+                
+                // Exit pulse
+                if (exitMesh) {
+                    exitMesh.material.emissiveIntensity = 1.2 + Math.sin(t * 2.5) * 0.5;
+                    exitMesh.scale.setScalar(1 + Math.sin(t * 1.8) * 0.03);
+                }
+                
+                // Ambient particles drift
+                if (ambientParticles) {
+                    const pos = ambientParticles.geometry.attributes.position;
+                    const arr = pos.array;
+                    const { phases, basePositions } = ambientParticles.userData;
+                    for (let i = 0; i < phases.length; i++) {
+                        arr[i*3]   = basePositions[i*3]   + Math.sin(t * 0.5 + phases[i]) * 0.5;
+                        arr[i*3+1] = basePositions[i*3+1] + Math.sin(t * 0.7 + phases[i] * 2) * 0.4;
+                        arr[i*3+2] = basePositions[i*3+2] + Math.cos(t * 0.6 + phases[i]) * 0.5;
+                    }
+                    pos.needsUpdate = true;
+                }
+                
+                // Exit particles orbit
+                if (exitParticles) {
+                    const pos = exitParticles.geometry.attributes.position;
+                    const arr = pos.array;
+                    const { phases, basePositions } = exitParticles.userData;
+                    for (let i = 0; i < phases.length; i++) {
+                        const ang = t * 0.8 + phases[i];
+                        arr[i*3]   = Math.cos(ang) * 1.2;
+                        arr[i*3+1] = 0.5 + Math.abs(Math.sin(t * 1.5 + phases[i])) * 2;
+                        arr[i*3+2] = Math.sin(ang) * 1.2;
+                    }
+                    pos.needsUpdate = true;
+                }
+                
+                renderer.render(scene, camera);
+            }
+            
+            // ============ UI ============
+            const gameContainer = document.getElementById('game-container');
+            gameContainer.innerHTML = `
+                <div class="stats-panel">
+                    <div><span class="stats-label">⭐ SCORE</span><span class="stats-value" id="ui-score">0</span></div>
+                    <div><span class="stats-label">💪 STREAK</span><span class="stats-value" id="ui-streak">0</span></div>
+                    <div><span class="stats-label">🎯 MOVES</span><span class="stats-value" id="ui-moves">40</span></div>
+                    <div><span class="stats-label">💡 HINTS</span><span class="stats-value" id="ui-hints">2</span></div>
+                    <div><span class="stats-label">⚡ POWER-UPS</span><span class="stats-value" id="ui-powerups">1</span></div>
+                    <div><span class="stats-label">⚠️ TRAPS</span><span class="stats-value" id="ui-traps">0</span></div>
+                    <div><span class="stats-label">🧭 FACING</span><span class="stats-value" id="ui-facing">N ↑</span></div>
+                    <div><span class="stats-label">📐 LEVEL</span><span class="stats-value" id="difficulty-level">EASY</span></div>
+                </div>
+                
+                <div id="message-queue" class="message-queue"></div>
+                
+                <div class="game-title-bar">📐 ALGEBRAIC LABYRINTH 🧩</div>
+                
+                <div class="mini-map" id="mini-map">
+                    <div class="mini-map-title">🗺️ MAZE MAP (click to hide)</div>
+                    <div id="map-container"></div>
+                </div>
+                
+                <div class="controls-hint">
+                    🎮 ARROWS/WASD to move | H: Hint | P: Power-up | T: Theme | M: Map
+                </div>
+                
+                <div class="compass" id="compass">
+                    <span id="compass-N" class="active">N</span> · 
+                    <span id="compass-E" class="inactive">E</span> · 
+                    <span id="compass-S" class="inactive">S</span> · 
+                    <span id="compass-W" class="inactive">W</span>
+                </div>
+                
+                <div class="question-panel" id="question-panel">
+                    <div class="question-difficulty" id="question-difficulty">EASY · ONE-STEP</div>
+                    <div class="question-text" id="question-text">2x + 3 = 7</div>
+                    <div>
+                        <input type="number" class="answer-input" id="answer-input" placeholder="x = ">
+                        <button class="submit-btn" id="submit-btn">SUBMIT</button>
+                    </div>
+                    <div id="answer-message" style="margin-top:12px;font-size:15px;min-height:22px;font-family:monospace;"></div>
+                </div>
+                
+                <div class="action-btn" id="hint-btn" style="right:16px;border:2px solid #ffd700;color:#ffd700;">
+                    💡<span>HINT</span>
+                </div>
+                <div class="action-btn" id="powerup-btn" style="right:86px;border:2px solid #9b59b6;color:#9b59b6;">
+                    ⚡<span>POWER</span>
+                </div>
+                <div class="action-btn" id="theme-btn" style="right:156px;border:2px solid #4CAF50;color:#4CAF50;">
+                    🎨<span>THEME</span>
+                </div>
+                <div class="action-btn" id="map-btn" style="right:226px;border:2px solid #00aaff;color:#00aaff;">
+                    🗺️<span>MAP</span>
+                </div>
+                
+                <button class="buy-moves-btn" id="buy-moves-btn">💰 BUY +10 MOVES (100 pts)</button>
+                
+                <div class="theme-menu" id="theme-menu">
+                    <select id="theme-dropdown">
+                        <option value="space">🌌 Space Station</option>
+                        <option value="dungeon">🏰 Dungeon</option>
+                        <option value="forest">🌲 Forest</option>
+                        <option value="ocean">🌊 Ocean Depths</option>
+                    </select>
+                </div>
+            `;
+            
+            function updateUI() {
+                const set = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
+                set('ui-score', Math.floor(score));
+                set('ui-streak', streak);
+                set('ui-moves', movesLeft);
+                set('ui-hints', hints);
+                set('ui-powerups', powerups);
+                set('ui-traps', trapsHit);
+                const facingDisplay = { north: 'N ↑', south: 'S ↓', east: 'E →', west: 'W ←' };
+                set('ui-facing', facingDisplay[playerFacing]);
+                
+                // Compass
+                const facingEls = {
+                    north: 'compass-N', south: 'compass-S', east: 'compass-E', west: 'compass-W'
+                };
+                for (const dir in facingEls) {
+                    const el = document.getElementById(facingEls[dir]);
+                    if (el) {
+                        el.className = dir === playerFacing ? 'active' : 'inactive';
+                    }
+                }
+                
+                // Buy button visibility
+                const buyBtn = document.getElementById('buy-moves-btn');
+                if (buyBtn) {
+                    buyBtn.style.display = (movesLeft < 15 && score >= 100) ? 'block' : 'none';
+                }
+                
+                updateMinimap();
+            }
+            
+            function updateMinimap() {
+                const container = document.getElementById('map-container');
+                if (!container) return;
+                let html = '';
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    for (let j = 0; j < GRID_SIZE; j++) {
+                        if (i === playerPos.x && j === playerPos.z) {
+                            html += '<span class="map-cell-player"></span>';
+                        } else if (i === exitPos.x && j === exitPos.z) {
+                            html += '<span class="map-cell" style="background:#ffd700;color:#000;">🚪</span>';
+                        } else if (trapPositions.some(t => t.x === i && t.z === j)) {
+                            html += '<span class="map-cell" style="background:#a01020;color:#fff;">💀</span>';
+                        } else if (maze[i] && maze[i][j] === 1) {
+                            html += '<span class="map-cell" style="background:#333;color:#555;">█</span>';
+                        } else {
+                            html += '<span class="map-cell" style="background:#1a2a3a;color:#3a7a9a;">·</span>';
+                        }
+                    }
+                    html += '<br>';
+                }
+                container.innerHTML = html;
+            }
+            
+            // ============ GAME FLOW ============
+            function resetGame() {
+                score = 0;
+                movesLeft = 40;
+                streak = 0;
+                bestStreak = 0;
+                hints = 2;
+                powerups = 1;
+                trapsHit = 0;
+                playerPos = { x: 0, z: 0 };
+                playerFacing = 'north';
+                isAwaitingAnswer = false;
+                pendingDirection = null;
+                gameActive = true;
+                puzzleSolved = false;
+                buildRoom();
+                updateUI();
+                targetRotation = 0;
+            }
+            
+            function canMoveTo(direction) {
+                const np = { ...playerPos };
+                if (direction === 'north') np.x--;
+                else if (direction === 'south') np.x++;
+                else if (direction === 'west') np.z--;
+                else if (direction === 'east') np.z++;
+                
+                if (np.x < 0 || np.x >= GRID_SIZE || np.z < 0 || np.z >= GRID_SIZE) return false;
+                return maze[np.x][np.z] === 0;
+            }
+            
+            function handleDirectionInput(direction) {
+                if (!gameActive || isAwaitingAnswer) return;
+                
+                if (!canMoveTo(direction)) {
+                    addMessage(`🚫 Wall to the ${direction}!`, '#ff8888');
+                    return;
+                }
+                
+                pendingDirection = direction;
+                currentQuestion = generateQuestion();
+                
+                const panel = document.getElementById('question-panel');
+                const text = document.getElementById('question-text');
+                const diffEl = document.getElementById('question-difficulty');
+                const msg = document.getElementById('answer-message');
+                const input = document.getElementById('answer-input');
+                
+                if (text) text.textContent = currentQuestion.equation;
+                if (diffEl) diffEl.textContent = `${currentQuestion.difficulty} · ${currentQuestion.type.toUpperCase()}`;
+                if (msg) msg.textContent = '';
+                if (input) { input.value = ''; input.focus(); }
+                if (panel) panel.style.display = 'block';
+                
+                isAwaitingAnswer = true;
+            }
+            
+            function submitAnswer() {
+                if (!isAwaitingAnswer || !gameActive) return;
+                
+                const input = document.getElementById('answer-input');
+                const msg = document.getElementById('answer-message');
+                const answer = parseFloat(input.value);
+                
+                if (isNaN(answer)) {
+                    if (msg) { msg.textContent = '❌ Enter a number!'; msg.style.color = '#ff4444'; }
+                    return;
+                }
+                
+                if (Math.abs(answer - currentQuestion.solution) < 0.01) {
+                    // Correct!
+                    let points = 10 + Math.floor(streak * 1.5);
+                    if (currentQuestion.difficulty === 'MEDIUM') points += 5;
+                    if (currentQuestion.difficulty === 'HARD') points += 10;
+                    score += points;
+                    streak++;
+                    bestStreak = Math.max(bestStreak, streak);
+                    
+                    if (streak === 8) {
+                        powerups++;
+                        addMessage('🎁 +1 POWER-UP (8-streak!)', '#9b59b6');
+                    }
+                    
+                    if (msg) { msg.textContent = `✅ +${points} points!`; msg.style.color = '#4CAF50'; }
+                    addMessage(`+${points} points!`, '#4CAF50');
+                    initAudio(); sfxCorrect();
+                    
+                    setTimeout(() => {
+                        const panel = document.getElementById('question-panel');
+                        if (panel) panel.style.display = 'none';
+                        executeMove(pendingDirection);
+                        isAwaitingAnswer = false;
+                        pendingDirection = null;
+                    }, 400);
+                } else {
+                    // Wrong
+                    if (msg) {
+                        msg.textContent = `❌ Answer: x = ${currentQuestion.solution}. -5 pts`;
+                        msg.style.color = '#ff4444';
+                    }
+                    score = Math.max(0, score - 5);
+                    movesLeft--;
+                    streak = 0;
+                    initAudio(); sfxWrong();
+                    addMessage('-5 points!', '#ff4444');
+                    updateUI();
+                    
+                    setTimeout(() => {
+                        const panel = document.getElementById('question-panel');
+                        if (panel) panel.style.display = 'none';
+                        isAwaitingAnswer = false;
+                        pendingDirection = null;
+                        checkGameOver();
+                    }, 1400);
+                }
+            }
+            
+            function executeMove(direction) {
+                if (!direction) return;
+                
+                const np = { ...playerPos };
+                if (direction === 'north') np.x--;
+                else if (direction === 'south') np.x++;
+                else if (direction === 'west') np.z--;
+                else if (direction === 'east') np.z++;
+                
+                playerPos = np;
+                playerFacing = direction;
+                targetRotation = getFacingAngle(direction);
+                updateCameraPosition();
+                movesLeft--;
+                updateUI();
+                initAudio(); sfxMove();
+                
+                // Check exit
+                if (playerPos.x === exitPos.x && playerPos.z === exitPos.z) {
+                    setTimeout(() => showFinalChallenge(), 600);
+                    return;
+                }
+                
+                // Check trap
+                const trapIdx = trapPositions.findIndex(t => t.x === playerPos.x && t.z === playerPos.z);
+                if (trapIdx !== -1) {
+                    trapsHit++;
+                    const trap = trapPositions[trapIdx];
+                    
+                    if (trapsHit === 1) {
+                        // First trap: remove + send back
+                        if (trap.mesh) scene.remove(trap.mesh);
+                        trapPositions.splice(trapIdx, 1);
+                        score = Math.max(0, score - 10);
+                        addMessage('💀 FIRST TRAP! Sent to start! −10 pts', '#ff4444');
+                        playerPos = { x: 0, z: 0 };
+                        playerFacing = 'north';
+                        targetRotation = 0;
+                        updateCameraPosition(true);
+                        setTimeout(() => updateMinimap(), 50);
+                    } else {
+                        score = Math.max(0, score - 5);
+                        addMessage(`💀 TRAP! −5 pts (trap #${trapsHit})`, '#ff8888');
+                    }
+                    streak = 0;
+                    initAudio(); sfxTrap();
+                    updateUI();
+                }
+                
+                checkGameOver();
+            }
+            
+            function checkGameOver() {
+                if (movesLeft <= 0) {
+                    if (score >= 100) {
+                        showBuyMovesPrompt();
+                    } else {
+                        showGameOver();
+                    }
+                }
+            }
+            
+            function showBuyMovesPrompt() {
+                gameActive = false;
+                const modal = document.createElement('div');
+                modal.className = 'modal-overlay';
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <h2>⏳ OUT OF MOVES</h2>
+                        <p>You've used all 40 moves. The labyrinth rumbles — the walls are starting to close in!</p>
+                        <p style="color:#ffd700;font-size:16px;margin:16px 0;">
+                            You have <strong>${Math.floor(score)} points</strong>.
+                        </p>
+                        <p>Buy <strong>10 more moves</strong> for <strong>100 points</strong> to keep going?</p>
+                        <button class="modal-btn-primary" id="buy-yes">💚 BUY MOVES</button>
+                        <button class="modal-btn-secondary" id="buy-no">❌ GIVE UP</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                
+                document.getElementById('buy-yes').addEventListener('click', () => {
+                    if (score >= 100) {
+                        score -= 100;
+                        movesLeft += 10;
+                        gameActive = true;
+                        updateUI();
+                        addMessage('💰 +10 moves purchased!', '#44ff44');
+                        modal.remove();
+                    } else {
+                        addMessage('Not enough points!', '#ff4444');
+                    }
+                });
+                document.getElementById('buy-no').addEventListener('click', () => {
+                    modal.remove();
+                    showGameOver();
+                });
+            }
+            
+            function showGameOver() {
+                gameActive = false;
+                const modal = document.createElement('div');
+                modal.className = 'modal-overlay';
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <h2>💀 OUT OF MOVES</h2>
+                        <p>The labyrinth has claimed another traveler...</p>
+                        <p style="color:#ffd700;font-size:20px;margin:20px 0;">
+                            Final Score: <strong>${Math.floor(score)}</strong>
+                        </p>
+                        <button class="modal-btn-primary" id="restart-btn">🔄 TRY AGAIN</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                document.getElementById('restart-btn').addEventListener('click', () => {
+                    modal.remove();
+                    resetGame();
+                });
+            }
+            
+            // ============ FINAL CHALLENGE ============
+            function showFinalChallenge() {
+                gameActive = false;
+                const s = Math.floor(score);
+                const m = movesLeft;
+                const tr = trapsHit;
+                const expected = 2 * s + 3 * m - 5 * tr;
+                
+                const modal = document.createElement('div');
+                modal.className = 'modal-overlay';
+                modal.id = 'final-challenge';
+                modal.innerHTML = `
+                    <div class="modal-content challenge-content">
+                        <div class="challenge-icon">🚪</div>
+                        <h2>THE FINAL SEAL</h2>
+                        <div class="challenge-text">
+                            The golden door rises before you — a towering gate of light etched with impossible equations. It speaks in a voice that echoes through all twelve chambers:
+                        </div>
+                        <div class="challenge-quote">
+                            "Clever traveler. You have earned <strong>${s}</strong> points on your journey, 
+                            with <strong>${m}</strong> moves remaining, and stumbled <strong>${tr}</strong> times.
+                            <br><br>
+                            The final seal demands: <em>Double your score, add three times your remaining moves, then subtract five for every trap you hit.</em>
+                            <br><br>
+                            Speak the number and the door shall open."
+                        </div>
+                        <input type="number" class="challenge-input" id="challenge-answer" placeholder="?">
+                        <button class="modal-btn-primary challenge-btn" id="challenge-submit">🔓 UNLOCK THE DOOR</button>
+                        <div class="challenge-message" id="challenge-message"></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                
+                const input = document.getElementById('challenge-answer');
+                input.focus();
+                
+                const submitChallenge = () => {
+                    const ans = parseInt(input.value);
+                    const msg = document.getElementById('challenge-message');
+                    
+                    if (isNaN(ans)) {
+                        msg.textContent = '❌ Enter a number!';
+                        msg.style.color = '#ff4444';
+                        return;
+                    }
+                    
+                    if (ans === expected) {
+                        msg.textContent = '✅ The door glows and swings open...';
+                        msg.style.color = '#44ff44';
+                        setTimeout(() => {
+                            modal.remove();
+                            showVictory();
+                        }, 1600);
+                    } else {
+                        msg.textContent = `❌ The door stays sealed. Hint: 2 × ${s} + 3 × ${m} − 5 × ${tr}`;
+                        msg.style.color = '#ff4444';
+                        score = Math.max(0, score - 10);
+                    }
+                };
+                
+                document.getElementById('challenge-submit').addEventListener('click', submitChallenge);
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') submitChallenge();
+                });
+            }
+            
+            function showVictory() {
+                initAudio(); sfxVictory();
+                spawnConfetti();
+                
+                const s = Math.floor(score);
+                const finalScore = s + (40 - movesLeft) * 3 + bestStreak * 5 - trapsHit * 3;
+                
+                const div = document.createElement('div');
+                div.className = 'victory-screen';
+                div.innerHTML = `
+                    <div class="victory-title">🏆 ESCAPED! 🏆</div>
+                    <div class="victory-stats">
+                        <div><strong>⭐ Final Score:</strong> ${finalScore}</div>
+                        <div><strong>💪 Best Streak:</strong> ${bestStreak}</div>
+                        <div><strong>🎯 Moves Remaining:</strong> ${movesLeft}</div>
+                        <div><strong>⚠️ Traps Hit:</strong> ${trapsHit}</div>
+                        <div><strong>💡 Hints Used:</strong> ${2 + Math.max(0, hints - 2)}</div>
+                        <div style="margin-top:16px;color:#ffd700;">✨ MASTER OF THE LABYRINTH ✨</div>
+                    </div>
+                    <button class="start-btn" id="play-again-btn">🔄 PLAY AGAIN</button>
+                `;
+                document.body.appendChild(div);
+                document.getElementById('play-again-btn').addEventListener('click', () => {
+                    div.remove();
+                    resetGame();
+                });
+            }
+            
+            function spawnConfetti() {
+                const colors = ['#ffd700', '#ff8c00', '#44ff44', '#44aaff', '#ff44aa', '#aa44ff'];
+                for (let i = 0; i < 100; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'confetti-piece';
+                    p.style.left = Math.random() * 100 + 'vw';
+                    p.style.top = '-20px';
+                    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    p.style.animationDuration = (2 + Math.random() * 2) + 's';
+                    p.style.animationDelay = (Math.random() * 0.5) + 's';
+                    document.body.appendChild(p);
+                    setTimeout(() => p.remove(), 5000);
+                }
+            }
+            
+            // ============ ACTIONS ============
+            function useHint() {
+                if (!gameActive) return;
+                if (hints <= 0) {
+                    if (score < 15) {
+                        addMessage('Not enough points! (15 pts for hint)', '#ffaa00');
+                        return;
+                    }
+                    score -= 15;
+                    hints++;
+                }
+                hints--;
+                updateUI();
+                
+                let hint = '';
+                const dr = exitPos.x - playerPos.x;
+                const dc = exitPos.z - playerPos.z;
+                if (Math.abs(dr) > Math.abs(dc)) {
+                    hint = dr > 0 ? '📍 Exit is to the SOUTH ↓' : '📍 Exit is to the NORTH ↑';
+                } else {
+                    hint = dc > 0 ? '📍 Exit is to the EAST →' : '📍 Exit is to the WEST ←';
+                }
+                const dist = Math.abs(dr) + Math.abs(dc);
+                if (dist < 5) hint += ` (Very close! ${dist} cells!)`;
+                else hint += ` (~${dist} cells away)`;
+                
+                addMessage(`💡 ${hint}`, '#ffd700');
+            }
+            
+            function applyPowerup() {
+                if (!gameActive) return;
+                if (powerups <= 0) {
+                    addMessage('No power-ups! Earn with 8+ streak!', '#ffaa00');
+                    return;
+                }
+                powerups--;
+                updateUI();
+                initAudio(); sfxPowerup();
+                addMessage('⚡ POWER-UP: +10 bonus points!', '#9b59b6');
+                score += 10;
+                updateUI();
+            }
+            
+            // ============ INIT ============
+            initThreeJS();
+            buildRoom();
+            updateUI();
+            animate();
+            
+            setTimeout(() => addMessage('✨ WELCOME TO THE LABYRINTH! ✨', '#ffd700'), 500);
+            setTimeout(() => addMessage('📐 Press ARROW KEYS to move', '#4CAF50'), 1600);
+            setTimeout(() => addMessage('🚪 Find the golden door to escape!', '#00aaff'), 2800);
+            
+            // ============ EVENT LISTENERS ============
+            document.getElementById('submit-btn')?.addEventListener('click', submitAnswer);
+            document.getElementById('answer-input')?.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') submitAnswer();
+            });
+            document.getElementById('hint-btn')?.addEventListener('click', useHint);
+            document.getElementById('powerup-btn')?.addEventListener('click', applyPowerup);
+            document.getElementById('theme-btn')?.addEventListener('click', () => {
+                const m = document.getElementById('theme-menu');
+                if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+            });
+            document.getElementById('map-btn')?.addEventListener('click', () => {
+                const m = document.getElementById('mini-map');
+                if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+            });
+            document.getElementById('mini-map')?.addEventListener('click', () => {
+                document.getElementById('mini-map').style.display = 'none';
+            });
+            document.getElementById('buy-moves-btn')?.addEventListener('click', () => {
+                if (score >= 100) {
+                    score -= 100;
+                    movesLeft += 10;
+                    updateUI();
+                    addMessage('💰 +10 moves purchased!', '#44ff44');
+                } else {
+                    addMessage('Need 100 points!', '#ff4444');
+                }
+            });
+            document.getElementById('theme-dropdown')?.addEventListener('change', (e) => {
+                currentTheme = e.target.value;
+                document.getElementById('theme-menu').style.display = 'none';
+                addMessage(`🎨 Theme: ${THEMES[currentTheme].name}`, '#44ff44');
+                // Save position, rebuild
+                const savedPos = { ...playerPos };
+                const savedFacing = playerFacing;
+                buildRoom();
+                playerPos = savedPos;
+                playerFacing = savedFacing;
+                updateCameraPosition(true);
+                targetRotation = getFacingAngle(savedFacing);
+                updateUI();
+            });
+            
+            document.addEventListener('keydown', (e) => {
+                const key = e.key.toLowerCase();
+                
+                if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+                    e.preventDefault();
+                }
+                
+                // Block movement when question is showing
+                if (isAwaitingAnswer) return;
+                if (!gameActive) return;
+                
+                if (key === 'w' || key === 'arrowup') handleDirectionInput('north');
+                else if (key === 's' || key === 'arrowdown') handleDirectionInput('south');
+                else if (key === 'a' || key === 'arrowleft') handleDirectionInput('west');
+                else if (key === 'd' || key === 'arrowright') handleDirectionInput('east');
+                else if (key === 'h') useHint();
+                else if (key === 'p') applyPowerup();
+                else if (key === 't') {
+                    const m = document.getElementById('theme-menu');
+                    if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+                } else if (key === 'm') {
+                    const m = document.getElementById('mini-map');
+                    if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

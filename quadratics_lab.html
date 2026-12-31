@@ -1,0 +1,3465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom Quadratics Lab</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+<style>
+  .shape-box { background:#0f172a; border:1px solid #334155; border-radius:10px; }
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:#0f172a; }
+  ::-webkit-scrollbar-thumb { background:#334155; border-radius:3px; }
+  input[type=range] { accent-color:#a855f7; }
+  @keyframes popIn { 0%{opacity:0;transform:translateY(8px) scale(.98)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+  .animate-pop { animation: popIn .3s ease-out forwards; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500/30">
+
+<header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+        <i data-lucide="spline" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <h1 id="lab-title" class="text-base font-bold text-white">Axiom Quadratics Lab</h1>
+        <p id="lab-sub" class="text-[11px] text-slate-400">Parabolas • Forms • Factoring • Reflections</p>
+      </div>
+    </div>
+    <nav id="stage-nav" class="flex items-center gap-1.5 overflow-x-auto py-1"></nav>
+  </div>
+</header>
+
+<div class="bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+  <div class="flex flex-wrap items-center gap-2">
+    <label for="student-name" class="font-bold text-purple-300">Student Name:</label>
+    <input id="student-name" type="text" placeholder="Full name..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1 text-white focus:outline-none focus:border-purple-500">
+    <button onclick="saveProgress(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1 rounded-lg">💾 Save</button>
+    <button onclick="clearProgress()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3 py-1 rounded-lg">Start Fresh</button>
+  </div>
+  <span class="text-slate-400">Progress saves automatically</span>
+</div>
+
+<div class="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 md:p-6">
+  <main id="stage-container" class="lg:col-span-8 space-y-6"></main>
+
+  <aside class="lg:col-span-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl flex flex-col h-[600px] sticky top-20">
+      <div class="p-4 border-b border-slate-800 flex items-center gap-2.5">
+        <img src="chat.png" class="w-8 h-10" alt="Axiom" onerror="this.style.display='none'">
+        <div>
+          <h3 class="text-sm font-bold text-white">Axiom AI Math Tutor</h3>
+          <span class="text-[11px] text-emerald-400">Live Socratic Guidance</span>
+        </div>
+      </div>
+      <div id="chat-stream" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3">
+        <div class="bg-slate-800 border border-slate-700 text-slate-200 p-3 rounded-xl text-xs">
+          <span class="text-[10px] font-bold text-purple-400 uppercase block mb-1">Axiom AI</span>
+          Welcome to the Quadratics Lab! Work through the stages, check your answers, and I’ll give feedback and unlock the next step.
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60 rounded-b-2xl flex items-center gap-2">
+        <input id="chat-input" onkeydown="if(event.key==='Enter') sendChat()" placeholder="Ask Axiom for a hint..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none">
+        <button onclick="sendChat()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-xl text-sm">Send</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+const params = new URLSearchParams(location.search);
+const PART = params.get('part') === '2' ? 2 : 1;
+const STORAGE_KEY = `axiom-quadratics-part${PART}`;
+
+let currentStage = 0;
+let maxUnlocked = 0;
+
+let responses = {
+  s1: { workFoil: '', ansFoil: '', workBox: '', ansBox: '', reflection: '' },
+  s2: { ref1: '', ref2: '' },
+  s3: { zeros: '', disc: '', rootCount: '', reflection: '' },
+  s4: { vertStd: '', vertFac: '', vertVer: '', dir: '', reflection: '' },
+
+  p2s1: { guided: '', indep: '', refExplain: '', refMemory: '' },
+  p2s2: { guided: '', ind1: '', ind2: '', ind3: '' },
+  p2s3: { guided: '', indExact: '', indDecimal: '' },
+  p2s4: { t1Time: '', t1Height: '', t2Land: '', t3Time: '', t3Height: '', t4Width: '', t4Area: '', t5Time: '', t5Longer: '', reflection: '' },
+  p2s5: { guidedX: '', guidedY: '', ind1X: '', ind1Y: '', ind2T: '', ind2H: '' }
+};
+
+let s1FoilOk = false, s1BoxOk = false;
+let s3P1Ok = false, s3P2Ok = false;
+let s4P1Ok = false, s4P2Ok = false, s4P3Ok = false;
+
+let p2s1GuidedOk = false, p2s1IndepOk = false;
+let p2s2G = false, p2s2I1 = false, p2s2I2 = false, p2s2I3 = false;
+let p2s3G = false, p2s3IExact = false, p2s3IDec = false;
+let p2s4T1 = false, p2s4T2 = false, p2s4T3 = false, p2s4T4 = false, p2s4T5 = false;
+let p2s5G = false, p2s5I1 = false, p2s5I2 = false;
+
+// ================= HELPERS =================
+function renderMathIn(el) {
+  if (!el || !window.renderMathInElement) return;
+  try {
+    window.renderMathInElement(el, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\(', right: '\\)', display: false },
+        { left: '\\[', right: '\\]', display: true }
+      ],
+      throwOnError: false
+    });
+  } catch (e) {}
+}
+
+function katexHtml(tex, display = false) {
+  if (window.katex) {
+    try { return katex.renderToString(tex, { throwOnError: false, displayMode: display }); } catch (e) {}
+  }
+  return tex;
+}
+
+function numVal(s) {
+  if (s === null || s === undefined) return NaN;
+  const str = String(s).trim().replace(/,/g, '');
+  if (!str) return NaN;
+  try {
+    if (/^[-+*/^()0-9.\s]+$/.test(str)) {
+      const expr = str.replace(/\^/g, '**');
+      const v = Function('"use strict"; return (' + expr + ')')();
+      if (typeof v === 'number' && !isNaN(v)) return v;
+    }
+  } catch (e) {}
+  return parseFloat(str);
+}
+
+function confettiPop() {
+  if (typeof confetti === 'function') confetti({ particleCount: 75, spread: 75, origin: { y: 0.6 } });
+}
+
+function checkPolynomial(raw, A, B, C) {
+  if (!raw) return false;
+  let s = String(raw).toLowerCase().replace(/²/g, '^2').replace(/−/g, '-').replace(/\s+/g, '').replace(/\*/g, '');
+  if (!s) return false;
+  const terms = s.match(/[+-]?[^+-]+/g) || [];
+  let map = { 0: 0, 1: 0, 2: 0 };
+  for (const t of terms) {
+    if (/x\^2$/.test(t)) {
+      let c = t.replace(/x\^2$/, '');
+      if (c === '' || c === '+') c = 1; else if (c === '-') c = -1;
+      map[2] += parseFloat(c);
+    } else if (/x$/.test(t)) {
+      let c = t.replace(/x$/, '');
+      if (c === '' || c === '+') c = 1; else if (c === '-') c = -1;
+      map[1] += parseFloat(c);
+    } else {
+      const n = parseFloat(t);
+      if (!isNaN(n)) map[0] += n;
+    }
+  }
+  return Math.abs(map[2] - A) < 0.01 && Math.abs(map[1] - B) < 0.01 && Math.abs(map[0] - C) < 0.01;
+}
+
+function checkPair(raw, a, b) {
+  const nums = (String(raw || '').match(/-?\d+(\.\d+)?/g) || []).map(Number).sort((x, y) => x - y);
+  const target = [a, b].sort((x, y) => x - y);
+  return nums.length >= 2 && Math.abs(nums[0] - target[0]) < 0.05 && Math.abs(nums[1] - target[1]) < 0.05;
+}
+
+function toJsMath(expr) {
+  let e = expr.replace(/\s+/g, '');
+  // Convert sqrt() first, then √, to avoid double-conversion (Math.sqrt contains "sqrt")
+  e = e.replace(/sqrt\(/gi, 'Math.sqrt(');
+  e = e.replace(/sqrt(\d+(?:\.\d+)?)/gi, 'Math.sqrt($1)');
+  e = e.replace(/√\(/g, 'Math.sqrt(');
+  e = e.replace(/√(\d+(?:\.\d+)?)/g, 'Math.sqrt($1)');
+  // Implicit multiplication: 2√5 → 2*Math.sqrt(5), 2(3+4) → 2*(3+4), etc.
+  e = e.replace(/(\d)(Math\.sqrt)/g, '$1*$2');
+  e = e.replace(/(\))(\d)/g, '$1*$2');
+  e = e.replace(/(\d)(\()/g, '$1*$2');
+  e = e.replace(/(\))(\()/g, '$1*$2');
+  e = e.replace(/\^/g, '**');
+  return e;
+}
+
+function safeJsEval(js) {
+  // Only allow characters that appear in valid math expressions
+  // (Math.sqrt is the only Math property formable from these chars — no security risk)
+  if (!/^[0-9+\-*/().Mathsqrt\s]+$/.test(js)) return NaN;
+  try {
+    // eslint-disable-next-line no-new-func
+    const v = Function('"use strict"; return (' + js + ')')();
+    return isFinite(v) ? v : NaN;
+  } catch {
+    return NaN;
+  }
+}
+
+function evalExactForm(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return null;
+  // Strip leading "x = " or "t = "
+  s = s.replace(/^\s*[a-z]\s*=\s*/i, '');
+
+  // ± form: "2 ± √3.5" → evaluate as 2+√3.5 and 2−√3.5
+  if (/±/.test(s)) {
+    const plus  = safeJsEval(toJsMath(s.replace(/±/g, '+')));
+    const minus = safeJsEval(toJsMath(s.replace(/±/g, '-')));
+    if (isFinite(plus) && isFinite(minus)) return [plus, minus];
+    return null;
+  }
+
+  // "or" / comma form: "2 + √5 or 2 − √5", "2+√5, 2−√5"
+  const branches = s.split(/\s*(?:,|\bor\b)\s*/i).filter(Boolean);
+  if (branches.length === 2) {
+    const v1 = safeJsEval(toJsMath(branches[0]));
+    const v2 = safeJsEval(toJsMath(branches[1]));
+    if (isFinite(v1) && isFinite(v2)) return [v1, v2];
+  }
+
+  return null;
+}
+
+function checkQuadraticAnswer(raw, opts = {}) {
+  // ---- Decimal-based checking (authoritative when present) ----
+  if (opts.decimals) {
+    const tol = opts.tol ?? 0.05;
+    const target = [...opts.decimals].sort((a, b) => a - b);
+
+    // Path 1: direct decimal answer (e.g. "3.87, 0.13")
+    const nums = (String(raw).match(/-?\d+(\.\d+)?/g) || [])
+      .map(Number).sort((a, b) => a - b);
+    if (nums.length >= 2
+        && Math.abs(nums[0] - target[0]) <= tol
+        && Math.abs(nums[1] - target[1]) <= tol) return true;
+
+    // Path 2: exact form — evaluate it numerically (e.g. "2 ± √3.5", "(4 ± √14)/2")
+    const evaluated = evalExactForm(raw);
+    if (evaluated) {
+      const [v1, v2] = [...evaluated].sort((a, b) => a - b);
+      if (Math.abs(v1 - target[0]) <= tol && Math.abs(v2 - target[1]) <= tol) return true;
+    }
+
+    // Don't fall through — decimals is the source of truth, so no false positives
+    return false;
+  }
+
+  // ---- Legacy: exactNums pattern matching (only when decimals NOT provided) ----
+  if (opts.exactNums) {
+    const s = String(raw || '').toLowerCase().replace(/\s+/g, '');
+    const nums = (String(raw).match(/-?\d+(\.\d+)?/g) || []).map(Number);
+    const allReq = opts.exactNums.every(n => nums.some(x => Math.abs(x - n) < 1e-6));
+    const signOk = !opts.exactSign || /(±|\+-|\+\/-)/.test(s);
+    let extraOk = true;
+    if (opts.exactExtraAny) {
+      extraOk = opts.exactExtraAny.some(n => nums.some(x => Math.abs(x - n) < 1e-6));
+    }
+    if (allReq && signOk && extraOk) return true;
+  }
+
+  return false;
+}
+
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+
+function simplifyFrac(num, den) {
+  if (den < 0) { num = -num; den = -den; }
+  const g = gcd(num, den);
+  num /= g; den /= g;
+  if (den === 1) return `${num}`;
+  return `${num}/${den}`;
+}
+
+function formatExactRoots(a, b, c) {
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return { exact: 'No real roots (Δ < 0)', decimals: '—', disc };
+  if (Math.abs(disc) < 1e-9) {
+    const frac = simplifyFrac(-b, 2 * a);
+    return { exact: frac, decimals: (-b / (2 * a)).toFixed(2), disc };
+  }
+  const sqrtDisc = Math.sqrt(disc);
+  const r1 = (-b - sqrtDisc) / (2 * a);
+  const r2 = (-b + sqrtDisc) / (2 * a);
+  const decimals = `${Math.min(r1, r2).toFixed(2)}, ${Math.max(r1, r2).toFixed(2)}`;
+  const isSquare = Math.abs(sqrtDisc - Math.round(sqrtDisc)) < 1e-9;
+  if (isSquare) {
+    const s = Math.round(sqrtDisc);
+    const f1 = simplifyFrac(-b - s, 2 * a);
+    const f2 = simplifyFrac(-b + s, 2 * a);
+    return { exact: `${f1}, ${f2}`, decimals, disc };
+  }
+  let k = 1, m = disc;
+  for (let i = Math.floor(Math.sqrt(disc)); i >= 2; i--) {
+    if (disc % (i * i) === 0) { k = i; m = disc / (i * i); break; }
+  }
+  let num = -b, den = 2 * a;
+  if (den < 0) { num = -num; den = -den; }
+  const g = gcd(gcd(Math.abs(num), k), den);
+  const numR = num / g, kR = k / g, denR = den / g;
+  const numPart = numR === 0 ? '' : `${numR}`;
+  const kPart = kR === 1 ? '' : `${kR}`;
+  let exact;
+  if (denR === 1) {
+    exact = numR === 0 ? `± ${kPart}√${m}` : `${numPart} ± ${kPart}√${m}`;
+  } else {
+    exact = numR === 0 ? `(± ${kPart}√${m}) / ${denR}` : `(${numPart} ± ${kPart}√${m}) / ${denR}`;
+  }
+  return { exact, decimals, disc };
+}
+
+// ================= PARABOLA GRAPH =================
+function drawParabola(svgId, opts) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const W = 460, H = 320, pad = 26;
+  const xMin = opts.xMin ?? -6, xMax = opts.xMax ?? 6;
+  const yMin = opts.yMin ?? -8, yMax = opts.yMax ?? 10;
+  const sx = x => pad + ((x - xMin) / (xMax - xMin)) * (W - 2 * pad);
+  const sy = y => H - pad - ((y - yMin) / (yMax - yMin)) * (H - 2 * pad);
+
+  let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#0f172a" rx="10"/>`;
+  out += `<g stroke="#1e293b" stroke-width="1">`;
+  for (let gx = Math.ceil(xMin); gx <= xMax; gx++) out += `<line x1="${sx(gx)}" y1="${pad}" x2="${sx(gx)}" y2="${H - pad}"/>`;
+  for (let gy = Math.ceil(yMin); gy <= yMax; gy++) out += `<line x1="${pad}" y1="${sy(gy)}" x2="${W - pad}" y2="${sy(gy)}"/>`;
+  out += `</g>`;
+  out += `<line x1="${sx(0)}" y1="${pad}" x2="${sx(0)}" y2="${H - pad}" stroke="#64748b" stroke-width="2"/>`;
+  out += `<line x1="${pad}" y1="${sy(0)}" x2="${W - pad}" y2="${sy(0)}" stroke="#64748b" stroke-width="2"/>`;
+  out += `<text x="${W - pad - 8}" y="${sy(0) - 6}" fill="#94a3b8" font-size="11">x</text>`;
+  out += `<text x="${sx(0) + 6}" y="${pad + 12}" fill="#94a3b8" font-size="11">y</text>`;
+
+  if (opts.axisX !== undefined && !isNaN(opts.axisX)) {
+    const ax = sx(opts.axisX);
+    out += `<line x1="${ax}" y1="${pad}" x2="${ax}" y2="${H - pad}" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.8"/>`;
+  }
+  const a = opts.a, f = opts.fn;
+  if (typeof a === 'number' && Math.abs(a) > 0.0001 && typeof f === 'function') {
+    let d = '', pen = false;
+    for (let i = 0; i <= 220; i++) {
+      const x = xMin + (i / 220) * (xMax - xMin);
+      const y = f(x);
+      if (!isFinite(y) || y < yMin - 2 || y > yMax + 2) { pen = false; continue; }
+      d += (pen ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(y).toFixed(1) + ' ';
+      pen = true;
+    }
+    out += `<path d="${d}" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>`;
+    if (opts.vertex) {
+      const { x: vx, y: vy } = opts.vertex;
+      out += `<circle cx="${sx(vx)}" cy="${sy(vy)}" r="5.5" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>`;
+    }
+    if (Array.isArray(opts.roots)) {
+      opts.roots.forEach(r => {
+        if (isFinite(r) && r >= xMin && r <= xMax) out += `<circle cx="${sx(r)}" cy="${sy(0)}" r="4.5" fill="#34d399" stroke="#0f172a" stroke-width="1.5"/>`;
+      });
+    }
+  }
+  if (opts.yInt !== undefined) out += `<circle cx="${sx(0)}" cy="${sy(opts.yInt)}" r="4.5" fill="#f472b6" stroke="#0f172a" stroke-width="1.5"/>`;
+  svg.innerHTML = out;
+}
+
+// ================= AXIOM REFLECTION GRADING =================
+async function gradeReflectionWithAxiom(question, expectedIdeas, studentText, localCheck) {
+  const txt = (studentText || '').trim();
+  if (txt.length < 30) return { pass: false, msg: 'Please write a complete reflection (at least 2–3 full sentences).' };
+  const local = localCheck ? localCheck(txt) : { pass: true, msg: 'Looks good.' };
+  if (!local.pass) return { pass: false, msg: local.msg || 'Add more mathematical detail.' };
+
+  let reply = null;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    const prompt = `You are Axiom, a math tutor grading a student's reflection.
+Question: ${question}
+Expected ideas: ${expectedIdeas}
+Student wrote: "${txt}"
+Reply with EXACTLY one line starting with "PASS:" (plus one short encouraging sentence) OR "FAIL:" (plus one short sentence telling what is missing).`;
+    const res = await fetch(BACKEND_URL + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({ message: prompt, user_message: prompt, student_id: 'quadratics-lab' })
+    });
+    clearTimeout(timeout);
+    if (res.ok) {
+      const data = await res.json();
+      reply = (data.reply || data.response || data.message || '').trim();
+    }
+  } catch (e) {}
+
+  if (reply) {
+    if (/^PASS/i.test(reply)) return { pass: true, msg: reply.replace(/^PASS[:\s-]*/i, '').trim() || '✓ Axiom approved your reflection!' };
+    if (/^FAIL/i.test(reply)) return { pass: false, msg: reply.replace(/^FAIL[:\s-]*/i, '').trim() };
+  }
+  return { pass: true, msg: '✓ Axiom approved your reflection! ' + (local.msg || '') };
+}
+
+function showAxiomMessage(html) {
+  const s = document.getElementById('chat-stream');
+  if (!s) return;
+  s.innerHTML += `<div class="bg-slate-800 border border-slate-700 text-slate-200 p-3 rounded-xl text-xs animate-pop">
+    <span class="text-[10px] font-bold text-purple-400 uppercase block mb-1">Axiom AI</span>${html}
+  </div>`;
+  s.scrollTop = s.scrollHeight;
+}
+
+// =====================================================================
+// ================= PART 1 STAGES (unchanged core) ====================
+// =====================================================================
+function stagePart1_1() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 1 of 4 • Part 1</span>
+        <h2 class="text-xl font-bold text-white">Multiplying Binomials: FOIL vs. Area (Box) Model</h2>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">Work + Reflection</span>
+    </div>
+    <p class="text-sm text-slate-300">Explore with the sliders below to see how FOIL and the Area/Box model produce the same four partial products for $(ax+b)(cx+d)$.</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1">a = <span id="q-a-out" class="font-mono text-purple-300">1</span>
+            <input id="q-a" type="range" min="-5" max="5" value="1" oninput="updateFoil()" class="w-full">
+          </label>
+          <label class="space-y-1">b = <span id="q-b-out" class="font-mono text-purple-300">3</span>
+            <input id="q-b" type="range" min="-8" max="8" value="3" oninput="updateFoil()" class="w-full">
+          </label>
+          <label class="space-y-1">c = <span id="q-c-out" class="font-mono text-purple-300">1</span>
+            <input id="q-c" type="range" min="-5" max="5" value="1" oninput="updateFoil()" class="w-full">
+          </label>
+          <label class="space-y-1">d = <span id="q-d-out" class="font-mono text-purple-300">-2</span>
+            <input id="q-d" type="range" min="-8" max="8" value="-2" oninput="updateFoil()" class="w-full">
+          </label>
+        </div>
+        <div class="p-3 bg-slate-900 rounded-xl border border-slate-800 text-sm space-y-1" id="foil-readout"></div>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center">
+        <svg id="foil-box-svg" viewBox="0 0 300 230" class="w-full h-56 shape-box"></svg>
+      </div>
+    </div>
+
+    <div class="space-y-4 border-t border-slate-800 pt-4">
+      <h3 class="text-base font-bold text-emerald-300">Show Your Work (Type Your Steps)</h3>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="text-sm font-bold text-cyan-300">Problem A — Use FOIL to multiply: ${katexHtml(`(2x + 3)(x - 4)`)}</div>
+        <textarea id="s1-work-foil" rows="3" oninput="saveField('s1','workFoil',this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-white font-mono focus:outline-none focus:border-cyan-400" placeholder="Type your FOIL steps here..."></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs text-slate-300">Final expanded answer:</label>
+          <input id="s1-ans-foil" type="text" oninput="saveField('s1','ansFoil',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 font-mono text-white text-sm" placeholder="e.g. 2x^2 - 5x - 12">
+          <button onclick="checkS1Foil()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check Answer</button>
+          <span id="s1-foil-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="text-sm font-bold text-purple-300">Problem B — Use the Area (Box) Model to multiply: ${katexHtml(`(3x - 1)(2x + 5)`)}</div>
+        <textarea id="s1-work-box" rows="3" oninput="saveField('s1','workBox',this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-white font-mono focus:outline-none focus:border-purple-400" placeholder="Sketch/describe your 2×2 box areas and their sum..."></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs text-slate-300">Final expanded answer:</label>
+          <input id="s1-ans-box" type="text" oninput="saveField('s1','ansBox',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 font-mono text-white text-sm" placeholder="e.g. 6x^2 + 13x - 5">
+          <button onclick="checkS1Box()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check Answer</button>
+          <span id="s1-box-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div id="s1-reflection-box" class="hidden bg-slate-950 border border-amber-500/40 rounded-xl p-4 space-y-2">
+        <div class="text-sm font-bold text-amber-300">Reflection — FOIL vs. Area/Box Model</div>
+        <p class="text-xs text-slate-300">Which method do you prefer—FOIL or the Area (Box) model—and <strong>why</strong>? Give specific reasons (e.g., organization, visual clarity, fewer sign mistakes).</p>
+        <textarea id="s1-reflection" rows="3" oninput="saveField('s1','reflection',this.value)" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="I prefer ... because ..."></textarea>
+        <div class="flex items-center gap-2">
+          <button onclick="checkS1Reflection()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs">Submit to Axiom</button>
+          <span id="s1-ref-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function updateFoil() {
+  const a = +document.getElementById('q-a').value;
+  const b = +document.getElementById('q-b').value;
+  const c = +document.getElementById('q-c').value;
+  const d = +document.getElementById('q-d').value;
+  ['a','b','c','d'].forEach(k => { const el = document.getElementById(`q-${k}-out`); if (el) el.textContent = ({a,b,c,d})[k]; });
+
+  const f = a*c, o = a*d, i = b*c, l = b*d;
+  const B = o + i, C = l;
+  const readout = document.getElementById('foil-readout');
+  if (readout) {
+    readout.innerHTML = `
+      <div>${katexHtml(`(${a === 1 ? '' : a}x ${b>=0?'+':'-'} ${Math.abs(b)})(${c === 1 ? '' : c}x ${d>=0?'+':'-'} ${Math.abs(d)})`)}</div>
+      <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-300 pt-1">
+        <span><strong>F:</strong> ${katexHtml(`(${a}x)(${c}x)=${f}x^2`)}</span>
+        <span><strong>O:</strong> ${katexHtml(`(${a}x)(${d})=${o}x`)}</span>
+        <span><strong>I:</strong> ${katexHtml(`(${b})(${c}x)=${i}x`)}</span>
+        <span><strong>L:</strong> ${katexHtml(`(${b})(${d})=${l}`)}</span>
+      </div>
+      <div class="pt-2 font-bold text-emerald-300">${katexHtml(`${f === 1 ? '' : f === -1 ? '-' : f}x^2 ${B>=0?'+':'-'} ${Math.abs(B)}x ${C>=0?'+':'-'} ${Math.abs(C)}`)}</div>
+    `;
+  }
+  const svg = document.getElementById('foil-box-svg');
+  if (svg) {
+    const cell = 62, x0 = 55, y0 = 52;
+    svg.innerHTML = `
+      <text x="${x0 + cell/2}" y="30" fill="#c084fc" font-size="14" font-weight="bold" text-anchor="middle">${c}x</text>
+      <text x="${x0 + cell + cell/2}" y="30" fill="#c084fc" font-size="14" font-weight="bold" text-anchor="middle">${d}</text>
+      <text x="28" y="${y0 + cell/2 + 4}" fill="#22d3ee" font-size="14" font-weight="bold" text-anchor="middle">${a}x</text>
+      <text x="28" y="${y0 + cell + cell/2 + 4}" fill="#22d3ee" font-size="14" font-weight="bold" text-anchor="middle">${b}</text>
+      <rect x="${x0}" y="${y0}" width="${cell}" height="${cell}" fill="rgba(168,85,247,.22)" stroke="#a855f7" stroke-width="1.5"/>
+      <rect x="${x0+cell}" y="${y0}" width="${cell}" height="${cell}" fill="rgba(34,211,238,.18)" stroke="#22d3ee" stroke-width="1.5"/>
+      <rect x="${x0}" y="${y0+cell}" width="${cell}" height="${cell}" fill="rgba(34,211,238,.18)" stroke="#22d3ee" stroke-width="1.5"/>
+      <rect x="${x0+cell}" y="${y0+cell}" width="${cell}" height="${cell}" fill="rgba(16,185,129,.22)" stroke="#34d399" stroke-width="1.5"/>
+      <text x="${x0 + cell/2}" y="${y0 + cell/2 + 4}" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">${f}x²</text>
+      <text x="${x0 + cell*1.5}" y="${y0 + cell/2 + 4}" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">${o}x</text>
+      <text x="${x0 + cell/2}" y="${y0 + cell*1.5 + 4}" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">${i}x</text>
+      <text x="${x0 + cell*1.5}" y="${y0 + cell*1.5 + 4}" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">${l}</text>
+    `;
+  }
+}
+
+function checkS1Foil() {
+  const ans = document.getElementById('s1-ans-foil').value;
+  const fb = document.getElementById('s1-foil-fb');
+  if (checkPolynomial(ans, 2, -5, -12)) {
+    s1FoilOk = true;
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '✓ Correct! (2x + 3)(x − 4) = 2x² − 5x − 12.';
+    maybeShowS1Reflection();
+  } else {
+    fb.className = 'text-xs font-semibold text-rose-400';
+    fb.textContent = 'Not quite—check your Outer and Inner terms and signs.';
+  }
+}
+
+function checkS1Box() {
+  const ans = document.getElementById('s1-ans-box').value;
+  const fb = document.getElementById('s1-box-fb');
+  if (checkPolynomial(ans, 6, 13, -5)) {
+    s1BoxOk = true;
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '✓ Correct! (3x − 1)(2x + 5) = 6x² + 13x − 5.';
+    maybeShowS1Reflection();
+  } else {
+    fb.className = 'text-xs font-semibold text-rose-400';
+    fb.textContent = 'Not quite—check the four box areas: 6x², 15x, −2x, −5.';
+  }
+}
+
+function maybeShowS1Reflection() {
+  if (s1FoilOk && s1BoxOk) {
+    document.getElementById('s1-reflection-box').classList.remove('hidden');
+    confettiPop();
+  }
+}
+
+async function checkS1Reflection() {
+  const txt = document.getElementById('s1-reflection').value.trim();
+  const fb = document.getElementById('s1-ref-fb');
+  fb.className = 'text-xs font-semibold text-amber-300';
+  fb.textContent = 'Axiom is checking your reflection...';
+  const result = await gradeReflectionWithAxiom(
+    "Which method do you prefer—FOIL or the Area/Box model—and why? Give specific reasons.",
+    "Student states a preferred method and gives a concrete mathematical/reasoning explanation (e.g., visual organization, tracking 4 partial products, reducing sign errors, clarity of area model).",
+    txt,
+    (t) => {
+      const low = t.toLowerCase();
+      const hasPref = low.includes('foil') || low.includes('box') || low.includes('area');
+      const hasWhy = /because|since|so |easier|clear|organiz|visual|error|mistake|sign|track|step|grid|box/.test(low);
+      return { pass: hasPref && hasWhy && t.length >= 45, msg: 'Say which method you prefer and give at least one specific reason.' };
+    }
+  );
+  if (result.pass) {
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '✓ ' + result.msg;
+    showAxiomMessage(`Great reflection! ${result.msg}`);
+    confettiPop();
+    unlockStage(1);
+  } else {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Axiom: ' + result.msg;
+  }
+}
+
+function initS1FromSaved() {
+  updateFoil();
+  s1FoilOk = checkPolynomial(responses.s1.ansFoil, 2, -5, -12);
+  s1BoxOk = checkPolynomial(responses.s1.ansBox, 6, 13, -5);
+  if (s1FoilOk && s1BoxOk) document.getElementById('s1-reflection-box')?.classList.remove('hidden');
+}
+
+// ---------- Part 1 Stage 2 ----------
+function stagePart1_2() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 2 of 4 • Part 1</span>
+      <h2 class="text-xl font-bold text-white">The 3 Forms of a Quadratic — What Each Form Reveals</h2>
+    </div>
+    <p class="text-sm text-slate-300">Every quadratic can be written in <strong>Standard</strong>, <strong>Factored</strong>, and <strong>Vertex</strong> form. Drag the sliders in each card and watch the same parabola update.</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="space-y-3">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-bold text-cyan-300">Standard Form: $y = ax^2 + bx + c$</div>
+          <div class="text-xs flex gap-3">
+            <label class="flex-1">a=<span id="std-a-v" class="font-mono text-cyan-300">1</span><input id="std-a" type="range" min="-3" max="3" step="0.25" value="1" oninput="syncFromStandard()" class="w-full"></label>
+            <label class="flex-1">b=<span id="std-b-v" class="font-mono text-cyan-300">-2</span><input id="std-b" type="range" min="-8" max="8" step="0.5" value="-2" oninput="syncFromStandard()" class="w-full"></label>
+            <label class="flex-1">c=<span id="std-c-v" class="font-mono text-cyan-300">-3</span><input id="std-c" type="range" min="-8" max="8" step="0.5" value="-3" oninput="syncFromStandard()" class="w-full"></label>
+          </div>
+          <p class="text-[11px] text-slate-400">Reveals: y-intercept $= c$, axis of symmetry $x = -\\frac{b}{2a}$</p>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-bold text-emerald-300">Factored Form: $y = a(x - r_1)(x - r_2)$</div>
+          <div class="text-xs flex gap-3">
+            <label class="flex-1">r₁=<span id="fac-r1-v" class="font-mono text-emerald-300">3</span><input id="fac-r1" type="range" min="-6" max="6" step="0.5" value="3" oninput="syncFromFactored()" class="w-full"></label>
+            <label class="flex-1">r₂=<span id="fac-r2-v" class="font-mono text-emerald-300">-1</span><input id="fac-r2" type="range" min="-6" max="6" step="0.5" value="-1" oninput="syncFromFactored()" class="w-full"></label>
+          </div>
+          <p class="text-[11px] text-slate-400">Reveals: x-intercepts (zeros) at $x = r_1, r_2$; axis is midpoint $\\frac{r_1+r_2}{2}$</p>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-bold text-amber-300">Vertex Form: $y = a(x - h)^2 + k$</div>
+          <div class="text-xs flex gap-3">
+            <label class="flex-1">h=<span id="ver-h-v" class="font-mono text-amber-300">1</span><input id="ver-h" type="range" min="-6" max="6" step="0.5" value="1" oninput="syncFromVertex()" class="w-full"></label>
+            <label class="flex-1">k=<span id="ver-k-v" class="font-mono text-amber-300">-4</span><input id="ver-k" type="range" min="-8" max="8" step="0.5" value="-4" oninput="syncFromVertex()" class="w-full"></label>
+          </div>
+          <p class="text-[11px] text-slate-400">Reveals: vertex (maximum/minimum) at $(h, k)$</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
+        <svg id="forms-graph" viewBox="0 0 460 320" class="w-full h-80 shape-box"></svg>
+        <div id="forms-summary" class="text-xs text-slate-300 mt-2 text-center"></div>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800 pt-4 space-y-4">
+      <h3 class="text-base font-bold text-amber-300">Reflections — Checked by Axiom</h3>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <label class="block text-sm font-bold text-cyan-300">1. In general form $y = ax^2 + bx + c$, how does each letter ($a$, $b$, $c$) affect the curve?</label>
+        <textarea id="s2-ref1" rows="2" oninput="saveField('s2','ref1',this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-cyan-400" placeholder="Type your explanation..."></textarea>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <label class="block text-sm font-bold text-amber-300">2. If you start with $y = x^2$ and it becomes $y = (x + h)^2 - k$, how do $h$ and $k$ affect the graph?</label>
+        <textarea id="s2-ref2" rows="2" oninput="saveField('s2','ref2',this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-amber-400" placeholder="Explain horizontal and vertical shifts..."></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button onclick="checkS2Reflections()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-xl text-xs">Submit 2 Reflections to Axiom</button>
+        <span id="s2-ref-fb" class="text-xs font-semibold"></span>
+      </div>
+    </div>
+  </section>`;
+}
+
+let currentQuad = { a: 1, b: -2, c: -3 };
+
+function renderFormsGraph() {
+  const { a, b, c } = currentQuad;
+  const h = -b / (2 * a);
+  const k = a * h * h + b * h + c;
+  const disc = b * b - 4 * a * c;
+  const roots = disc >= 0 ? [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)] : [];
+  drawParabola('forms-graph', { a, fn: x => a * x * x + b * x + c, axisX: h, vertex: { x: h, y: k }, roots, yInt: c });
+  const sum = document.getElementById('forms-summary');
+  if (sum) sum.innerHTML = `Vertex: <strong class="text-amber-300">(${h.toFixed(2)}, ${k.toFixed(2)})</strong> • y-int: <strong class="text-pink-300">${c}</strong> • roots: <strong class="text-emerald-300">${roots.length ? roots.map(r => r.toFixed(2)).join(', ') : 'none (complex)'}</strong>`;
+}
+
+function syncFromStandard() {
+  const a = +document.getElementById('std-a').value || 1;
+  const b = +document.getElementById('std-b').value;
+  const c = +document.getElementById('std-c').value;
+  currentQuad = { a, b, c };
+  document.getElementById('std-a-v').textContent = a;
+  document.getElementById('std-b-v').textContent = b;
+  document.getElementById('std-c-v').textContent = c;
+  const h = -b / (2 * a);
+  const k = a * h * h + b * h + c;
+  const vh = document.getElementById('ver-h'), vk = document.getElementById('ver-k');
+  if (vh) { vh.value = Math.max(-6, Math.min(6, h)); document.getElementById('ver-h-v').textContent = h.toFixed(1); }
+  if (vk) { vk.value = Math.max(-8, Math.min(8, k)); document.getElementById('ver-k-v').textContent = k.toFixed(1); }
+  renderFormsGraph();
+}
+
+function syncFromFactored() {
+  const a = +document.getElementById('std-a').value || 1;
+  const r1 = +document.getElementById('fac-r1').value;
+  const r2 = +document.getElementById('fac-r2').value;
+  document.getElementById('fac-r1-v').textContent = r1;
+  document.getElementById('fac-r2-v').textContent = r2;
+  currentQuad = { a, b: -a * (r1 + r2), c: a * r1 * r2 };
+  document.getElementById('std-b').value = currentQuad.b;
+  document.getElementById('std-c').value = currentQuad.c;
+  document.getElementById('std-b-v').textContent = currentQuad.b;
+  document.getElementById('std-c-v').textContent = currentQuad.c;
+  syncFromStandard();
+}
+
+function syncFromVertex() {
+  const a = +document.getElementById('std-a').value || 1;
+  const h = +document.getElementById('ver-h').value;
+  const k = +document.getElementById('ver-k').value;
+  document.getElementById('ver-h-v').textContent = h;
+  document.getElementById('ver-k-v').textContent = k;
+  currentQuad = { a, b: -2 * a * h, c: a * h * h + k };
+  document.getElementById('std-b').value = currentQuad.b;
+  document.getElementById('std-c').value = currentQuad.c;
+  document.getElementById('std-b-v').textContent = currentQuad.b;
+  document.getElementById('std-c-v').textContent = currentQuad.c;
+  renderFormsGraph();
+}
+
+async function checkS2Reflections() {
+  const r1 = document.getElementById('s2-ref1').value.trim();
+  const r2 = document.getElementById('s2-ref2').value.trim();
+  const fb = document.getElementById('s2-ref-fb');
+  fb.className = 'text-xs font-semibold text-amber-300';
+  fb.textContent = 'Axiom is reviewing your 2 reflections...';
+
+  const res1 = await gradeReflectionWithAxiom(
+    "How does each letter (a, b, c) affect the curve in general form y = ax^2 + bx + c?",
+    "a controls direction (up/down) and stretch/compression; c is the y-intercept; b affects horizontal placement/axis of symmetry together with a (-b/(2a)).",
+    r1,
+    (t) => {
+      const l = t.toLowerCase();
+      const hasA = /\ba\b/.test(l) && /(open|up|down|stretch|compress|width|steep|reflect)/.test(l);
+      const hasB = /\bb\b/.test(l) && /(shift|axis|symmetry|left|right|move|position)/.test(l);
+      const hasC = /\bc\b/.test(l) && /(y.?intercept|vertical|up|down|shift)/.test(l);
+      return { pass: hasA && hasB && hasC && t.length >= 45, msg: 'Explain all three: a (direction/width), b (axis/shift with a), and c (y-intercept).' };
+    }
+  );
+
+  const res2 = await gradeReflectionWithAxiom(
+    "If y = x^2 becomes y = (x + h)^2 - k, how do h and k affect the graph?",
+    "Inside the parentheses causes a horizontal shift (x + h shifts left by h; sign flips left/right); outside -k causes a vertical shift down by k (or vertical translation).",
+    r2,
+    (t) => {
+      const l = t.toLowerCase();
+      const hasH = /\bh\b/.test(l) && /(left|right|horizontal|shift|move)/.test(l);
+      const hasK = /\bk\b/.test(l) && /(up|down|vertical|shift|move)/.test(l);
+      return { pass: hasH && hasK && t.length >= 40, msg: 'Explain h as a horizontal shift and k as a vertical shift (up/down).' };
+    }
+  );
+
+  if (res1.pass && res2.pass) {
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '✓ Both Stage 2 reflections approved! Unlocking Stage 3...';
+    showAxiomMessage('Strong work on transformations and a-b-c effects—Stage 3 is open!');
+    confettiPop();
+    unlockStage(2);
+  } else {
+    const misses = [];
+    if (!res1.pass) misses.push('Q1: ' + res1.msg);
+    if (!res2.pass) misses.push('Q2: ' + res2.msg);
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Axiom feedback — ' + misses.join(' | ');
+  }
+}
+
+// ---------- Part 1 Stage 3 ----------
+function stagePart1_3() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 3 of 4 • Part 1</span>
+      <h2 class="text-xl font-bold text-white">Factoring Trinomials & Finding Zeros</h2>
+    </div>
+
+    <p class="text-sm text-slate-300">To factor $x^2 + bx + c = 0$, find two numbers that <strong>multiply to $c$</strong> and <strong>add to $b$</strong>. The X-Factor Diamond helps you find those two numbers visually.</p>
+
+    <div class="bg-indigo-950/40 border border-indigo-500/40 rounded-xl p-4 text-xs space-y-2 text-indigo-100">
+      <div class="font-bold text-indigo-300 text-sm">How the X-Factor Diamond works</div>
+      <ol class="list-decimal pl-5 space-y-1 leading-relaxed">
+        <li>Look at $x^2 + bx + c$ and identify <strong>$b$ (the sum)</strong> and <strong>$c$ (the product)</strong>.</li>
+        <li>Put <strong>$c$ at the top</strong> (multiply to $c$) and <strong>$b$ at the bottom</strong> (add to $b$).</li>
+        <li>Find two numbers for the <strong>left and right</strong> that multiply to $c$ and add to $b$.</li>
+        <li>Those two numbers become the constants in $(x + r_1)(x + r_2)$.</li>
+        <li>Set each factor $= 0$ to get the zeros (x-intercepts).</li>
+      </ol>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="text-xs flex gap-3">
+          <label class="flex-1">b (sum) = <span id="fac-b-v" class="font-mono text-purple-300">7</span>
+            <input id="fac-b" type="range" min="-12" max="12" value="7" oninput="updateDiamond()" class="w-full">
+          </label>
+          <label class="flex-1">c (product) = <span id="fac-c-v" class="font-mono text-purple-300">12</span>
+            <input id="fac-c" type="range" min="-20" max="20" value="12" oninput="updateDiamond()" class="w-full">
+          </label>
+        </div>
+        <div id="diamond-out" class="text-sm space-y-2"></div>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-center">
+        <svg id="diamond-svg" viewBox="0 0 300 250" class="w-full h-60 shape-box"></svg>
+        <p class="text-[11px] text-slate-400 mt-1 text-center">Top = Product (c) • Bottom = Sum (b) • Sides = Factor pair</p>
+      </div>
+    </div>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-bold text-purple-300">The Discriminant — Finding the Type of Solutions</h3>
+        <span class="text-[11px] font-mono text-amber-300">Δ = b² − 4ac</span>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">When a quadratic doesn't factor easily, the <strong>discriminant</strong> $\\Delta = b^2 - 4ac$ tells you <strong>how many real roots/x-intercepts</strong> the parabola has—before solving the whole equation.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-lg p-3">
+          <div class="font-bold text-emerald-300">Δ &gt; 0 (positive)</div>
+          <p class="text-slate-300 mt-1"><strong>2 real roots</strong> — parabola crosses the x-axis twice.</p>
+        </div>
+        <div class="bg-slate-900 border border-amber-500/40 rounded-lg p-3">
+          <div class="font-bold text-amber-300">Δ = 0</div>
+          <p class="text-slate-300 mt-1"><strong>1 repeated root</strong> — vertex touches the x-axis.</p>
+        </div>
+        <div class="bg-slate-900 border border-rose-500/40 rounded-lg p-3">
+          <div class="font-bold text-rose-300">Δ &lt; 0 (negative)</div>
+          <p class="text-slate-300 mt-1"><strong>0 real roots</strong> — parabola never crosses the x-axis.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+        <div class="space-y-2 text-xs">
+          <div class="font-bold text-slate-300">See it live: click a case</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="showDiscCase('two')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">Δ &gt; 0</button>
+            <button type="button" onclick="showDiscCase('one')" class="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold">Δ = 0</button>
+            <button type="button" onclick="showDiscCase('none')" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold">Δ &lt; 0</button>
+          </div>
+          <p id="disc-case-desc" class="text-[11px] text-slate-300 leading-relaxed pt-1">Select a case above to see the parabola and its Δ value.</p>
+        </div>
+        <svg id="disc-mini-graph" viewBox="0 0 260 160" class="w-full h-36 shape-box"></svg>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800 pt-4 space-y-4">
+      <h3 class="text-base font-bold text-emerald-300">Quick Guided Problems</h3>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-cyan-300">1. Factor and state the zeros of $x^2 - 7x + 12 = 0$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="s3-zeros" type="text" oninput="saveField('s3','zeros',this.value)" class="w-40 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="e.g. 3, 4">
+          <button onclick="checkS3P1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="s3-p1-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">2. For $x^2 + 4x + 5 = 0$, find the discriminant $\\Delta = b^2 - 4ac$ and how many real roots it has.</p>
+        <p class="text-[11px] text-slate-400">Here $a = 1$, $b = 4$, $c = 5$. Calculate $4^2 - 4(1)(5)$ and enter the result below, then pick the matching root case.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="s3-disc" type="text" oninput="saveField('s3','disc',this.value)" class="w-28 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="Δ value (e.g. -4)">
+          <select id="s3-rootcount" onchange="saveField('s3','rootCount',this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white">
+            <option value="">Real roots?</option>
+            <option value="2">2 real roots</option>
+            <option value="1">1 real root</option>
+            <option value="0">0 real roots</option>
+          </select>
+          <button onclick="checkS3P2()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="s3-p2-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div id="s3-reflection-box" class="hidden bg-slate-950 border border-amber-500/40 rounded-xl p-4 space-y-2">
+        <div class="text-sm font-bold text-amber-300">Reflection — Factoring &amp; Zeros</div>
+        <p class="text-xs text-slate-300">Explain why setting each factor equal to zero gives the x-intercepts, and how the X-factor multiply/add numbers connect to $(x + r_1)(x + r_2)$.</p>
+        <textarea id="s3-reflection" rows="3" oninput="saveField('s3','reflection',this.value)" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Type your explanation..."></textarea>
+        <div class="flex items-center gap-2">
+          <button onclick="submitS3Reflection()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs">Submit Reflection to Axiom</button>
+          <span id="s3-ref-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function updateDiamond() {
+  const b = +document.getElementById('fac-b').value;
+  const c = +document.getElementById('fac-c').value;
+  document.getElementById('fac-b-v').textContent = b;
+  document.getElementById('fac-c-v').textContent = c;
+
+  let pair = null;
+  for (let p = -40; p <= 40; p++) {
+    if (p === 0) continue;
+    if (c % p === 0) {
+      const q = c / p;
+      if (p + q === b) { pair = [p, q]; break; }
+    }
+  }
+
+  const out = document.getElementById('diamond-out');
+  if (pair) {
+    const [p, q] = pair;
+    out.innerHTML = `
+      <div class="text-xs text-emerald-300 font-bold">✓ Found factor pair: ${p} and ${q} (product ${p * q}, sum ${p + q})</div>
+      <div class="text-sm pt-1">${katexHtml(`x^2 ${b >= 0 ? '+' : '-'} ${Math.abs(b)}x ${c >= 0 ? '+' : '-'} ${Math.abs(c)} = (x ${p >= 0 ? '+' : '-'} ${Math.abs(p)})(x ${q >= 0 ? '+' : '-'} ${Math.abs(q)})`)}</div>
+      <div class="text-xs text-amber-200 pt-1">Zeros: ${katexHtml(`x = ${-p}, \\; x = ${-q}`)}</div>
+      <div class="text-[11px] text-slate-400 pt-1">Check: ${p} + ${q} = ${b} (sum) and ${p} × ${q} = ${c} (product).</div>
+    `;
+  } else {
+    out.innerHTML = `<div class="text-xs text-rose-300 font-bold">No integer factor pair gives sum ${b} and product ${c}.</div><div class="text-[11px] text-slate-400">Try adjusting b or c, or solve using completing the square / quadratic formula.</div>`;
+  }
+
+  const svg = document.getElementById('diamond-svg');
+  if (svg) {
+    const [p, q] = pair || ['?', '?'];
+    svg.innerHTML = `
+      <polygon points="150,26 276,125 150,224 24,125" fill="rgba(168,85,247,.10)" stroke="#a855f7" stroke-width="2"/>
+      <text x="150" y="16" fill="#c084fc" font-size="10" font-weight="bold" text-anchor="middle">MULTIPLY (c)</text>
+      <text x="150" y="62" fill="#fde68a" font-size="18" font-weight="bold" text-anchor="middle" dominant-baseline="middle">c = ${c}</text>
+      <text x="150" y="206" fill="#22d3ee" font-size="18" font-weight="bold" text-anchor="middle" dominant-baseline="middle">b = ${b}</text>
+      <text x="150" y="238" fill="#67e8f9" font-size="10" font-weight="bold" text-anchor="middle">ADD (b)</text>
+      <text x="76" y="114" fill="#94a3b8" font-size="9" text-anchor="middle">Factor 1</text>
+      <text x="76" y="134" fill="#e2e8f0" font-size="16" font-weight="bold" text-anchor="middle">${p}</text>
+      <text x="224" y="114" fill="#94a3b8" font-size="9" text-anchor="middle">Factor 2</text>
+      <text x="224" y="134" fill="#e2e8f0" font-size="16" font-weight="bold" text-anchor="middle">${q}</text>
+    `;
+  }
+}
+
+function showDiscCase(which) {
+  const cases = {
+    two: { a: 1, b: -2, c: -3, desc: '<strong>Δ = b² − 4ac = (-2)² − 4(1)(-3) = 4 + 12 = 16 &gt; 0</strong> → parabola crosses the x-axis twice → <strong>2 real roots</strong>.' },
+    one: { a: 1, b: -2, c: 1, desc: '<strong>Δ = (-2)² − 4(1)(1) = 4 − 4 = 0</strong> → vertex touches the x-axis → <strong>1 repeated real root</strong>.' },
+    none: { a: 1, b: 0, c: 2, desc: '<strong>Δ = 0² − 4(1)(2) = −8 &lt; 0</strong> → parabola stays above the x-axis → <strong>0 real roots</strong> (complex roots).' }
+  };
+  const k = cases[which];
+  if (!k) return;
+  const el = document.getElementById('disc-case-desc');
+  if (el) el.innerHTML = k.desc;
+
+  const svg = document.getElementById('disc-mini-graph');
+  if (!svg) return;
+  const W = 260, H = 160, pad = 20;
+  const xMin = -4, xMax = 5, yMin = -5, yMax = 6;
+  const sx = x => pad + ((x - xMin) / (xMax - xMin)) * (W - 2 * pad);
+  const sy = y => H - pad - ((y - yMin) / (yMax - yMin)) * (H - 2 * pad);
+  let out = `<rect width="${W}" height="${H}" fill="#0f172a" rx="8"/>`;
+  out += `<line x1="${sx(xMin)}" y1="${sy(0)}" x2="${sx(xMax)}" y2="${sy(0)}" stroke="#64748b" stroke-width="1.5"/>`;
+  out += `<line x1="${sx(0)}" y1="${sy(yMin)}" x2="${sx(0)}" y2="${sy(yMax)}" stroke="#64748b" stroke-width="1.5"/>`;
+  let d = '', pen = false;
+  for (let i = 0; i <= 120; i++) {
+    const x = xMin + (i / 120) * (xMax - xMin);
+    const y = k.a * x * x + k.b * x + k.c;
+    if (y < yMin || y > yMax) { pen = false; continue; }
+    d += (pen ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(y).toFixed(1) + ' ';
+    pen = true;
+  }
+  out += `<path d="${d}" fill="none" stroke="#22d3ee" stroke-width="2.5"/>`;
+  svg.innerHTML = out;
+}
+
+function checkS3P1(silent = false) {
+  const raw = document.getElementById('s3-zeros')?.value || '';
+  const fb = document.getElementById('s3-p1-fb');
+  if (checkPair(raw, 3, 4)) {
+    s3P1Ok = true;
+    if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! (x − 3)(x − 4) = 0 → zeros x = 3, 4.'; }
+    maybeShowS3Reflection();
+  } else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Hint: which two numbers multiply to +12 and add to −7?'; }
+}
+
+function checkS3P2(silent = false) {
+  const rawDisc = document.getElementById('s3-disc')?.value?.trim() || '';
+  const disc = numVal(rawDisc);
+  const rc = document.getElementById('s3-rootcount')?.value || '';
+  const fb = document.getElementById('s3-p2-fb');
+  if (!rawDisc || !rc) {
+    if (!silent && fb) { fb.className = 'text-xs font-semibold text-amber-400'; fb.textContent = 'Enter Δ in the first box and select the number of real roots.'; }
+    return;
+  }
+  if (Math.abs(disc - (-4)) < 0.05 && rc === '0') {
+    s3P2Ok = true;
+    if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! Δ = 4² − 4(1)(5) = 16 − 20 = −4 → 0 real roots.'; }
+    maybeShowS3Reflection();
+  } else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Use Δ = b² − 4ac = 4² − 4(1)(5). Negative Δ means no real roots.'; }
+}
+
+function maybeShowS3Reflection() {
+  if (s3P1Ok && s3P2Ok) { document.getElementById('s3-reflection-box')?.classList.remove('hidden'); confettiPop(); }
+}
+
+async function submitS3Reflection() {
+  if (!s3P1Ok || !s3P2Ok) return;
+  const txt = document.getElementById('s3-reflection').value.trim();
+  const fb = document.getElementById('s3-ref-fb');
+  fb.className = 'text-xs font-semibold text-amber-300';
+  fb.textContent = 'Axiom is checking your reflection...';
+  const res = await gradeReflectionWithAxiom(
+    "Why does setting each factor equal to zero give the x-intercepts, and how do the X-factor multiply/add numbers connect to (x + r1)(x + r2)?",
+    "Zero product property: if a product is zero, one factor must be zero; x-intercepts occur when y = 0. The two numbers multiply to c and add to b, so they are the constant terms r1, r2 inside (x + r1)(x + r2).",
+    txt,
+    (t) => {
+      const l = t.toLowerCase();
+      const hasZeroProd = /(zero product|product.*zero|multiply.*zero|one factor.*zero|equal.*zero)/.test(l);
+      const hasXint = /(x.?intercept|zero|y\s*=\s*0|cross.*x|touch.*x)/.test(l);
+      const hasConnect = /(sum|add.*b|multiply.*c|product.*c|r1|r_1|factor)/.test(l);
+      return { pass: hasZeroProd && hasXint && hasConnect && t.length >= 55, msg: 'Mention the zero product property (y = 0 gives x-intercepts), and connect sum/add to b and product/multiply to c inside (x + r1)(x + r2).' };
+    }
+  );
+  if (res.pass) {
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '✓ Reflection approved! Unlocking Stage 4...';
+    showAxiomMessage('Great explanation of factoring and zeros—Stage 4 is unlocked!');
+    confettiPop();
+    unlockStage(3);
+  } else {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Axiom: ' + res.msg;
+  }
+}
+
+function initS3FromSaved() {
+  s3P1Ok = false; s3P2Ok = false;
+  if (responses.s3.zeros) checkS3P1(true);
+  if (responses.s3.disc && responses.s3.rootCount) checkS3P2(true);
+}
+
+// ---------- Part 1 Stage 4 ----------
+function stagePart1_4() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 4 of 4 • Part 1</span>
+      <h2 class="text-xl font-bold text-white">Finding the Vertex from ANY Form + Graphing</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+        <div class="font-bold text-cyan-300 mb-1">From Standard: $y = ax^2 + bx + c$</div>
+        <div>$h = -\\frac{b}{2a}, \\quad k = f(h)$</div>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+        <div class="font-bold text-emerald-300 mb-1">From Factored: $y = a(x - r_1)(x - r_2)$</div>
+        <div>$h = \\frac{r_1 + r_2}{2}, \\quad k = f(h)$</div>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+        <div class="font-bold text-amber-300 mb-1">From Vertex: $y = a(x - h)^2 + k$</div>
+        <div>Read directly: <strong>$(h, k)$</strong></div>
+      </div>
+    </div>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+      <div class="space-y-3 text-xs">
+        <label class="block">a = <span id="vx-a-v" class="font-mono text-purple-300">1</span>
+          <input id="vx-a" type="range" min="-3" max="3" step="0.5" value="1" oninput="updateP1Vertex()" class="w-full"></label>
+        <label class="block">b = <span id="vx-b-v" class="font-mono text-purple-300">-4</span>
+          <input id="vx-b" type="range" min="-10" max="10" step="1" value="-4" oninput="updateP1Vertex()" class="w-full"></label>
+        <label class="block">c = <span id="vx-c-v" class="font-mono text-purple-300">1</span>
+          <input id="vx-c" type="range" min="-10" max="10" step="1" value="1" oninput="updateP1Vertex()" class="w-full"></label>
+        <div id="vx-readout" class="p-3 bg-slate-900 rounded-lg border border-slate-800"></div>
+      </div>
+      <svg id="p1-vertex-graph" viewBox="0 0 460 320" class="w-full h-72 shape-box"></svg>
+    </div>
+
+    <div class="border-t border-slate-800 pt-4 space-y-4">
+      <h3 class="text-base font-bold text-emerald-300">Quick Guided Problems — Vertex from Every Form</h3>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-cyan-300">1. From Standard: find the vertex of $y = x^2 - 6x + 5$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="s4-vert-std" type="text" oninput="saveField('s4','vertStd',this.value)" class="w-36 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="h, k">
+          <button onclick="checkS4P1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="s4-p1-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-emerald-300">2. From Factored: find the vertex of $y = 2(x - 1)(x - 5)$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="s4-vert-fac" type="text" oninput="saveField('s4','vertFac',this.value)" class="w-36 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="h, k">
+          <button onclick="checkS4P2()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="s4-p2-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-amber-300">3. From Vertex: for $y = -(x + 2)^2 + 4$, state the vertex and whether it opens up or down.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="s4-vert-ver" type="text" oninput="saveField('s4','vertVer',this.value)" class="w-36 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="h, k">
+          <select id="s4-dir" onchange="saveField('s4','dir',this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white">
+            <option value="">Direction?</option>
+            <option value="up">Opens up</option>
+            <option value="down">Opens down</option>
+          </select>
+          <button onclick="checkS4P3()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="s4-p3-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div id="s4-reflection-box" class="hidden bg-slate-950 border border-amber-500/40 rounded-xl p-4 space-y-2">
+        <div class="text-sm font-bold text-amber-300">Synthesis Reflection — Vertex &amp; Sketching</div>
+        <p class="text-xs text-slate-300">Compare finding the vertex from Standard, Factored, and Vertex form—which is fastest, which requires calculation—and describe your step-by-step strategy for sketching any parabola from any form.</p>
+        <textarea id="s4-reflection" rows="3" oninput="saveField('s4','reflection',this.value)" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Compare all 3 forms + sketching strategy..."></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="submitS4Reflection()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs">Submit to Axiom &amp; Complete Part 1</button>
+            <span id="s4-ref-fb" class="text-xs font-semibold"></span>
+          </div>
+          <button onclick="openPart1PDF()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i> Download Part 1 Worksheet PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function updateP1Vertex() {
+  const a = +document.getElementById('vx-a').value || 1;
+  const b = +document.getElementById('vx-b').value;
+  const c = +document.getElementById('vx-c').value;
+  document.getElementById('vx-a-v').textContent = a;
+  document.getElementById('vx-b-v').textContent = b;
+  document.getElementById('vx-c-v').textContent = c;
+  const h = -b / (2 * a);
+  const k = a * h * h + b * h + c;
+  const disc = b * b - 4 * a * c;
+  const roots = disc >= 0 ? [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)] : [];
+  drawParabola('p1-vertex-graph', { a, fn: x => a*x*x + b*x + c, axisX: h, vertex: { x: h, y: k }, roots, yInt: c });
+  const ro = document.getElementById('vx-readout');
+  if (ro) {
+    ro.innerHTML = `<div>${katexHtml(`h = -\\frac{${b}}{2(${a})} = ${h}`)}</div>
+                    <div>${katexHtml(`k = f(${h}) = ${k}`)}</div>
+                    <div class="text-amber-300 font-bold mt-1">Vertex: (${h}, ${k})</div>`;
+  }
+}
+
+function checkS4P1(silent = false) {
+  const raw = document.getElementById('s4-vert-std')?.value || '';
+  const fb = document.getElementById('s4-p1-fb');
+  if (checkPair(raw, 3, -4)) {
+    s4P1Ok = true;
+    if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! h = -(-6)/(2·1) = 3, k = 9 − 18 + 5 = −4 → (3, −4).'; }
+    maybeShowS4Reflection();
+  } else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Use h = -b/(2a) = 6/2 = 3, then plug x = 3 into y.'; }
+}
+
+function checkS4P2(silent = false) {
+  const raw = document.getElementById('s4-vert-fac')?.value || '';
+  const fb = document.getElementById('s4-p2-fb');
+  if (checkPair(raw, 3, -8)) {
+    s4P2Ok = true;
+    if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! h = midpoint of 1 and 5 = 3; y = 2(2)(−2) = −8 → (3, −8).'; }
+    maybeShowS4Reflection();
+  } else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Midpoint of roots 1 and 5 gives h = 3, then plug h into the equation.'; }
+}
+
+function checkS4P3(silent = false) {
+  const raw = document.getElementById('s4-vert-ver')?.value || '';
+  const dir = document.getElementById('s4-dir')?.value;
+  const fb = document.getElementById('s4-p3-fb');
+  if (checkPair(raw, -2, 4) && dir === 'down') {
+    s4P3Ok = true;
+    if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! Vertex (−2, 4); negative a opens down.'; }
+    maybeShowS4Reflection();
+  } else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Remember y = a(x − h)² + k: inside (x + 2) gives h = −2, and negative a means opens down.'; }
+}
+
+function maybeShowS4Reflection() {
+  if (s4P1Ok && s4P2Ok && s4P3Ok) { document.getElementById('s4-reflection-box')?.classList.remove('hidden'); confettiPop(); }
+}
+
+async function submitS4Reflection() {
+  if (!s4P1Ok || !s4P2Ok || !s4P3Ok) return;
+  const txt = document.getElementById('s4-reflection').value.trim();
+  const fb = document.getElementById('s4-ref-fb');
+  fb.className = 'text-xs font-semibold text-amber-300';
+  fb.textContent = 'Axiom is reviewing your synthesis reflection...';
+  const res = await gradeReflectionWithAxiom(
+    "Compare finding the vertex from Standard, Factored, and Vertex form—which is fastest and which requires calculation—and describe your strategy for sketching any parabola from any form.",
+    "Vertex form reads (h,k) directly (fastest). Factored uses midpoint of roots then plug in. Standard uses -b/(2a) then plug in. Sketching strategy: identify direction via a, find vertex, find y-intercept, find roots if easy, plot symmetric points and connect smoothly.",
+    txt,
+    (t) => {
+      const l = t.toLowerCase();
+      const hasForms = /(vertex form|standard|factored)/.test(l);
+      const hasCalc = /(-b|2a|midpoint|average|plug|calculat|direct)/.test(l);
+      const hasStrategy = /(direction|open|vertex|y.?intercept|root|x.?intercept|plot|symmetry|sketch|connect)/.test(l);
+      return { pass: hasForms && hasCalc && hasStrategy && t.length >= 65, msg: 'Compare all three forms and include sketching steps (direction, vertex, y-intercept, roots, symmetry).' };
+    }
+  );
+  if (res.pass) {
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '🎉 Reflection approved! Part 1 complete—download your worksheet above.';
+    showAxiomMessage('You completed Quadratics Part 1! Your typed work and reflections are on the PDF worksheet.');
+    confettiPop();
+  } else {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Axiom: ' + res.msg;
+  }
+}
+
+function initS4FromSaved() {
+  s4P1Ok = false; s4P2Ok = false; s4P3Ok = false;
+  if (responses.s4.vertStd) checkS4P1(true);
+  if (responses.s4.vertFac) checkS4P2(true);
+  if (responses.s4.vertVer && responses.s4.dir) checkS4P3(true);
+}
+
+// =====================================================================
+// ================= PDF HELPERS + PART 1 PDF ==========================
+// =====================================================================
+async function addLogoToPDF(doc) {
+  const candidates = ['logobanner.png', 'logo.png', 'logobanner.jpg', 'logo.jpg'];
+  for (const src of candidates) {
+    const img = await new Promise(resolve => {
+      const i = new Image();
+      i.crossOrigin = 'anonymous';
+      i.onload = () => resolve(i);
+      i.onerror = () => resolve(null);
+      i.src = src;
+    });
+    if (!img) continue;
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const dataUrl = c.toDataURL('image/png');
+      doc.addImage(dataUrl, 'PNG', 15, 11, 36, 12);
+      return true;
+    } catch (e) {
+      try { doc.addImage(img, 'PNG', 15, 11, 36, 12); return true; } catch (e2) {}
+    }
+  }
+  return false;
+}
+
+function cleanStudentMathText(input) {
+  if (!input) return '';
+  let s = String(input);
+  const subMap = { '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','-':'₋','+':'₊','=':'₌','(':'₍',')':'₎' };
+  const supMap = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺','=':'⁼','(':'⁽',')':'⁾' };
+  const toScript = (str, map) => String(str).split('').map(ch => map[ch] || ch).join('');
+  s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, '').replace(/\$\$?/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+  s = s
+    .replace(/\\text\{([^}]*)\}/gi, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/gi, '$1')
+    .replace(/\\mathbf\{([^}]*)\}/gi, '$1')
+    .replace(/\\left|\\right/gi, '')
+    .replace(/\\,|\\;|\\:|\\!|\\quad|\\qquad/g, ' ')
+    .replace(/\\Delta\b/g, 'Δ')
+    .replace(/\\delta\b/g, 'δ')
+    .replace(/\\pi\b/g, 'π')
+    .replace(/\\theta\b/g, 'θ')
+    .replace(/\\alpha\b/g, 'α')
+    .replace(/\\beta\b/g, 'β')
+    .replace(/\\pm\b/g, '±')
+    .replace(/\\mp\b/g, '∓')
+    .replace(/\\times\b/g, '×')
+    .replace(/\\cdot\b/g, '·')
+    .replace(/\\div\b/g, '÷')
+    .replace(/\\le\b|\\leq\b/g, '≤')
+    .replace(/\\ge\b|\\geq\b/g, '≥')
+    .replace(/\\neq\b|\\ne\b/g, '≠')
+    .replace(/\\approx\b/g, '≈')
+    .replace(/\\infty\b/g, '∞')
+    .replace(/\\angle\b/g, '∠')
+    .replace(/\\circ\b/g, '°')
+    .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)');
+  s = s.replace(/\^\{([^}]+)\}/g, (m, p1) => toScript(p1, supMap));
+  s = s.replace(/\^(-?\d+)/g, (m, p1) => toScript(p1, supMap));
+  s = s.replace(/_\{([^}]+)\}/g, (m, p1) => toScript(p1, subMap));
+  s = s.replace(/_(-?\d+)/g, (m, p1) => toScript(p1, subMap));
+  s = s.replace(/\bDelta\b/g, 'Δ').replace(/\bsqrt\(([^)]+)\)/g, '√($1)').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1');
+  s = s.replace(/\r\n/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return s;
+}
+
+async function openPart1PDF() {
+  const { jsPDF } = window.jspdf;
+  if (!jsPDF) return alert('jsPDF not loaded.');
+  const doc = new jsPDF();
+  await addLogoToPDF(doc);
+  const name = cleanStudentMathText(document.getElementById('student-name')?.value || '').trim() || '____________________';
+
+  doc.setFont('calibri', 'bold');
+  doc.setFontSize(14);
+  doc.text('Axiom Quadratics I — Work & Reflections', 105, 24, { align: 'center' });
+  doc.setFont('calibri', 'normal');
+  doc.setFontSize(10);
+  doc.text(`Name: ${name}`, 20, 38);
+  doc.text(`Date: ${new Date().toLocaleDateString()}`, 150, 38);
+
+  let y = 50;
+  const addSection = (title, lines) => {
+    if (y > 255) { doc.addPage(); y = 22; }
+    doc.setFont('calibri', 'bold');
+    doc.setFontSize(11.5);
+    doc.text(title, 20, y);
+    y += 6;
+    doc.setFont('calibri', 'normal');
+    doc.setFontSize(10);
+    lines.forEach(line => {
+      const clean = cleanStudentMathText(line || '(blank)').replace(/\s+/g, ' ').trim();
+      const wrapped = doc.splitTextToSize(clean, 168);
+      wrapped.forEach(w => { if (y > 275) { doc.addPage(); y = 22; } doc.text(w, 22, y); y += 5; });
+      y += 2;
+    });
+    y += 4;
+  };
+
+  addSection('Stage 1 — FOIL & Box Model Work', [
+    'Problem A (FOIL): (2x + 3)(x - 4)',
+    'Work: ' + (responses.s1.workFoil || '(not entered)'),
+    'Answer: ' + (responses.s1.ansFoil || '(not entered)'),
+    'Problem B (Box/Area): (3x - 1)(2x + 5)',
+    'Work: ' + (responses.s1.workBox || '(not entered)'),
+    'Answer: ' + (responses.s1.ansBox || '(not entered)'),
+    'Reflection (FOIL vs Box): ' + (responses.s1.reflection || '(not entered)')
+  ]);
+
+  addSection('Stage 2 — The 3 Forms Reflections', [
+    '1. How a, b, c affect the curve:', responses.s2.ref1 || '(not entered)',
+    '2. y = (x + h)^2 - k: how h and k shift the graph:', responses.s2.ref2 || '(not entered)'
+  ]);
+
+  addSection('Stage 3 — Factoring, Zeros & Guided Checks', [
+    'Guided 1 (x^2 - 7x + 12 = 0): zeros entered: ' + (responses.s3.zeros || '(not entered)'),
+    'Guided 2 (x^2 + 4x + 5 = 0): discriminant entered: ' + (responses.s3.disc || '(not entered)') + '; real roots selected: ' + (responses.s3.rootCount === '0' ? '0 real roots' : (responses.s3.rootCount || '(not selected)')),
+    'Reflection (zero product property + X-factor connection):', responses.s3.reflection || '(not entered)'
+  ]);
+
+  addSection('Stage 4 — Vertex from All Forms & Sketching Synthesis', [
+    'Guided 1 (Standard y = x^2 - 6x + 5): vertex entered: ' + (responses.s4.vertStd || '(not entered)'),
+    'Guided 2 (Factored y = 2(x - 1)(x - 5)): vertex entered: ' + (responses.s4.vertFac || '(not entered)'),
+    'Guided 3 (Vertex y = -(x + 2)^2 + 4): vertex entered: ' + (responses.s4.vertVer || '(not entered)') + '; direction: ' + (responses.s4.dir || '(not selected)'),
+    'Synthesis Reflection (comparing forms + sketching strategy):', responses.s4.reflection || '(not entered)'
+  ]);
+
+  doc.save('Quadratics_Part1_Work_Reflections.pdf');
+}
+
+// =====================================================================
+// ================= PART 2 NEW STAGES =================================
+// =====================================================================
+
+// ---------- Part 2 Stage 1 ----------
+function stagePart2_1() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 1 of 5 • Part 2</span>
+        <h2 class="text-xl font-bold text-white">Completing the Square — Balance &amp; Geometry</h2>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">Both Sides!</span>
+    </div>
+
+    <p class="text-sm text-slate-300">To complete the square on $x^2 + bx + c = 0$, move $c$ to the other side, then add $\\left(\\frac{b}{2}\\right)^2$ to <strong>both sides</strong>. The geometry shows the square being finished; the algebra shows the balance.</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setP2S1Preset(6,5)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-purple-600 text-xs font-bold text-purple-200 border border-slate-700">x² + 6x + 5</button>
+          <button type="button" onclick="setP2S1Preset(-8,3)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-purple-600 text-xs font-bold text-purple-200 border border-slate-700">x² − 8x + 3</button>
+        </div>
+        <div class="text-xs flex gap-3">
+          <label class="flex-1">b = <span id="p2s1-b-v" class="font-mono text-purple-300">6</span>
+            <input id="p2s1-b" type="range" min="-10" max="10" step="2" value="6" oninput="updateP2S1Square()" class="w-full">
+          </label>
+          <label class="flex-1">c = <span id="p2s1-c-v" class="font-mono text-purple-300">5</span>
+            <input id="p2s1-c" type="range" min="-10" max="10" step="1" value="5" oninput="updateP2S1Square()" class="w-full">
+          </label>
+        </div>
+        <div id="p2s1-balance"></div>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-center">
+        <svg id="p2s1-square-svg" viewBox="0 0 340 300" class="w-full h-60 shape-box" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800 pt-4 space-y-4">
+      <h3 class="text-base font-bold text-emerald-300">Guided &amp; Independent Problems</h3>
+
+      <!-- Guided: step-by-step -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-bold text-cyan-300">Guided: Solve x² + 6x − 7 = 0 by completing the square.</p>
+          <span class="text-[11px] text-slate-500">Fill each step, then check.</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs text-slate-400">Step 1 — Move the constant to the right side.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x² + 6x =</span>
+            <input id="p2s1-g-step1" type="text" oninput="saveField('p2s1','gStep1',this.value)" class="w-24 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S1Step(1)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s1-g-step1-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s1-g-step2-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 2 — Add (b/2)² to both sides. Fill in the new equation.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x² + 6x +</span>
+            <input id="p2s1-g-step2a" type="text" oninput="saveField('p2s1','gStep2a',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">=</span>
+            <input id="p2s1-g-step2b" type="text" oninput="saveField('p2s1','gStep2b',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S1Step(2)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s1-g-step2-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s1-g-step3-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 3 — Write the left side as a perfect square.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">(x +</span>
+            <input id="p2s1-g-step3" type="text" oninput="saveField('p2s1','gStep3',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">)² = 16</span>
+            <button onclick="checkP2S1Step(3)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s1-g-step3-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s1-g-step4-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 4 — Take the square root of both sides.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x + 3 = ±</span>
+            <input id="p2s1-g-step4" type="text" oninput="saveField('p2s1','gStep4',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S1Step(4)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s1-g-step4-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s1-g-step5-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 5 — Solve for x (two solutions, either order).</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x =</span>
+            <input id="p2s1-g-step5a" type="text" oninput="saveField('p2s1','gStep5a',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">or x =</span>
+            <input id="p2s1-g-step5b" type="text" oninput="saveField('p2s1','gStep5b',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S1Step(5)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s1-g-step5-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">Independent: Solve $x^2 - 8x + 3 = 0$ (exact or decimal).</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="p2s1-indep" type="text" oninput="saveField('p2s1','indep',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="e.g. 4 ± sqrt(13) or 7.61, 0.39">
+          <button onclick="checkP2S1Indep()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="p2s1-indep-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div id="p2s1-reflection-box" class="hidden bg-slate-950 border border-amber-500/40 rounded-xl p-4 space-y-3">
+        <div class="text-sm font-bold text-amber-300">Reflection — Completing the Square</div>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-cyan-300">Explain the process in your own words.</label>
+          <textarea id="p2s1-ref-explain" rows="3" oninput="saveField('p2s1','refExplain',this.value)" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-cyan-400" placeholder="First I move c... then half of b..."></textarea>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-amber-300">Write a short statement that will help you remember the process.</label>
+          <textarea id="p2s1-ref-memory" rows="2" oninput="saveField('p2s1','refMemory',this.value)" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="A memory trick or reminder in your own words..."></textarea>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="submitP2S1Reflection()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs">Submit to Axiom</button>
+          <span id="p2s1-ref-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function setP2S1Preset(b, c) {
+  document.getElementById('p2s1-b').value = b;
+  document.getElementById('p2s1-c').value = c;
+  updateP2S1Square();
+}
+
+function updateP2S1Square() {
+  const b = +document.getElementById('p2s1-b').value;
+  const c = +document.getElementById('p2s1-c').value;
+  document.getElementById('p2s1-b-v').textContent = b;
+  document.getElementById('p2s1-c-v').textContent = c;
+
+  const half = b / 2;
+  const halfSq = half * half;
+  const rhs = -c + halfSq;
+
+  // ---- Algebra balance (spread out) ----
+  const bal = document.getElementById('p2s1-balance');
+  if (bal) {
+    let rootNote = '';
+    if (rhs < 0) {
+      rootNote = `<div class="mt-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200"><strong>No real roots:</strong> right side = ${rhs.toFixed(2)} &lt; 0, so no real square root exists.</div>`;
+    } else {
+      const r = Math.sqrt(rhs);
+      const root1 = (-half + r).toFixed(2);
+      const root2 = (-half - r).toFixed(2);
+      rootNote = `<div class="mt-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200"><strong>Roots:</strong> x = ${(-half).toFixed(2)} ± ${r.toFixed(2)} → x ≈ ${root1} or x ≈ ${root2}</div>`;
+    }
+    bal.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Algebraic Balance</div>
+          <span class="text-[10px] text-slate-500">Live</span>
+        </div>
+        <div class="space-y-3">
+          <div class="flex items-start gap-3">
+            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-bold flex items-center justify-center">1</span>
+            <div class="flex-1 pt-0.5 text-sm text-slate-200">${katexHtml(`x^2 + ${b}x + ${c} = 0`)}</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-bold flex items-center justify-center">2</span>
+            <div class="flex-1 pt-0.5 text-sm text-slate-200">${katexHtml(`x^2 + ${b}x = ${-c}`)}</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-800 border border-emerald-700 text-emerald-200 text-[11px] font-bold flex items-center justify-center">3</span>
+            <div class="flex-1 pt-0.5 space-y-1">
+              <div class="text-xs text-emerald-300">Add ${katexHtml(`\\left(\\frac{${b}}{2}\\right)^2 = ${halfSq}`)} to <strong>both</strong> sides:</div>
+              <div class="text-sm text-slate-200">${katexHtml(`x^2 + ${b}x + ${halfSq} = ${-c} + ${halfSq}`)}</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-bold flex items-center justify-center">4</span>
+            <div class="flex-1 pt-0.5 text-sm text-slate-200">${katexHtml(`\\left(x + ${half}\\right)^2 = ${rhs}`)}</div>
+          </div>
+        </div>
+        ${rootNote}
+      </div>
+    `;
+  }
+
+  // ---- SVG square (centered dynamically) ----
+  const svg = document.getElementById('p2s1-square-svg');
+  if (svg) {
+    const W = 340, H = 300;
+    const s = 110;
+    const sideStrip = Math.min(Math.abs(half) * 14, 80);
+    const total = s + sideStrip;
+    const x0 = (W - total) / 2;
+    const y0 = (H - total) / 2;
+    const halfLabel = half < 0 ? `(${half})` : `${half}`;
+
+    let out = '';
+
+    // Big x² square
+    out += `<rect x="${x0}" y="${y0}" width="${s}" height="${s}" fill="rgba(34,211,238,.2)" stroke="#22d3ee" stroke-width="1.5"/>`;
+    out += `<text x="${x0 + s / 2}" y="${y0 + s / 2 + 6}" fill="#f8fafc" font-size="18" font-weight="bold" text-anchor="middle">x²</text>`;
+
+    if (sideStrip > 0) {
+      const fillC = b >= 0 ? 'rgba(168,85,247,.25)' : 'rgba(244,63,94,.2)';
+      const strokeC = b >= 0 ? '#a855f7' : '#fb7185';
+      const dash = b < 0 ? 'stroke-dasharray="4 3"' : '';
+
+      // Right strip (x · b/2)
+      out += `<rect x="${x0 + s}" y="${y0}" width="${sideStrip}" height="${s}" fill="${fillC}" stroke="${strokeC}" stroke-width="1.5" ${dash}/>`;
+      out += `<text x="${x0 + s + sideStrip / 2}" y="${y0 + s / 2 + 4}" fill="#e9d5ff" font-size="11" text-anchor="middle">x·${halfLabel}</text>`;
+
+      // Bottom strip (x · b/2)
+      out += `<rect x="${x0}" y="${y0 + s}" width="${s}" height="${sideStrip}" fill="${fillC}" stroke="${strokeC}" stroke-width="1.5" ${dash}/>`;
+      out += `<text x="${x0 + s / 2}" y="${y0 + s + sideStrip / 2 + 4}" fill="#e9d5ff" font-size="11" text-anchor="middle">x·${halfLabel}</text>`;
+
+      // Corner square ((b/2)²)
+      out += `<rect x="${x0 + s}" y="${y0 + s}" width="${sideStrip}" height="${sideStrip}" fill="rgba(16,185,129,.35)" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3"/>`;
+      out += `<text x="${x0 + s + sideStrip / 2}" y="${y0 + s + sideStrip / 2 + 4}" fill="#a7f3d0" font-size="12" font-weight="bold" text-anchor="middle">${halfSq}</text>`;
+    }
+
+    if (b < 0) {
+      out += `<text x="${W / 2}" y="${H - 14}" fill="#fda4af" font-size="11" text-anchor="middle">Negative strips subtract area → (x − |b|/2)² form</text>`;
+    }
+
+    svg.innerHTML = out;
+  }
+}
+
+// ---- Guided step-by-step validation ----
+function isStep1Correct() {
+  return Math.abs(numVal(document.getElementById('p2s1-g-step1')?.value) - 7) < 0.01;
+}
+function isStep2Correct() {
+  return Math.abs(numVal(document.getElementById('p2s1-g-step2a')?.value) - 9) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s1-g-step2b')?.value) - 16) < 0.01;
+}
+function isStep3Correct() {
+  return Math.abs(numVal(document.getElementById('p2s1-g-step3')?.value) - 3) < 0.01;
+}
+function isStep4Correct() {
+  return Math.abs(numVal(document.getElementById('p2s1-g-step4')?.value) - 4) < 0.01;
+}
+function isStep5Correct() {
+  const a = numVal(document.getElementById('p2s1-g-step5a')?.value);
+  const b = numVal(document.getElementById('p2s1-g-step5b')?.value);
+  return (Math.abs(a - 1) < 0.01 && Math.abs(b + 7) < 0.01) ||
+         (Math.abs(a + 7) < 0.01 && Math.abs(b - 1) < 0.01);
+}
+
+function refreshP2S1StepVisibility() {
+  document.getElementById('p2s1-g-step2-box')?.classList.toggle('hidden', !isStep1Correct());
+  document.getElementById('p2s1-g-step3-box')?.classList.toggle('hidden', !isStep2Correct());
+  document.getElementById('p2s1-g-step4-box')?.classList.toggle('hidden', !isStep3Correct());
+  document.getElementById('p2s1-g-step5-box')?.classList.toggle('hidden', !isStep4Correct());
+}
+
+function checkP2S1Step(step) {
+  const fbId = { 1: 'p2s1-g-step1-fb', 2: 'p2s1-g-step2-fb', 3: 'p2s1-g-step3-fb', 4: 'p2s1-g-step4-fb', 5: 'p2s1-g-step5-fb' }[step];
+  const fb = document.getElementById(fbId);
+  const checks = { 1: isStep1Correct, 2: isStep2Correct, 3: isStep3Correct, 4: isStep4Correct, 5: isStep5Correct };
+  const msgs = {
+    1: { ok: '✓ x² + 6x = 7', no: 'Move −7 across the equals sign.' },
+    2: { ok: '✓ x² + 6x + 9 = 16', no: 'Add (b/2)² = 3² = 9 on the left; 7 + 9 = 16 on the right.' },
+    3: { ok: '✓ (x + 3)² = 16', no: 'Half of 6 is 3, so the bracket is (x + 3).' },
+    4: { ok: '✓ x + 3 = ±4', no: 'Take the square root of 16.' },
+    5: { ok: '✓ x = 1 or x = −7', no: 'Solve x + 3 = 4 and x + 3 = −4.' }
+  };
+
+  if (checks[step]()) {
+    if (fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = msgs[step].ok; }
+    refreshP2S1StepVisibility();
+    if (step === 5 && isStep1Correct() && isStep2Correct() && isStep3Correct() && isStep4Correct()) {
+      p2s1GuidedOk = true;
+      maybeShowP2S1Reflection();
+    }
+  } else {
+    if (fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = msgs[step].no; }
+  }
+}
+
+function checkP2S1Indep(silent = false) {
+  const raw = document.getElementById('p2s1-indep')?.value || '';
+  const fb = document.getElementById('p2s1-indep-fb');
+  const ok = checkQuadraticAnswer(raw, { exactNums: [4, 13], exactSign: true, decimals: [7.61, 0.39], tol: 0.05 });
+  if (ok) {
+    p2s1IndepOk = true;
+    if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! (x − 4)² = 13 → x = 4 ± √13 ≈ 7.61, 0.39.'; }
+    maybeShowP2S1Reflection();
+  } else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Hint: (x − 4)² = 13, so x = 4 ± √13.'; }
+}
+
+function maybeShowP2S1Reflection() {
+  if (p2s1GuidedOk && p2s1IndepOk) {
+    document.getElementById('p2s1-reflection-box')?.classList.remove('hidden');
+    confettiPop();
+  }
+}
+
+async function submitP2S1Reflection() {
+  if (!p2s1GuidedOk || !p2s1IndepOk) return;
+  const explain = document.getElementById('p2s1-ref-explain').value.trim();
+  const memory = document.getElementById('p2s1-ref-memory').value.trim();
+  const fb = document.getElementById('p2s1-ref-fb');
+  fb.className = 'text-xs font-semibold text-amber-300';
+  fb.textContent = 'Axiom is checking your explanation and memory statement...';
+
+  const res = await gradeReflectionWithAxiom(
+    "Explain how to solve a quadratic by completing the square.",
+    "Move the constant to the right; take half of b and square it; add that value to both sides; factor the left as (x + b/2)^2; take ± square root; solve for x.",
+    explain,
+    (t) => {
+      const l = t.toLowerCase();
+      const hasHalf = /half|b\/2|divide.*2/.test(l);
+      const hasSquare = /square|²|\^2/.test(l);
+      const hasBoth = /both sides|both|add.*side|other side/.test(l);
+      const hasFactor = /factor|\(x|binomial|square root|√|sqrt/.test(l);
+      return { pass: hasHalf && hasSquare && hasBoth && hasFactor && t.length >= 45, msg: 'Mention taking half of b, squaring it, adding to both sides, factoring into (x + b/2)^2, and solving with a square root.' };
+    }
+  );
+
+  let memoryOk = memory.length >= 15 && memory.toLowerCase() !== explain.toLowerCase();
+  if (!memoryOk) {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Axiom: Please write a short, separate memory statement to help you remember the process.';
+    return;
+  }
+
+  if (res.pass) {
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '✓ Both approved! Unlocking Stage 2...';
+    showAxiomMessage('Great process explanation and memory statement—Stage 2 is unlocked!');
+    confettiPop();
+    unlockStage(1);
+  } else {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Axiom: ' + res.msg;
+  }
+}
+
+function initP2S1FromSaved() {
+  updateP2S1Square();
+  p2s1GuidedOk = false;
+  p2s1IndepOk = false;
+
+  // Migration: if old single 'guided' answer was correct (1, -7), pre-fill all steps
+  if (responses.p2s1.guided && !responses.p2s1.gStep1) {
+    const nums = (String(responses.p2s1.guided).match(/-?\d+(\.\d+)?/g) || []).map(Number);
+    if (nums.length === 2 &&
+        ((Math.abs(nums[0] - 1) < 0.01 && Math.abs(nums[1] + 7) < 0.01) ||
+         (Math.abs(nums[0] + 7) < 0.01 && Math.abs(nums[1] - 1) < 0.01))) {
+      const fill = {
+        'p2s1-g-step1': 7, 'p2s1-g-step2a': 9, 'p2s1-g-step2b': 16,
+        'p2s1-g-step3': 3, 'p2s1-g-step4': 4,
+        'p2s1-g-step5a': nums[0], 'p2s1-g-step5b': nums[1]
+      };
+      Object.entries(fill).forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      });
+      responses.p2s1.gStep1 = '7';
+      responses.p2s1.gStep2a = '9';
+      responses.p2s1.gStep2b = '16';
+      responses.p2s1.gStep3 = '3';
+      responses.p2s1.gStep4 = '4';
+      responses.p2s1.gStep5a = String(nums[0]);
+      responses.p2s1.gStep5b = String(nums[1]);
+    }
+  }
+
+  refreshP2S1StepVisibility();
+
+  if (isStep1Correct() && isStep2Correct() && isStep3Correct() && isStep4Correct() && isStep5Correct()) {
+    p2s1GuidedOk = true;
+  }
+
+  if (responses.p2s1.indep) checkP2S1Indep(true);
+
+  if (p2s1GuidedOk && p2s1IndepOk) {
+    document.getElementById('p2s1-reflection-box')?.classList.remove('hidden');
+  }
+}
+
+// ---------- Part 2 Stage 2 ----------
+function stagePart2_2() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 2 of 5 • Part 2</span>
+      <h2 class="text-xl font-bold text-white">Solving Non-Factorable Quadratics by Completing the Square</h2>
+    </div>
+    <p class="text-sm text-slate-300">When $x^2 + bx + c$ doesn't factor neatly, completing the square gives exact roots with radicals. Solve each and check—exact form or decimal (2 d.p.) accepted.</p>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2 text-sm">
+      <div class="font-mono text-xs text-slate-300">Example: solve $x^2 + 6x + 2 = 0$</div>
+      <div>${katexHtml(`x^2 + 6x + 9 = -2 + 9 \\implies (x + 3)^2 = 7`)}</div>
+      <div>${katexHtml(`x + 3 = \\pm\\sqrt{7} \\implies x = -3 \\pm \\sqrt{7}`)}</div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-base font-bold text-emerald-300">Guided Problem</h3>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-bold text-cyan-300">Solve x² − 6x − 1 = 0 by completing the square.</p>
+          <span class="text-[11px] text-slate-500">Fill each step, then check.</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs text-slate-400">Step 1 — Move the constant to the right side.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x² − 6x =</span>
+            <input id="p2s2-g-step1" type="text" oninput="saveField('p2s2','gStep1',this.value)" class="w-24 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S2Step(1)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s2-g-step1-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s2-g-step2-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 2 — Add (b/2)² to both sides. Fill in the blanks.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x² − 6x +</span>
+            <input id="p2s2-g-step2a" type="text" oninput="saveField('p2s2','gStep2a',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">=</span>
+            <input id="p2s2-g-step2b" type="text" oninput="saveField('p2s2','gStep2b',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S2Step(2)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s2-g-step2-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s2-g-step3-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 3 — Write the left side as a perfect square. (Hint: b/2 = −6/2 = −3.)</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">(x +</span>
+            <input id="p2s2-g-step3" type="text" oninput="saveField('p2s2','gStep3',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">)² = 10</span>
+            <button onclick="checkP2S2Step(3)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s2-g-step3-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s2-g-step4-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 4 — Take the square root of both sides. What goes under the radical?</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x + (−3) = ±√</span>
+            <input id="p2s2-g-step4" type="text" oninput="saveField('p2s2','gStep4',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S2Step(4)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s2-g-step4-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s2-g-step5-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 5 — Solve for x. Exact form (e.g. 3 ± sqrt(10)) or two decimals.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x =</span>
+            <input id="p2s2-g-step5" type="text" oninput="saveField('p2s2','gStep5',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="e.g. 3 ± sqrt(10) or 6.16, −0.16">
+            <button onclick="checkP2S2Step(5)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s2-g-step5-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="text-base font-bold text-emerald-300">Independent Problems</h3>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">2. Solve $x^2 + 5x + 2 = 0$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="p2s2-ind1" type="text" oninput="saveField('p2s2','ind1',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="exact or decimals">
+          <button onclick="checkP2S2Ind1()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="p2s2-ind1-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">3. Solve $2x^2 - 8x + 1 = 0$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="p2s2-ind2" type="text" oninput="saveField('p2s2','ind2',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="exact or decimals">
+          <button onclick="checkP2S2Ind2()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="p2s2-ind2-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">4. Solve $x^2 + 2x - 4 = 0$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="p2s2-ind3" type="text" oninput="saveField('p2s2','ind3',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="exact or decimals">
+          <button onclick="checkP2S2Ind3()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="p2s2-ind3-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+// ---- Stage 2 guided step checks ----
+function p2s2Step1Ok() { return Math.abs(numVal(document.getElementById('p2s2-g-step1')?.value) - 1) < 0.01; }
+function p2s2Step2Ok() {
+  return Math.abs(numVal(document.getElementById('p2s2-g-step2a')?.value) - 9) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s2-g-step2b')?.value) - 10) < 0.01;
+}
+function p2s2Step3Ok() { return Math.abs(numVal(document.getElementById('p2s2-g-step3')?.value) + 3) < 0.01; }
+function p2s2Step4Ok() { return Math.abs(numVal(document.getElementById('p2s2-g-step4')?.value) - 10) < 0.01; }
+function p2s2Step5Ok() {
+  const raw = document.getElementById('p2s2-g-step5')?.value || '';
+  return checkQuadraticAnswer(raw, { exactNums: [3, 10], exactSign: true, decimals: [6.16, -0.16], tol: 0.05 });
+}
+
+function refreshP2S2StepVisibility() {
+  document.getElementById('p2s2-g-step2-box')?.classList.toggle('hidden', !p2s2Step1Ok());
+  document.getElementById('p2s2-g-step3-box')?.classList.toggle('hidden', !p2s2Step2Ok());
+  document.getElementById('p2s2-g-step4-box')?.classList.toggle('hidden', !p2s2Step3Ok());
+  document.getElementById('p2s2-g-step5-box')?.classList.toggle('hidden', !p2s2Step4Ok());
+}
+
+function checkP2S2Step(step) {
+  const fbId = { 1: 'p2s2-g-step1-fb', 2: 'p2s2-g-step2-fb', 3: 'p2s2-g-step3-fb', 4: 'p2s2-g-step4-fb', 5: 'p2s2-g-step5-fb' }[step];
+  const fb = document.getElementById(fbId);
+  const checks = { 1: p2s2Step1Ok, 2: p2s2Step2Ok, 3: p2s2Step3Ok, 4: p2s2Step4Ok, 5: p2s2Step5Ok };
+  const msgs = {
+    1: { ok: '✓ x² − 6x = 1', no: 'Move −1 across the equals sign.' },
+    2: { ok: '✓ x² − 6x + 9 = 10', no: 'Add (b/2)² = (−3)² = 9 on the left; 1 + 9 = 10 on the right.' },
+    3: { ok: '✓ (x − 3)² = 10', no: 'b/2 = −6/2 = −3, so write −3 inside the bracket: (x + (−3))².' },
+    4: { ok: '✓ x − 3 = ±√10', no: 'Take the square root of 10.' },
+    5: { ok: '✓ x = 3 ± √10 ≈ 6.16 or −0.16', no: 'Move −3 across: x = 3 ± √10, or ≈ 6.16 and −0.16.' }
+  };
+
+  if (checks[step]()) {
+    if (fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = msgs[step].ok; }
+    refreshP2S2StepVisibility();
+    if (step === 5 && p2s2Step1Ok() && p2s2Step2Ok() && p2s2Step3Ok() && p2s2Step4Ok()) {
+      p2s2G = true;
+      maybeCompleteP2S2();
+    }
+  } else {
+    if (fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = msgs[step].no; }
+  }
+}
+
+function checkP2S2Ind1(silent = false) {
+  const raw = document.getElementById('p2s2-ind1')?.value || '';
+  const fb = document.getElementById('p2s2-ind1-fb');
+  const ok = checkQuadraticAnswer(raw, { exactNums: [-5, 17], exactExtraAny: [2], exactSign: true, decimals: [-0.44, -4.56], tol: 0.05 });
+  if (ok) { p2s2I1 = true; if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! x = (-5 ± √17)/2.'; } maybeCompleteP2S2(); }
+  else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Half of 5 gives 2.5; use (x + 2.5)² = 4.25 or quadratic formula.'; }
+}
+
+function checkP2S2Ind2(silent = false) {
+  const raw = document.getElementById('p2s2-ind2')?.value || '';
+  const fb = document.getElementById('p2s2-ind2-fb');
+
+  // Standard check: 2 ± √14/2, (4 ± √14)/2, decimals, etc.
+  const standardOk = checkQuadraticAnswer(raw, {
+    exactNums: [14],
+    exactExtraAny: [2, 4],
+    exactSign: true,
+    decimals: [3.87, 0.13],
+    tol: 0.05
+  });
+
+  // Extra check: accept forms with 3.5 or 7/2 under the radical
+  // Matches: "2 ± √3.5", "2 ± sqrt(3.5)", "2 ± √(7/2)", "2 ± sqrt(7/2)",
+  //          "x = 2 ± √3.5", "2+√3.5, 2−√3.5", etc.
+  const l = raw.replace(/\s+/g, '').toLowerCase();
+  const hasSqrt = /sqrt|√/.test(l);
+  const hasRadicalVal = /3\.5|7\/2/.test(l);
+  const hasBothBranches = /±/.test(l) || (l.includes('+') && /[−-]/.test(l)) || /,|or/.test(l);
+  const hasTwo = /(^|[^\d])2([^\d]|$)/.test(l) || /\b2\b/.test(l);
+  const altOk = hasSqrt && hasRadicalVal && hasBothBranches && hasTwo;
+
+  const ok = standardOk || altOk;
+
+  if (ok) {
+    p2s2I2 = true;
+    if (!silent && fb) {
+      fb.className = 'text-xs font-semibold text-emerald-400';
+      fb.textContent = '✓ Correct! (x − 2)² = 3.5 → x = 2 ± √3.5 ≈ 3.87, 0.13.';
+    }
+    maybeCompleteP2S2();
+  } else if (!silent && fb) {
+    fb.className = 'text-xs font-semibold text-rose-400';
+    fb.textContent = 'Divide by 2 first, then complete the square. You should get (x − 2)² = 3.5.';
+  }
+}
+
+function checkP2S2Ind3(silent = false) {
+  const raw = document.getElementById('p2s2-ind3')?.value || '';
+  const fb = document.getElementById('p2s2-ind3-fb');
+  const ok = checkQuadraticAnswer(raw, { exactNums: [-1, 5], exactSign: true, decimals: [1.24, -3.24], tol: 0.05 });
+  if (ok) { p2s2I3 = true; if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! (x + 1)² = 5 → x = -1 ± √5.'; } maybeCompleteP2S2(); }
+  else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Move -4: x² + 2x = 4; add 1: (x + 1)² = 5.'; }
+}
+
+function maybeCompleteP2S2() {
+  if (p2s2G && p2s2I1 && p2s2I2 && p2s2I3 && maxUnlocked < 2) {
+    showAxiomMessage('Stage 2 complete—all 4 non-factorable quadratics solved! Stage 3 is unlocked.');
+    confettiPop();
+    unlockStage(2);
+    showStageCompleteBanner('Stage 2', 'Stage 3', 2);
+  }
+}
+
+function initP2S2FromSaved() {
+  p2s2G = p2s2I1 = p2s2I2 = p2s2I3 = false;
+
+  // Migration: old single guided field → new step fields (only if it was correct)
+  if (responses.p2s2.guided && !responses.p2s2.gStep1) {
+    const wasCorrect = checkQuadraticAnswer(responses.p2s2.guided, {
+      exactNums: [3, 10], exactSign: true, decimals: [6.16, -0.16], tol: 0.05
+    });
+    if (wasCorrect) {
+      const fill = {
+        'p2s2-g-step1': 1,
+        'p2s2-g-step2a': 9,
+        'p2s2-g-step2b': 10,
+        'p2s2-g-step3': -3,
+        'p2s2-g-step4': 10,
+        'p2s2-g-step5': responses.p2s2.guided
+      };
+      Object.entries(fill).forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      });
+      Object.assign(responses.p2s2, {
+        gStep1: '1', gStep2a: '9', gStep2b: '10',
+        gStep3: '-3', gStep4: '10', gStep5: responses.p2s2.guided
+      });
+    }
+  }
+
+  refreshP2S2StepVisibility();
+
+  if (p2s2Step1Ok() && p2s2Step2Ok() && p2s2Step3Ok() && p2s2Step4Ok() && p2s2Step5Ok()) {
+    p2s2G = true;
+  }
+
+  if (responses.p2s2.ind1) checkP2S2Ind1(true);
+  if (responses.p2s2.ind2) checkP2S2Ind2(true);
+  if (responses.p2s2.ind3) checkP2S2Ind3(true);
+
+  maybeCompleteP2S2();
+}
+
+// ---------- Part 2 Stage 3 ----------
+function stagePart2_3() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 3 of 5 • Part 2</span>
+      <h2 class="text-xl font-bold text-white">The Quadratic Formula &amp; Discriminant</h2>
+    </div>
+
+    <!-- Discriminant Detective (from Part 1) -->
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-bold text-purple-300">Discriminant Detective — How many roots?</h3>
+        <span class="text-[11px] font-mono text-amber-300">Δ = b² − 4ac</span>
+      </div>
+      <p class="text-xs text-slate-300">Click each case to see how Δ controls the number of x-intercepts.</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="showDiscCase('two')" class="px-3 py-1.5 rounded-lg bg-emerald-900/50 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-emerald-200">Δ &gt; 0 (two roots)</button>
+        <button type="button" onclick="showDiscCase('one')" class="px-3 py-1.5 rounded-lg bg-amber-900/50 hover:bg-amber-800 border border-amber-700 text-xs font-bold text-amber-200">Δ = 0 (one root)</button>
+        <button type="button" onclick="showDiscCase('none')" class="px-3 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-800 border border-rose-700 text-xs font-bold text-rose-200">Δ &lt; 0 (no real roots)</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+        <div id="disc-case-desc" class="text-xs text-slate-300 bg-slate-900 rounded-lg p-3 border border-slate-800"></div>
+        <svg id="disc-mini-graph" viewBox="0 0 260 160" class="w-full h-40 shape-box"></svg>
+      </div>
+    </div>
+
+    <!-- Live Formula Explorer -->
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+      <div class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Live Formula Explorer</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <div class="space-y-3 text-xs">
+          <div class="flex flex-wrap gap-3 items-center">
+            <label class="flex items-center gap-2">a =
+              <select id="p2s3-a" onchange="updateP2S3Box()" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-white">
+                <option value="1" selected>1</option>
+                <option value="-1">-1</option>
+                <option value="2">2</option>
+                <option value="-2">-2</option>
+                <option value="3">3</option>
+                <option value="-3">-3</option>
+              </select>
+            </label>
+            <label class="flex-1">b = <span id="p2s3-b-v" class="font-mono text-purple-300">-1</span>
+              <input id="p2s3-b" type="range" min="-8" max="8" step="1" value="-1" oninput="updateP2S3Box()" class="w-full">
+            </label>
+            <label class="flex-1">c = <span id="p2s3-c-v" class="font-mono text-purple-300">-6</span>
+              <input id="p2s3-c" type="range" min="-8" max="8" step="1" value="-6" oninput="updateP2S3Box()" class="w-full">
+            </label>
+          </div>
+          <div id="p2s3-steps" class="p-3 bg-slate-900 rounded-lg border border-slate-800"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="bg-slate-900 border border-emerald-500/40 rounded-lg p-3">
+              <div class="text-[10px] text-emerald-300 font-bold uppercase mb-1">Exact form</div>
+              <div id="p2s3-exact" class="font-mono text-sm text-emerald-200"></div>
+            </div>
+            <div class="bg-slate-900 border border-cyan-500/40 rounded-lg p-3">
+              <div class="text-[10px] text-cyan-300 font-bold uppercase mb-1">Decimal form</div>
+              <div id="p2s3-decimal" class="font-mono text-sm text-cyan-200"></div>
+            </div>
+          </div>
+        </div>
+        <svg id="p2s3-graph" viewBox="0 0 460 320" class="w-full h-72 shape-box"></svg>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800 pt-4 space-y-4">
+      <h3 class="text-base font-bold text-emerald-300">Guided &amp; Independent Problems</h3>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-bold text-cyan-300">Guided: Solve x² − 4x − 1 = 0 using the quadratic formula.</p>
+          <span class="text-[11px] text-slate-500">Fill each step, then check.</span>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="space-y-1.5">
+          <div class="text-xs text-slate-400">Step 1 — Identify a, b, c from the equation.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">a =</span>
+            <input id="p2s3-g-a" type="text" oninput="saveField('p2s3','gA',this.value)" class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">b =</span>
+            <input id="p2s3-g-b" type="text" oninput="saveField('p2s3','gB',this.value)" class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">c =</span>
+            <input id="p2s3-g-c" type="text" oninput="saveField('p2s3','gC',this.value)" class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <button onclick="checkP2S3Step(1)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s3-g-step1-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="p2s3-g-step2-box" class="hidden space-y-2">
+          <div class="text-xs text-slate-400">Step 2 — Substitute into x = (−b ± √(b² − 4ac)) / 2a. Fill each blank.</div>
+          <div class="bg-slate-900 rounded-lg p-3 border border-slate-800 space-y-2 font-mono text-sm">
+            <div class="flex items-center flex-wrap gap-2">
+              <span class="text-slate-300">x = (</span>
+              <input id="p2s3-g-negb" type="text" oninput="saveField('p2s3','gNegb',this.value)" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="−b">
+              <span class="text-slate-300">± √(</span>
+              <input id="p2s3-g-bsq" type="text" oninput="saveField('p2s3','gBsq',this.value)" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="b²">
+              <span class="text-slate-300">−</span>
+              <input id="p2s3-g-4ac" type="text" oninput="saveField('p2s3','g4ac',this.value)" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="4ac">
+              <span class="text-slate-300">)) /</span>
+              <input id="p2s3-g-2a" type="text" oninput="saveField('p2s3','g2a',this.value)" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="2a">
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="checkP2S3Step(2)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s3-g-step2-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div id="p2s3-g-step3-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 3 — Compute the discriminant and count real roots.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">Δ =</span>
+            <input id="p2s3-g-disc" type="text" oninput="saveField('p2s3','gDisc',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="?">
+            <span class="text-slate-300">→</span>
+            <select id="p2s3-g-rootcount" onchange="saveField('p2s3','gRootcount',this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-white text-sm">
+              <option value="">?</option>
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+            </select>
+            <span class="text-slate-300 text-xs">real roots</span>
+            <button onclick="checkP2S3Step(3)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s3-g-step3-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div id="p2s3-g-step4-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 4 — Simplify to exact form. Hint: √20 = 2√5, so (4 ± 2√5)/2 = ?</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x =</span>
+            <input id="p2s3-g-exact" type="text" oninput="saveField('p2s3','gExact',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="e.g. 2 ± sqrt(5)">
+            <button onclick="checkP2S3Step(4)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s3-g-step4-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div id="p2s3-g-step5-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 5 — Decimal form to 2 d.p. (two values, either order).</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x ≈</span>
+            <input id="p2s3-g-decimal" type="text" oninput="saveField('p2s3','gDecimal',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="e.g. 4.24, -0.24">
+            <button onclick="checkP2S3Step(5)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s3-g-step5-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">Independent 1 (exact roots): Solve $x^2 + 6x + 3 = 0$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="p2s3-ind-exact" type="text" oninput="saveField('p2s3','indExact',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="exact roots">
+          <button onclick="checkP2S3IndExact()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="p2s3-ind-exact-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">Independent 2 (decimals to 2 d.p.): Solve $2x^2 - 3x - 4 = 0$.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="p2s3-ind-decimal" type="text" oninput="saveField('p2s3','indDecimal',this.value)" class="w-52 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-sm" placeholder="e.g. 2.35, -0.85">
+          <button onclick="checkP2S3IndDec()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">Check</button>
+          <span id="p2s3-ind-decimal-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function updateP2S3Box() {
+  const a = +document.getElementById('p2s3-a').value || 1;
+  const b = +document.getElementById('p2s3-b').value;
+  const c = +document.getElementById('p2s3-c').value;
+  document.getElementById('p2s3-b-v').textContent = b;
+  document.getElementById('p2s3-c-v').textContent = c;
+
+  const disc = b * b - 4 * a * c;
+  const steps = document.getElementById('p2s3-steps');
+  if (steps) {
+    const discColor = disc >= 0 ? 'text-emerald-300' : 'text-rose-300';
+    steps.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-start gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 text-purple-300 text-[11px] font-bold flex items-center justify-center">1</span>
+          <div class="flex-1 pt-0.5 space-y-1">
+            <div class="text-[11px] text-slate-400">Substitute a = ${a}, b = ${b}, c = ${c}</div>
+            <div class="text-sm text-slate-100">${katexHtml(`x = \\frac{-(${b}) \\pm \\sqrt{(${b})^2 - 4(${a})(${c})}}{2(${a})}`)}</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 text-purple-300 text-[11px] font-bold flex items-center justify-center">2</span>
+          <div class="flex-1 pt-0.5 space-y-1">
+            <div class="text-[11px] text-slate-400">Discriminant Δ = b² − 4ac</div>
+            <div class="text-sm ${discColor}">${katexHtml(`\\Delta = (${b})^2 - 4(${a})(${c}) = ${disc}`)}</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 text-purple-300 text-[11px] font-bold flex items-center justify-center">3</span>
+          <div class="flex-1 pt-0.5 space-y-1">
+            <div class="text-[11px] text-slate-400">Simplify</div>
+            <div class="text-sm text-slate-100">${katexHtml(`x = \\frac{${-b} \\pm \\sqrt{${disc}}}{${2 * a}}`)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const exactEl = document.getElementById('p2s3-exact');
+  const decEl = document.getElementById('p2s3-decimal');
+  const out = formatExactRoots(a, b, c);
+  if (exactEl) exactEl.textContent = out.exact;
+  if (decEl) decEl.textContent = out.decimals;
+
+  const h = -b / (2 * a);
+  const k = a * h * h + b * h + c;
+  const roots = disc >= 0 ? [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)] : [];
+  drawParabola('p2s3-graph', { a, fn: x => a * x * x + b * x + c, axisX: h, vertex: { x: h, y: k }, roots, yInt: c });
+}
+
+// ---- Guided step helpers ----
+function p2s3Step1Ok() {
+  return Math.abs(numVal(document.getElementById('p2s3-g-a')?.value) - 1) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s3-g-b')?.value) + 4) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s3-g-c')?.value) + 1) < 0.01;
+}
+function p2s3Step2Ok() {
+  return Math.abs(numVal(document.getElementById('p2s3-g-negb')?.value) - 4) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s3-g-bsq')?.value) - 16) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s3-g-4ac')?.value) + 4) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s3-g-2a')?.value) - 2) < 0.01;
+}
+function p2s3Step3Ok() {
+  return Math.abs(numVal(document.getElementById('p2s3-g-disc')?.value) - 20) < 0.01
+      && document.getElementById('p2s3-g-rootcount')?.value === '2';
+}
+function p2s3Step4Ok() {
+  return matchesExactForm(document.getElementById('p2s3-g-exact')?.value || '', [2, 5]);
+}
+function p2s3Step5Ok() {
+  return matchesDecimalForm(document.getElementById('p2s3-g-decimal')?.value || '', [4.24, -0.24], 0.05);
+}
+
+function matchesExactForm(raw, nums) {
+  const r = String(raw || '').replace(/\s+/g, '').toLowerCase();
+  if (!r) return false;
+  if (!/sqrt|√|\\sqrt/.test(r)) return false;
+  if (/\)\/\d/.test(r)) return false; // reject unsimplified like (4 ± 2√5)/2
+  for (const n of nums) {
+    if (!r.includes(String(Math.abs(n)))) return false;
+  }
+  const hasPlusMinus = /±|\+-|plusminus/.test(r);
+  const hasTwo = r.includes(',') || r.includes('or') || (r.match(/[+-]/g) || []).length >= 2;
+  return hasPlusMinus || hasTwo;
+}
+
+function matchesDecimalForm(raw, decimals, tol = 0.05) {
+  const nums = (String(raw || '').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  if (nums.length < 2) return false;
+  const [d1, d2] = decimals;
+  return (Math.abs(nums[0] - d1) <= tol && Math.abs(nums[1] - d2) <= tol) ||
+         (Math.abs(nums[0] - d2) <= tol && Math.abs(nums[1] - d1) <= tol);
+}
+
+function refreshP2S3Steps() {
+  document.getElementById('p2s3-g-step2-box')?.classList.toggle('hidden', !p2s3Step1Ok());
+  document.getElementById('p2s3-g-step3-box')?.classList.toggle('hidden', !p2s3Step2Ok());
+  document.getElementById('p2s3-g-step4-box')?.classList.toggle('hidden', !p2s3Step3Ok());
+  document.getElementById('p2s3-g-step5-box')?.classList.toggle('hidden', !p2s3Step4Ok());
+}
+
+function checkP2S3Step(step) {
+  const fbId = { 1: 'p2s3-g-step1-fb', 2: 'p2s3-g-step2-fb', 3: 'p2s3-g-step3-fb', 4: 'p2s3-g-step4-fb', 5: 'p2s3-g-step5-fb' }[step];
+  const fb = document.getElementById(fbId);
+  const checks = { 1: p2s3Step1Ok, 2: p2s3Step2Ok, 3: p2s3Step3Ok, 4: p2s3Step4Ok, 5: p2s3Step5Ok };
+  const msgs = {
+    1: { ok: '✓ a = 1, b = −4, c = −1', no: 'Compare with ax² + bx + c = 0. b and c carry their signs.' },
+    2: { ok: '✓ x = (4 ± √(16 − (−4))) / 2', no: 'Check each blank: b = −4 → −b = 4; b² = 16; 4ac = 4(1)(−1) = −4; 2a = 2.' },
+    3: { ok: '✓ Δ = 20 → 2 real roots', no: 'Δ = 16 − (−4) = 20. Since Δ > 0, there are 2 real roots.' },
+    4: { ok: '✓ x = 2 ± √5', no: 'Simplify: √20 = 2√5, so (4 ± 2√5)/2 = 2 ± √5.' },
+    5: { ok: '✓ x ≈ 4.24 or −0.24', no: '2 + √5 ≈ 4.24 and 2 − √5 ≈ −0.24.' }
+  };
+
+  if (checks[step]()) {
+    if (fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = msgs[step].ok; }
+    refreshP2S3Steps();
+    if (step === 5 && p2s3Step1Ok() && p2s3Step2Ok() && p2s3Step3Ok() && p2s3Step4Ok()) {
+      p2s3G = true;
+      maybeCompleteP2S3();
+    }
+  } else {
+    if (fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = msgs[step].no; }
+    refreshP2S3Steps();
+  }
+}
+
+function checkP2S3IndExact(silent = false) {
+  const raw = document.getElementById('p2s3-ind-exact')?.value || '';
+  const fb = document.getElementById('p2s3-ind-exact-fb');
+  const ok = checkQuadraticAnswer(raw, { exactNums: [-3, 6], exactSign: true, decimals: [-0.55, -5.45], tol: 0.05 });
+  if (ok) { p2s3IExact = true; if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! x = -3 ± √6.'; } maybeCompleteP2S3(); }
+  else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Use the formula: a=1, b=6, c=3.'; }
+}
+
+function checkP2S3IndDec(silent = false) {
+  const raw = document.getElementById('p2s3-ind-decimal')?.value || '';
+  const fb = document.getElementById('p2s3-ind-decimal-fb');
+  const ok = checkQuadraticAnswer(raw, { exactNums: [3, 41], exactExtraAny: [4], exactSign: true, decimals: [2.35, -0.85], tol: 0.03 });
+  if (ok) { p2s3IDec = true; if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! x = (3 ± √41)/4 ≈ 2.35, -0.85.'; } maybeCompleteP2S3(); }
+  else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'a=2, b=-3, c=-4 → Δ = 41.'; }
+}
+
+function maybeCompleteP2S3() {
+  if (p2s3G && p2s3IExact && p2s3IDec && maxUnlocked < 3) {
+    showAxiomMessage('Stage 3 complete—quadratic formula and discriminant mastered! Capstone unlocked.');
+    confettiPop();
+    unlockStage(3);
+    showStageCompleteBanner('Stage 3', 'Stage 4', 3);
+  }
+}
+
+function initP2S3FromSaved() {
+  updateP2S3Box();
+  if (typeof showDiscCase === 'function') showDiscCase('two');
+  p2s3G = p2s3IExact = p2s3IDec = false;
+
+  // Migrate old single guided answer → new step fields
+  if (responses.p2s3.guided && !responses.p2s3.gA) {
+    const oldCorrect = checkQuadraticAnswer(responses.p2s3.guided, {
+      exactNums: [2, 5], exactSign: true, decimals: [4.24, -0.24], tol: 0.05
+    });
+    if (oldCorrect) {
+      const oldRaw = String(responses.p2s3.guided);
+      const looksExact = /sqrt|√|\\sqrt/i.test(oldRaw);
+      const exactAns = looksExact ? oldRaw : '2 ± sqrt(5)';
+      const decimalAns = looksExact ? '4.24, -0.24' : oldRaw;
+      const fill = {
+        'p2s3-g-a': 1, 'p2s3-g-b': -4, 'p2s3-g-c': -1,
+        'p2s3-g-negb': 4, 'p2s3-g-bsq': 16, 'p2s3-g-4ac': -4, 'p2s3-g-2a': 2,
+        'p2s3-g-disc': 20, 'p2s3-g-rootcount': '2',
+        'p2s3-g-exact': exactAns, 'p2s3-g-decimal': decimalAns
+      };
+      Object.entries(fill).forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      });
+      Object.assign(responses.p2s3, {
+        gA: '1', gB: '-4', gC: '-1',
+        gNegb: '4', gBsq: '16', g4ac: '-4', g2a: '2',
+        gDisc: '20', gRootcount: '2',
+        gExact: exactAns, gDecimal: decimalAns
+      });
+    }
+  }
+
+  refreshP2S3Steps();
+
+  if (p2s3Step1Ok() && p2s3Step2Ok() && p2s3Step3Ok() && p2s3Step4Ok() && p2s3Step5Ok()) {
+    p2s3G = true;
+  }
+
+  if (responses.p2s3.indExact) checkP2S3IndExact(true);
+  if (responses.p2s3.indDecimal) checkP2S3IndDec(true);
+
+  maybeCompleteP2S3();
+}
+
+// ---------- Part 2 Stage 4 (Capstone — Rocket Challenge) ----------
+const P2S4_TASKS = [
+  {
+    id: 1, icon: 'rocket',
+    title: 'Task 1: Model A — Peak Height',
+    story: 'Model A is launched straight up. Its height (in metres) at time t (seconds) is h(t) = −5t² + 20t + 1.',
+    question: 'Find when Model A reaches its maximum height and what that height is.',
+    fields: [
+      { id: 'p2s4-t1-time',   saveKey: 't1Time',   label: 'Time (s)',      placeholder: 'time' },
+      { id: 'p2s4-t1-height', saveKey: 't1Height', label: 'Max height (m)', placeholder: 'height' }
+    ],
+    check: (t, h) => Math.abs(t - 2) < 0.05 && Math.abs(h - 21) < 0.2,
+    wrongHint: 'Use t = −b/(2a) = −20/(2·−5) = 2. Then h(2) = −5(4) + 20(2) + 1 = 21.',
+    solution: 't = 2 s, h = 21 m. Remember this for Task 2.'
+  },
+  {
+    id: 2, icon: 'clock',
+    title: 'Task 2: Model A — Flight Time & Total Distance Traveled',
+    story: 'Model A is launched straight up: it rises to its maximum height, then falls all the way back down. How long was it in the air, and what is the TOTAL distance it traveled (going up + coming down)?',
+    question: 'Find (1) the time Model A was in the air, and (2) the total distance traveled.',
+    fields: [
+      { id: 'p2s4-t2-time',     saveKey: 't2Time',     label: 'Time in air (s)',        placeholder: 'time' },
+      { id: 'p2s4-t2-distance', saveKey: 't2Distance', label: 'Total distance (m)',     placeholder: 'distance' }
+    ],
+    check: (t, d) => Math.abs(t - 4.05) < 0.1 && Math.abs(d - 42) < 0.5,
+    wrongHint: 'Solve −5t² + 20t + 1 = 0 → positive root ≈ 4.05 s. Total distance = up + down = 2 × 21 = 42 m.',
+    solution: 't ≈ 4.05 s, total distance ≈ 42 m. Remember this for Task 5.'
+  },
+  {
+    id: 3, icon: 'rocket',
+    title: 'Task 3: Model B — Peak Height',
+    story: 'Model B is launched with h(t) = −5t² + 45t + 1. The engineers claim it goes much higher AND reaches max height faster than Model A. Let\'s check both claims!',
+    question: 'Find when Model B reaches its maximum height and what that height is.',
+    fields: [
+      { id: 'p2s4-t3-time',   saveKey: 't3Time',   label: 'Time (s)',      placeholder: 'time' },
+      { id: 'p2s4-t3-height', saveKey: 't3Height', label: 'Max height (m)', placeholder: 'height' }
+    ],
+    check: (t, h) => Math.abs(t - 4.5) < 0.05 && Math.abs(h - 102.25) < 0.5,
+    wrongHint: 'Use t = −b/(2a) = −45/(2·−5) = 4.5. Then h(4.5) = −5(20.25) + 45(4.5) + 1 = 102.25.',
+    solution: 't = 4.5 s, h = 102.25 m. Compare that time to Model A\'s 2 s — something to check in Task 5!'
+  },
+  {
+    id: 4, icon: 'clock',
+    title: 'Task 4: Model B — Flight Time & Total Distance Traveled',
+    story: 'Model B rises to its maximum height, then falls all the way back down. How long was it in the air, and what is the TOTAL distance it traveled (going up + coming down)?',
+    question: 'Find (1) the time Model B was in the air, and (2) the total distance traveled.',
+    fields: [
+      { id: 'p2s4-t4-time',     saveKey: 't4Time',     label: 'Time in air (s)',    placeholder: 'time' },
+      { id: 'p2s4-t4-distance', saveKey: 't4Distance', label: 'Total distance (m)', placeholder: 'distance' }
+    ],
+    check: (t, d) => Math.abs(t - 9.02) < 0.1 && Math.abs(d - 204.5) < 0.5,
+    wrongHint: 'Solve −5t² + 45t + 1 = 0 → positive root ≈ 9.02 s. Total distance = up + down = 2 × 102.25 = 204.5 m.',
+    solution: 't ≈ 9.02 s, total distance ≈ 204.5 m. Remember this for Task 5.'
+  },
+  {
+    id: 5, icon: 'trophy',
+    title: 'Task 5: Compare the Models',
+    story: 'Use your answers from Tasks 1–4 to compare Model A and Model B.',
+    isCompare: true,
+    check: (d) => d.higher === 'B'
+      && Math.abs(d.higherBy - 81.25) < 0.5
+      && d.further === 'B'
+      && Math.abs(d.furtherBy - 162.5) < 0.5
+      && Math.abs(d.longerBy - 4.97) < 0.1
+      && d.faster === 'A',
+    wrongHint: 'Higher: 102.25 − 21 = 81.25 m (B). Total distance: 204.5 − 42 = 162.5 m (B). Longer: 9.02 − 4.05 = 4.97 s (B). Faster to max: compare Task 1 (t=2) vs Task 3 (t=4.5) — Model A wins!',
+    solution: 'B went 81.25 m higher, traveled 162.5 m further in total, and was in the air 4.97 s longer. But A reached max height faster (2 s vs 4.5 s) — the engineers\' claim was wrong!'
+  }
+];
+
+let p2s4Solved = new Set();
+let p2s4ReflectionOk = false;
+
+function stagePart2_4() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Stage 4 of 5 • Part 2 — Real-Life Capstone</span>
+        <h2 class="text-xl font-bold text-white">Axiom Space Research Institute — Rocket Challenge</h2>
+      </div>
+      <span id="p2s4-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 / 5 Tasks</span>
+    </div>
+
+    <div class="bg-gradient-to-r from-indigo-950/70 via-slate-900 to-emerald-950/70 border border-cyan-500/40 rounded-2xl p-5 flex items-start gap-4">
+      <div class="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 flex-shrink-0">
+        <i data-lucide="rocket" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <p class="text-lg font-bold text-white mb-1">Welcome, Rocket Engineer!</p>
+        <p class="text-base text-slate-200 leading-relaxed">
+          You're an engineer at the <strong class="text-cyan-300">Axiom Space Research Institute</strong>. Your team is testing two next-generation rocket models. Each task builds on the last — keep your answers as you go!
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-5 gap-2">
+      <div id="p2s4-dot-1" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">1</div><span class="text-[10px] text-slate-400 text-center leading-tight">A Peak</span></div>
+      <div id="p2s4-dot-2" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">2</div><span class="text-[10px] text-slate-400 text-center leading-tight">A Air</span></div>
+      <div id="p2s4-dot-3" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">3</div><span class="text-[10px] text-slate-400 text-center leading-tight">B Peak</span></div>
+      <div id="p2s4-dot-4" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">4</div><span class="text-[10px] text-slate-400 text-center leading-tight">B Air</span></div>
+      <div id="p2s4-dot-5" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">5</div><span class="text-[10px] text-slate-400 text-center leading-tight">Compare</span></div>
+    </div>
+
+    <div id="p2s4-tasks-container" class="space-y-4">
+      ${P2S4_TASKS.map(t => renderP2S4TaskCard(t)).join('')}
+    </div>
+
+    <div id="p2s4-reflection-box" class="hidden bg-slate-950 border border-amber-500/40 rounded-xl p-4 space-y-3">
+      <div class="text-sm font-bold text-amber-300">Final Reflection — Choosing Your Method</div>
+      <p class="text-xs text-slate-300">When solving a quadratic equation, how do you decide whether to use <strong>factoring</strong>, <strong>completing the square</strong>, or the <strong>quadratic formula</strong>? Give specific clues from the equation.</p>
+      <textarea id="p2s4-reflection" rows="3" oninput="saveField('p2s4','reflection',this.value)" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="I would choose factoring when... completing the square when... formula when..."></textarea>
+      <div class="flex items-center gap-2">
+        <button onclick="submitP2S4Reflection()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs">Submit Reflection to Axiom</button>
+        <span id="p2s4-ref-fb" class="text-xs font-semibold"></span>
+      </div>
+    </div>
+
+    <div id="p2s4-completion-banner" class="hidden bg-gradient-to-br from-emerald-900/60 to-cyan-900/60 border border-emerald-500/60 rounded-2xl p-6 text-center space-y-4 animate-pop">
+      <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/30 border-2 border-emerald-400 flex items-center justify-center text-3xl">🚀</div>
+      <h3 class="text-xl font-bold text-emerald-300">Both rockets tested!</h3>
+      <p class="text-base text-slate-200">You've analyzed both models and compared their performance. Stage 5 awaits!</p>
+    </div>
+  </section>`;
+}
+
+function renderP2S4TaskCard(task) {
+  if (task.isCompare) {
+    return `
+    <div id="p2s4-task-${task.id}" class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="${task.icon}" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1">
+          <h4 class="text-base font-bold text-white">${task.title}</h4>
+          <p class="text-sm text-slate-300 mt-1 leading-relaxed">${task.story}</p>
+        </div>
+      </div>
+      <div class="bg-slate-900/60 rounded-lg p-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-slate-300">Which went higher?</span>
+          <select id="p2s4-t5-higher" onchange="saveField('p2s4','t5Higher',this.value)" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-white">
+            <option value="">--</option><option value="A">Model A</option><option value="B">Model B</option>
+          </select>
+          <span class="text-slate-300">by</span>
+          <input type="text" id="p2s4-t5-higher-by" oninput="saveField('p2s4','t5HigherBy',this.value)" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 font-mono text-white text-sm" placeholder="m">
+          <span class="text-slate-300">m</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-slate-300">Which traveled a greater total distance?</span>
+          <select id="p2s4-t5-further" onchange="saveField('p2s4','t5Further',this.value)" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-white">
+            <option value="">--</option><option value="A">Model A</option><option value="B">Model B</option>
+          </select>
+          <span class="text-slate-300">by</span>
+          <input type="text" id="p2s4-t5-further-by" oninput="saveField('p2s4','t5FurtherBy',this.value)" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 font-mono text-white text-sm" placeholder="m">
+          <span class="text-slate-300">m</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-slate-300">Model B was in the air for</span>
+          <input type="text" id="p2s4-t5-longer-by" oninput="saveField('p2s4','t5LongerBy',this.value)" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 font-mono text-white text-sm" placeholder="s">
+          <span class="text-slate-300">s longer than Model A</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-slate-300">Which model was faster to their max height?</span>
+          <select id="p2s4-t5-faster" onchange="saveField('p2s4','t5Faster',this.value)" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-white">
+            <option value="">--</option><option value="A">Model A</option><option value="B">Model B</option>
+          </select>
+          <span class="text-slate-300">by</span>
+          <input type="text" id="p2s4-t5-faster-by" oninput="saveField('p2s4','t5FasterBy',this.value)" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 font-mono text-white text-sm" placeholder="s">
+          <span class="text-slate-300">s</span>
+        </div>
+        <button type="button" onclick="checkP2S4Task(5)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+      </div>
+      <p id="p2s4-fb-5" class="hidden text-sm font-semibold"></p>
+    </div>`;
+  }
+  return `
+    <div id="p2s4-task-${task.id}" class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="${task.icon}" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1">
+          <h4 class="text-base font-bold text-white">${task.title}</h4>
+          <p class="text-sm text-slate-300 mt-1 leading-relaxed">${task.story}</p>
+          <p class="text-sm font-semibold text-amber-200 mt-1">${task.question}</p>
+        </div>
+      </div>
+      <div class="bg-slate-900/60 rounded-lg p-3 flex flex-wrap items-center gap-3">
+        ${task.fields.map(f => `
+          <div class="flex items-center gap-2">
+            <label class="text-sm font-bold text-slate-300 whitespace-nowrap">${f.label}</label>
+            <input type="text" id="${f.id}" oninput="saveField('p2s4','${f.saveKey}',this.value)" class="w-28 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 font-mono text-white text-sm" placeholder="${f.placeholder}">
+          </div>
+        `).join('')}
+        <button type="button" onclick="checkP2S4Task(${task.id})" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+      </div>
+      <p id="p2s4-fb-${task.id}" class="hidden text-sm font-semibold"></p>
+    </div>`;
+}
+
+function checkP2S4Task(id) {
+  const task = P2S4_TASKS.find(t => t.id === id);
+  const fb = document.getElementById(`p2s4-fb-${id}`);
+  if (!fb) return;
+  fb.classList.remove('hidden');
+
+  let ok = false;
+  if (task.isCompare) {
+    const higher = document.getElementById('p2s4-t5-higher')?.value;
+    const higherBy = numVal(document.getElementById('p2s4-t5-higher-by')?.value);
+    const further = document.getElementById('p2s4-t5-further')?.value;
+    const furtherBy = numVal(document.getElementById('p2s4-t5-further-by')?.value);
+    const longerBy = numVal(document.getElementById('p2s4-t5-longer-by')?.value);
+    const faster = document.getElementById('p2s4-t5-faster')?.value;
+    const fasterBy = numVal(document.getElementById('p2s4-t5-faster-by')?.value);
+    ok = task.check({ higher, higherBy, further, furtherBy, longerBy, faster, fasterBy });
+  } else {
+    const values = task.fields.map(f => numVal(document.getElementById(f.id)?.value));
+    ok = task.check(...values);
+  }
+
+  if (ok) {
+    p2s4Solved.add(id);
+    fb.className = 'text-sm font-semibold text-emerald-400';
+    fb.textContent = `✅ Correct! ${task.solution}`;
+    updateP2S4TaskUI(id, true);
+    updateP2S4Badge();
+    if (p2s4Solved.size === P2S4_TASKS.length) maybeCompleteP2S4();
+  } else {
+    fb.className = 'text-sm font-semibold text-rose-400';
+    fb.textContent = `Not quite — Hint: ${task.wrongHint}`;
+  }
+}
+
+function updateP2S4TaskUI(id, solved) {
+  const card = document.getElementById(`p2s4-task-${id}`);
+  if (!card) return;
+  const dot = document.getElementById(`p2s4-dot-${id}`);
+  if (solved) {
+    card.classList.add('border-emerald-500/50');
+    card.querySelectorAll('input, select').forEach(el => el.disabled = true);
+    const btn = card.querySelector('button');
+    if (btn) { btn.disabled = true; btn.textContent = 'Solved ✓'; btn.className = 'bg-emerald-700 text-emerald-200 cursor-not-allowed font-bold px-4 py-1.5 rounded-lg text-sm'; }
+    if (dot) dot.querySelector('div').className = 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-500 text-white border border-emerald-400';
+  } else {
+    card.classList.remove('border-emerald-500/50');
+    card.querySelectorAll('input, select').forEach(el => el.disabled = false);
+    if (dot) dot.querySelector('div').className = 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400';
+  }
+}
+
+function updateP2S4Badge() {
+  const b = document.getElementById('p2s4-badge');
+  if (b) b.textContent = `${p2s4Solved.size} / ${P2S4_TASKS.length} Tasks`;
+}
+
+function maybeCompleteP2S4() {
+  if (p2s4Solved.size !== P2S4_TASKS.length) return;
+  // Don't fire the banner yet — first show the reflection box
+  document.getElementById('p2s4-reflection-box')?.classList.remove('hidden');
+  if (maxUnlocked < 4) {
+    if (typeof confettiPop === 'function') confettiPop();
+    showAxiomMessage('All 5 rocket tasks complete—submit the final reflection to unlock Stage 5!');
+  }
+}
+
+async function submitP2S4Reflection() {
+  if (p2s4Solved.size !== P2S4_TASKS.length) return;
+  const txt = document.getElementById('p2s4-reflection')?.value.trim() || '';
+  const fb = document.getElementById('p2s4-ref-fb');
+  if (!fb) return;
+
+  if (txt.length < 20) {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Please write a few sentences before submitting.';
+    return;
+  }
+
+  fb.className = 'text-xs font-semibold text-amber-300';
+  fb.textContent = 'Axiom is reviewing your method-choice reflection...';
+
+  const res = await gradeReflectionWithAxiom(
+    "How do you decide whether to use factoring, completing the square, or the quadratic formula to solve a quadratic equation?",
+    "Factoring is fastest when a,b,c are small integers and roots are rational. Completing the square is best when a=1 (or even b), for rewriting in vertex form, or graphing/non-factorable simple quadratics. The quadratic formula always works, especially when a≠1, coefficients are decimals/messy, or factoring fails.",
+    txt,
+    (t) => {
+      const l = t.toLowerCase();
+      const hasFactoring = /(factor|integer|rational|small|multiply|add)/.test(l);
+      const hasSquare = /(complet.*square|vertex|a\s*=\s*1|even|perfect square|binomial)/.test(l);
+      const hasFormula = /(formula|always work|any|decimals|messy|non.?factor|a\s*[≠!=]+\s*1|discriminant)/.test(l);
+      return { pass: hasFactoring && hasSquare && hasFormula && t.length >= 65, msg: 'Mention all three: factoring (small/integer/rational roots), completing the square (a = 1, even b, vertex form), and quadratic formula (always works, non-factorable, a ≠ 1, decimals).' };
+    }
+  );
+
+  if (res.pass) {
+    p2s4ReflectionOk = true;
+    fb.className = 'text-xs font-semibold text-emerald-400';
+    fb.textContent = '🎉 Reflection approved!';
+    showAxiomMessage('Excellent reflection—you know how to choose your method. Stage 5 is unlocked!');
+    document.getElementById('p2s4-completion-banner')?.classList.remove('hidden');
+    if (maxUnlocked < 4) {
+      if (typeof confettiPop === 'function') confettiPop();
+      showStageCompleteBanner('Stage 4', 'Stage 5', 4);
+      unlockStage(4);
+    }
+  } else {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Axiom: ' + res.msg;
+  }
+}
+
+function initP2S4FromSaved() {
+  p2s4Solved.clear();
+  // Re-validate saved answers to restore solved UI
+  P2S4_TASKS.forEach(task => {
+    if (task.isCompare) {
+      const higher = document.getElementById('p2s4-t5-higher')?.value;
+      const higherBy = numVal(document.getElementById('p2s4-t5-higher-by')?.value);
+      const further = document.getElementById('p2s4-t5-further')?.value;
+      const furtherBy = numVal(document.getElementById('p2s4-t5-further-by')?.value);
+      const longerBy = numVal(document.getElementById('p2s4-t5-longer-by')?.value);
+      if (task.check({ higher, higherBy, further, furtherBy, longerBy })) {
+        p2s4Solved.add(task.id);
+        updateP2S4TaskUI(task.id, true);
+      }
+    } else {
+      const values = task.fields.map(f => numVal(document.getElementById(f.id)?.value));
+      if (values.every(v => !isNaN(v)) && task.check(...values)) {
+        p2s4Solved.add(task.id);
+        updateP2S4TaskUI(task.id, true);
+      }
+    }
+  });
+  p2s4ReflectionOk = false;
+  updateP2S4Badge();
+
+  if (p2s4Solved.size === P2S4_TASKS.length) {
+    if (maxUnlocked >= 4) {
+      // Reflection was already approved — show the banner, not the box
+      p2s4ReflectionOk = true;
+      document.getElementById('p2s4-completion-banner')?.classList.remove('hidden');
+    } else {
+      // Tasks done but reflection still pending
+      document.getElementById('p2s4-reflection-box')?.classList.remove('hidden');
+    }
+  }
+}
+
+// ---------- Part 2 Stage 5 (Bonus Derivative) ----------
+function stagePart2_5() {
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Bonus Stage 5 of 5 • Part 2</span>
+      <h2 class="text-xl font-bold text-white">Using the First Derivative to Find Max/Min</h2>
+    </div>
+
+    <div class="bg-amber-950/30 border border-amber-500/40 rounded-xl p-4 text-xs space-y-2 text-amber-100">
+      <div class="font-bold text-amber-300 text-sm">Why the derivative finds the vertex</div>
+      <p>The derivative gives the <strong>slope</strong> of the curve. At the very top (maximum) or bottom (minimum), the slope is <strong>zero</strong>.</p>
+      <p>For $y = ax^2 + bx + c$, the derivative is $y' = 2ax + b$. Set $y' = 0$: $2ax + b = 0 \\Rightarrow x = -\\frac{b}{2a}$ — the same axis-of-symmetry formula!</p>
+    </div>
+
+    <!-- Power Rule Walkthrough -->
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-purple-300">The Power Rule — How It Works</h3>
+        <span class="text-[10px] text-slate-400">Quick Reference</span>
+      </div>
+      <div class="bg-slate-900 p-3 rounded-lg text-center space-y-1">
+        <div class="text-[11px] text-slate-400">For any term axⁿ, the derivative is:</div>
+        <div class="text-xl font-mono text-amber-300">d/dx (axⁿ) = n·a·xⁿ⁻¹</div>
+        <div class="text-[11px] text-slate-500">Multiply by the exponent, subtract 1 from the exponent.</div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+        <div class="bg-slate-900 p-3 rounded-lg text-center space-y-1">
+          <div class="text-cyan-300 font-mono text-base">x²</div>
+          <div class="text-slate-500">↓</div>
+          <div class="text-amber-300 font-mono text-base">2x</div>
+          <div class="text-[10px] text-slate-500">Bring 2 down → x²⁻¹ = x</div>
+        </div>
+        <div class="bg-slate-900 p-3 rounded-lg text-center space-y-1">
+          <div class="text-cyan-300 font-mono text-base">3x²</div>
+          <div class="text-slate-500">↓</div>
+          <div class="text-amber-300 font-mono text-base">6x</div>
+          <div class="text-[10px] text-slate-500">2·3 = 6 → x</div>
+        </div>
+        <div class="bg-slate-900 p-3 rounded-lg text-center space-y-1">
+          <div class="text-cyan-300 font-mono text-base">−8x</div>
+          <div class="text-slate-500">↓</div>
+          <div class="text-amber-300 font-mono text-base">−8</div>
+          <div class="text-[10px] text-slate-500">1·(−8) = −8 → x⁰ = 1</div>
+        </div>
+        <div class="bg-slate-900 p-3 rounded-lg text-center space-y-1">
+          <div class="text-cyan-300 font-mono text-base">5</div>
+          <div class="text-slate-500">↓</div>
+          <div class="text-amber-300 font-mono text-base">0</div>
+          <div class="text-[10px] text-slate-500">Constants have 0 slope</div>
+        </div>
+      </div>
+      <div class="bg-amber-950/30 border border-amber-500/40 p-3 rounded-lg text-xs text-amber-100">
+        <strong class="text-amber-300">Applied example:</strong> f(x) = x² − 8x + 5 → term by term:
+        <span class="font-mono text-amber-200">f'(x) = 2x − 8 + 0 = 2x − 8</span>
+      </div>
+    </div>
+
+    <!-- Tangent slider demo (from original) -->
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+      <div class="space-y-2 text-xs">
+        <label class="block">Drag x on $f(x) = -x^2 + 4x + 1$: <span id="p2s5-x-v" class="font-mono text-amber-300">2.00</span>
+          <input id="p2s5-x" type="range" min="-2" max="6" step="0.25" value="2" oninput="updateP2S5Tangent()" class="w-full">
+        </label>
+        <div id="p2s5-readout" class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1"></div>
+      </div>
+      <svg id="p2s5-graph" viewBox="0 0 460 280" class="w-full h-60 shape-box"></svg>
+    </div>
+
+    <div class="border-t border-slate-800 pt-4 space-y-4">
+      <h3 class="text-base font-bold text-emerald-300">Guided &amp; Independent Problems</h3>
+
+      <!-- Guided step-by-step -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-bold text-cyan-300">Guided: Find the max/min of f(x) = x² − 8x + 5 using f'(x) = 0.</p>
+          <span class="text-[11px] text-slate-500">Fill each step, then check.</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs text-slate-400">Step 1 — Apply the power rule to each term to find f'(x).</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">f'(x) =</span>
+            <input id="p2s5-g-coef" type="text" oninput="saveField('p2s5','gCoef',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="x-coef">
+            <span class="text-slate-300">x +</span>
+            <input id="p2s5-g-const" type="text" oninput="saveField('p2s5','gConst',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="constant">
+            <button onclick="checkP2S5Step(1)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s5-g-step1-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s5-g-step2-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 2 — Set f'(x) = 0 and solve for x.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">x =</span>
+            <input id="p2s5-g-x" type="text" oninput="saveField('p2s5','gX',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="x">
+            <button onclick="checkP2S5Step(2)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s5-g-step2-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+
+        <div id="p2s5-g-step3-box" class="hidden space-y-1.5">
+          <div class="text-xs text-slate-400">Step 3 — Substitute x back into f(x) to find the max/min value.</div>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <span class="text-slate-300">f(4) =</span>
+            <input id="p2s5-g-y" type="text" oninput="saveField('p2s5','gY',this.value)" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="f(4)">
+            <button onclick="checkP2S5Step(3)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1 rounded-lg text-xs">Check</button>
+            <span id="p2s5-g-step3-fb" class="text-xs font-semibold"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">Independent 1: $f(x) = -2x^2 + 12x - 7$.</p>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input id="p2s5-ind1-x" type="text" oninput="saveField('p2s5','ind1X',this.value)" class="w-24 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white" placeholder="x">
+          <input id="p2s5-ind1-y" type="text" oninput="saveField('p2s5','ind1Y',this.value)" class="w-24 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white" placeholder="f(x)">
+          <button onclick="checkP2S5Ind1()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1 rounded-lg">Check</button>
+          <span id="p2s5-ind1-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+        <p class="text-sm font-bold text-purple-300">Independent 2: $h(t) = 3t^2 - 18t + 10$.</p>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input id="p2s5-ind2-t" type="text" oninput="saveField('p2s5','ind2T',this.value)" class="w-24 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white" placeholder="t">
+          <input id="p2s5-ind2-h" type="text" oninput="saveField('p2s5','ind2H',this.value)" class="w-24 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white" placeholder="h(t)">
+          <button onclick="checkP2S5Ind2()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1 rounded-lg">Check</button>
+          <span id="p2s5-ind2-fb" class="text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <div id="p2s5-complete" class="hidden bg-emerald-950/50 border border-emerald-500/50 rounded-xl p-4 space-y-3 text-center">
+        <h3 class="text-base font-bold text-emerald-300">Bonus Stage Complete!</h3>
+        <p class="text-xs text-slate-200">You used the first derivative to find maxima and minima—great bridge to calculus.</p>
+        <button onclick="openPart2PDF()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2 rounded-xl text-xs inline-flex items-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4"></i> Download Part 2 Worksheet PDF
+        </button>
+      </div>
+    </div>
+  </section>`;
+}
+
+function updateP2S5Tangent() {
+  const x0 = +document.getElementById('p2s5-x').value;
+  document.getElementById('p2s5-x-v').textContent = x0.toFixed(2);
+  const f = x => -x * x + 4 * x + 1;
+  const m = -2 * x0 + 4;
+  const y0 = f(x0);
+  const ro = document.getElementById('p2s5-readout');
+  if (ro) {
+    ro.innerHTML = `<div>x = ${x0}</div><div>f(x) = ${y0.toFixed(2)}</div><div>f'(x) = ${m.toFixed(2)}</div>${Math.abs(m) < 0.1 ? '<div class="text-emerald-300 font-bold">Slope = 0 → maximum at x = 2 (value 5)</div>' : ''}`;
+  }
+  const svg = document.getElementById('p2s5-graph');
+  if (svg) {
+    const W = 460, H = 280, pad = 26;
+    const xMin = -1, xMax = 5, yMin = -2, yMax = 6;
+    const sx = x => pad + ((x - xMin) / (xMax - xMin)) * (W - 2 * pad);
+    const sy = y => H - pad - ((y - yMin) / (yMax - yMin)) * (H - 2 * pad);
+    let out = `<rect width="${W}" height="${H}" fill="#0f172a" rx="10"/>`;
+    out += `<line x1="${sx(xMin)}" y1="${sy(0)}" x2="${sx(xMax)}" y2="${sy(0)}" stroke="#64748b" stroke-width="1.5"/>`;
+    out += `<line x1="${sx(0)}" y1="${sy(yMin)}" x2="${sx(0)}" y2="${sy(yMax)}" stroke="#64748b" stroke-width="1.5"/>`;
+    let d = '', pen = false;
+    for (let i = 0; i <= 160; i++) {
+      const x = xMin + (i / 160) * (xMax - xMin);
+      const y = f(x);
+      if (y < yMin - 2 || y > yMax + 2) { pen = false; continue; }
+      d += (pen ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(y).toFixed(1) + ' ';
+      pen = true;
+    }
+    out += `<path d="${d}" fill="none" stroke="#22d3ee" stroke-width="3"/>`;
+    const xa = x0 - 1.2, xb = x0 + 1.2;
+    const ya = y0 + m * (xa - x0), yb = y0 + m * (xb - x0);
+    out += `<line x1="${sx(xa)}" y1="${sy(ya)}" x2="${sx(xb)}" y2="${sy(yb)}" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 3"/>`;
+    out += `<circle cx="${sx(x0)}" cy="${sy(y0)}" r="5" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>`;
+    out += `<text x="${sx(x0)+6}" y="${sy(y0)-8}" fill="#fde68a" font-size="11">slope=${m.toFixed(2)}</text>`;
+    svg.innerHTML = out;
+  }
+}
+
+// ---- Guided step checks ----
+function p2s5Step1Ok() {
+  return Math.abs(numVal(document.getElementById('p2s5-g-coef')?.value) - 2) < 0.01
+      && Math.abs(numVal(document.getElementById('p2s5-g-const')?.value) + 8) < 0.01;
+}
+function p2s5Step2Ok() {
+  return Math.abs(numVal(document.getElementById('p2s5-g-x')?.value) - 4) < 0.01;
+}
+function p2s5Step3Ok() {
+  return Math.abs(numVal(document.getElementById('p2s5-g-y')?.value) + 11) < 0.01;
+}
+
+function refreshP2S5Steps() {
+  document.getElementById('p2s5-g-step2-box')?.classList.toggle('hidden', !p2s5Step1Ok());
+  document.getElementById('p2s5-g-step3-box')?.classList.toggle('hidden', !p2s5Step2Ok());
+}
+
+function checkP2S5Step(step) {
+  const fbId = { 1: 'p2s5-g-step1-fb', 2: 'p2s5-g-step2-fb', 3: 'p2s5-g-step3-fb' }[step];
+  const fb = document.getElementById(fbId);
+  const checks = { 1: p2s5Step1Ok, 2: p2s5Step2Ok, 3: p2s5Step3Ok };
+  const msgs = {
+    1: { ok: '✓ f\'(x) = 2x − 8', no: 'Power rule: d/dx(x²) = 2x, d/dx(−8x) = −8.' },
+    2: { ok: '✓ x = 4', no: 'Set 2x − 8 = 0 → x = 4.' },
+    3: { ok: '✓ f(4) = −11', no: 'Plug x = 4 into x² − 8x + 5.' }
+  };
+  if (checks[step]()) {
+    if (fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = msgs[step].ok; }
+    refreshP2S5Steps();
+    if (step === 3 && p2s5Step1Ok() && p2s5Step2Ok()) {
+      p2s5G = true;
+      maybeCompleteP2S5();
+    }
+  } else {
+    if (fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = msgs[step].no; }
+  }
+}
+
+function checkTwoInputs(xId, yId, tx, ty, tol = 0.05) {
+  const x = numVal(document.getElementById(xId)?.value);
+  const y = numVal(document.getElementById(yId)?.value);
+  return Math.abs(x - tx) < tol && Math.abs(y - ty) < tol;
+}
+
+function checkP2S5Ind1(silent = false) {
+  const ok = checkTwoInputs('p2s5-ind1-x', 'p2s5-ind1-y', 3, 11);
+  const fb = document.getElementById('p2s5-ind1-fb');
+  if (ok) { p2s5I1 = true; if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! f\'(x) = -4x + 12 = 0 → x = 3, f(3) = 11.'; } maybeCompleteP2S5(); }
+  else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Derivative: f\'(x) = -4x + 12.'; }
+}
+
+function checkP2S5Ind2(silent = false) {
+  const ok = checkTwoInputs('p2s5-ind2-t', 'p2s5-ind2-h', 3, -17);
+  const fb = document.getElementById('p2s5-ind2-fb');
+  if (ok) { p2s5I2 = true; if (!silent && fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ Correct! h\'(t) = 6t − 18 = 0 → t = 3, h(3) = −17.'; } maybeCompleteP2S5(); }
+  else if (!silent && fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Derivative: h\'(t) = 6t − 18.'; }
+}
+
+function maybeCompleteP2S5() {
+  if (p2s5G && p2s5I1 && p2s5I2) {
+    document.getElementById('p2s5-complete')?.classList.remove('hidden');
+    if (maxUnlocked < 4) {
+      if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+      showAxiomMessage('Bonus Stage complete—you used derivatives to find maxima and minima!');
+      showStageCompleteBanner('Bonus Stage 5', 'Lab Complete', null);
+      maxUnlocked = 4;
+      buildNav();
+      saveProgress(false);
+    }
+  }
+}
+
+function initP2S5FromSaved() {
+  updateP2S5Tangent();
+  p2s5G = p2s5I1 = p2s5I2 = false;
+  refreshP2S5Steps();
+
+  if (p2s5Step1Ok() && p2s5Step2Ok() && p2s5Step3Ok()) p2s5G = true;
+
+  // Migration: old guidedX/guidedY → new fields
+  if (responses.p2s5.guidedX && !responses.p2s5.gCoef) {
+    if (Math.abs(numVal(responses.p2s5.guidedX) - 4) < 0.05 && Math.abs(numVal(responses.p2s5.guidedY) + 11) < 0.05) {
+      responses.p2s5.gCoef = '2';
+      responses.p2s5.gConst = '-8';
+      responses.p2s5.gX = '4';
+      responses.p2s5.gY = '-11';
+      const fill = { 'p2s5-g-coef': '2', 'p2s5-g-const': '-8', 'p2s5-g-x': '4', 'p2s5-g-y': '-11' };
+      Object.entries(fill).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+      refreshP2S5Steps();
+      p2s5G = true;
+    }
+  }
+
+  if (responses.p2s5.ind1X && responses.p2s5.ind1Y) checkP2S5Ind1(true);
+  if (responses.p2s5.ind2T && responses.p2s5.ind2H) checkP2S5Ind2(true);
+  if (p2s5G && p2s5I1 && p2s5I2) document.getElementById('p2s5-complete')?.classList.remove('hidden');
+}
+
+// ---------- Part 2 PDF ----------
+async function addLogoToPDF(doc) {
+  const candidates = ['logobanner.png', 'logo.png', 'logobanner.jpg', 'logo.jpg'];
+  for (const src of candidates) {
+    const img = await new Promise(resolve => {
+      const i = new Image();
+      i.crossOrigin = 'anonymous';
+      i.onload = () => resolve(i);
+      i.onerror = () => resolve(null);
+      i.src = src;
+    });
+    if (!img) continue;
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const dataUrl = c.toDataURL('image/png');
+      doc.addImage(dataUrl, 'PNG', 15, 11, 36, 12);
+      return true;
+    } catch (e) {
+      try { doc.addImage(img, 'PNG', 15, 11, 36, 12); return true; } catch (e2) {}
+    }
+  }
+  return false;
+}
+
+function cleanStudentMathText(input) {
+  if (!input) return '';
+  let s = String(input);
+  const subMap = { '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','-':'₋','+':'₊','=':'₌','(':'₍',')':'₎' };
+  const supMap = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺','=':'⁼','(':'⁽',')':'⁾' };
+  const toScript = (str, map) => String(str).split('').map(ch => map[ch] || ch).join('');
+  s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, '').replace(/\$\$?/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+  s = s
+    .replace(/\\text\{([^}]*)\}/gi, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/gi, '$1')
+    .replace(/\\mathbf\{([^}]*)\}/gi, '$1')
+    .replace(/\\left|\\right/gi, '')
+    .replace(/\\,|\\;|\\:|\\!|\\quad|\\qquad/g, ' ')
+    .replace(/\\Delta\b/g, 'Δ')
+    .replace(/\\delta\b/g, 'δ')
+    .replace(/\\pi\b/g, 'π')
+    .replace(/\\theta\b/g, 'θ')
+    .replace(/\\alpha\b/g, 'α')
+    .replace(/\\beta\b/g, 'β')
+    .replace(/\\pm\b/g, '±')
+    .replace(/\\mp\b/g, '∓')
+    .replace(/\\times\b/g, '×')
+    .replace(/\\cdot\b/g, '·')
+    .replace(/\\div\b/g, '÷')
+    .replace(/\\le\b|\\leq\b/g, '≤')
+    .replace(/\\ge\b|\\geq\b/g, '≥')
+    .replace(/\\neq\b|\\ne\b/g, '≠')
+    .replace(/\\approx\b/g, '≈')
+    .replace(/\\infty\b/g, '∞')
+    .replace(/\\angle\b/g, '∠')
+    .replace(/\\circ\b/g, '°')
+    .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)');
+  s = s.replace(/\^\{([^}]+)\}/g, (m, p1) => toScript(p1, supMap));
+  s = s.replace(/\^(-?\d+)/g, (m, p1) => toScript(p1, supMap));
+  s = s.replace(/_\{([^}]+)\}/g, (m, p1) => toScript(p1, subMap));
+  s = s.replace(/_(-?\d+)/g, (m, p1) => toScript(p1, subMap));
+  s = s.replace(/\bDelta\b/g, 'Δ').replace(/\bsqrt\(([^)]+)\)/g, '√($1)').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1');
+  s = s.replace(/\r\n/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return s;
+}
+async function openPart2PDF() {
+  const { jsPDF } = window.jspdf;
+  if (!jsPDF) return alert('jsPDF not loaded.');
+  const doc = new jsPDF();
+  await addLogoToPDF(doc);
+  const name = cleanStudentMathText(document.getElementById('student-name')?.value || '').trim() || '____________________';
+
+  doc.setFont('calibri', 'bold');
+  doc.setFontSize(14);
+  doc.text('Axiom Quadratics II — Work, Capstone & Bonus', 105, 24, { align: 'center' });
+  doc.setFont('calibri', 'normal');
+  doc.setFontSize(10);
+  doc.text(`Name: ${name}`, 20, 38);
+  doc.text(`Date: ${new Date().toLocaleDateString()}`, 150, 38);
+
+  let y = 50;
+  const addSection = (title, lines) => {
+    if (y > 255) { doc.addPage(); y = 22; }
+    doc.setFont('calibri', 'bold');
+    doc.setFontSize(11.5);
+    doc.text(title, 20, y);
+    y += 6;
+    doc.setFont('calibri', 'normal');
+    doc.setFontSize(10);
+    lines.forEach(line => {
+      const clean = cleanStudentMathText(line || '(blank)').replace(/\s+/g, ' ').trim();
+      const wrapped = doc.splitTextToSize(clean, 168);
+      wrapped.forEach(w => { if (y > 275) { doc.addPage(); y = 22; } doc.text(w, 22, y); y += 5; });
+      y += 2;
+    });
+    y += 4;
+  };
+
+    addSection('Stage 1 — Completing the Square', [
+    'Guided (x² + 6x − 7 = 0):',
+    '  Step 1 (move c): x² + 6x = ' + (responses.p2s1.gStep1 || '?'),
+    '  Step 2: +' + (responses.p2s1.gStep2a || '?') + ' both sides → = ' + (responses.p2s1.gStep2b || '?'),
+    '  Step 3: (x + ' + (responses.p2s1.gStep3 || '?') + ')² = 16',
+    '  Step 4: x + 3 = ±' + (responses.p2s1.gStep4 || '?'),
+    '  Step 5: x = ' + (responses.p2s1.gStep5a || '?') + ' or x = ' + (responses.p2s1.gStep5b || '?'),
+    'Independent (x² − 8x + 3 = 0): ' + (responses.p2s1.indep || '(not entered)'),
+    'Explanation:', responses.p2s1.refExplain || '(not entered)',
+    'Memory statement:', responses.p2s1.refMemory || '(not entered)'
+  ]);
+
+  addSection('Stage 2 — Solving Non-Factorable Quadratics', [
+    'Guided (x² − 6x − 1 = 0):',
+    '  Step 1 (move c): x² − 6x = ' + (responses.p2s2.gStep1 || '?'),
+    '  Step 2: +' + (responses.p2s2.gStep2a || '?') + ' both sides → = ' + (responses.p2s2.gStep2b || '?'),
+    '  Step 3: (x + (' + (responses.p2s2.gStep3 || '?') + '))² = 10',
+    '  Step 4: x − 3 = ±√' + (responses.p2s2.gStep4 || '?'),
+    '  Step 5: x = ' + (responses.p2s2.gStep5 || '?'),
+    'Independent 1 (x² + 5x + 2 = 0): ' + (responses.p2s2.ind1 || '(not entered)'),
+    'Independent 2 (2x² − 8x + 1 = 0): ' + (responses.p2s2.ind2 || '(not entered)'),
+    'Independent 3 (x² + 2x − 4 = 0): ' + (responses.p2s2.ind3 || '(not entered)')
+  ]);
+
+  addSection('Stage 3 — Quadratic Formula & Discriminant', [
+    'Guided (x² − 4x − 1 = 0):',
+    '  Step 1: a = ' + (responses.p2s3.gA || '?') + ', b = ' + (responses.p2s3.gB || '?') + ', c = ' + (responses.p2s3.gC || '?'),
+    '  Step 2 substitution: x = (' + (responses.p2s3.gNegb || '?') + ' ± √(' + (responses.p2s3.gBsq || '?') + ' − ' + (responses.p2s3.g4ac || '?') + ')) / ' + (responses.p2s3.g2a || '?'),
+    '  Step 3: Δ = ' + (responses.p2s3.gDisc || '?') + ' → ' + (responses.p2s3.gRootcount || '?') + ' real root(s)',
+    '  Step 4 (exact): x = ' + (responses.p2s3.gExact || '?'),
+    '  Step 5 (decimal): x ≈ ' + (responses.p2s3.gDecimal || '?'),
+    'Independent 1 exact (x² + 6x + 3 = 0): ' + (responses.p2s3.indExact || '(not entered)'),
+    'Independent 2 decimal (2x² − 3x − 4 = 0): ' + (responses.p2s3.indDecimal || '(not entered)')
+  ]);
+
+  addSection('Stage 4 — Axiom Space Rocket Challenge', [
+    'Task 1 (Model A peak): time ' + (responses.p2s4.t1Time || '?') + ' s, height ' + (responses.p2s4.t1Height || '?') + ' m',
+    'Task 2 (Model A flight): time ' + (responses.p2s4.t2Time || '?') + ' s, total distance ' + (responses.p2s4.t2Distance || '?') + ' m',
+    'Task 3 (Model B peak): time ' + (responses.p2s4.t3Time || '?') + ' s, height ' + (responses.p2s4.t3Height || '?') + ' m',
+    'Task 4 (Model B flight): time ' + (responses.p2s4.t4Time || '?') + ' s, total distance ' + (responses.p2s4.t4Distance || '?') + ' m',
+    'Task 5 (Compare):',
+    '  Higher: Model ' + (responses.p2s4.t5Higher || '?') + ' by ' + (responses.p2s4.t5HigherBy || '?') + ' m',
+    '  Greater total distance: Model ' + (responses.p2s4.t5Further || '?') + ' by ' + (responses.p2s4.t5FurtherBy || '?') + ' m',
+    '  Model B in air longer by: ' + (responses.p2s4.t5LongerBy || '?') + ' s',
+    '  Faster to max height: Model ' + (responses.p2s4.t5Faster || '?'),
+    'Reflection:', responses.p2s4.reflection || '(not entered)'
+  ]);
+
+  addSection('Bonus Stage 5 — First Derivative', [
+    'Guided (x² − 8x + 5):',
+    '  Step 1: f\'(x) = ' + (responses.p2s5.gCoef || '?') + 'x + ' + (responses.p2s5.gConst || '?'),
+    '  Step 2: x = ' + (responses.p2s5.gX || '?'),
+    '  Step 3: f(4) = ' + (responses.p2s5.gY || '?'),
+    'Independent 1 (-2x² + 12x − 7): x = ' + (responses.p2s5.ind1X || '?') + ', f(x) = ' + (responses.p2s5.ind1Y || '?'),
+    'Independent 2 (3t² − 18t + 10): t = ' + (responses.p2s5.ind2T || '?') + ', h(t) = ' + (responses.p2s5.ind2H || '?')
+  ]);
+
+  doc.addPage();
+  y = 22;
+  doc.setFont('calibri', 'bold');
+  doc.setFontSize(14);
+  doc.text('Extra Practice (Show Your Work)', 105, y, { align: 'center' });
+  y += 14;
+  const items = [
+    '1. Complete the square for x² + 10x + 3. State vertex form.',
+    '2. Solve x² − 6x − 1 = 0 by completing the square (exact).',
+    '3. Use the quadratic formula on 2x² − 5x − 3 = 0.',
+    '4. Compute the discriminant of 3x² + 2x + 5 and describe roots.',
+    '5. Rocket: h(t) = −5t² + 30t + 2. Find max height and time.'
+  ];
+  doc.setFont('calibri', 'normal');
+  doc.setFontSize(10.5);
+  items.forEach(it => {
+    doc.text(it, 20, y); y += 12;
+    doc.setDrawColor(200); doc.line(20, y, 190, y); y += 16;
+  });
+
+  doc.save('Quadratics_Part2_Worksheet.pdf');
+}
+
+// =====================================================================
+// ================= NAV / STAGE SWITCHING =============================
+// =====================================================================
+function getStages() {
+  if (PART === 2) {
+    return [
+      { id: 1, label: '1. Complete Square', render: stagePart2_1, init: initP2S1FromSaved },
+      { id: 2, label: '2. Non-Factorable', render: stagePart2_2, init: initP2S2FromSaved },
+      { id: 3, label: '3. Formula & Δ', render: stagePart2_3, init: initP2S3FromSaved },
+      { id: 4, label: '4. Capstone', render: stagePart2_4, init: initP2S4FromSaved },
+      { id: 5, label: '5. Bonus Derivative', render: stagePart2_5, init: initP2S5FromSaved }
+    ];
+  }
+  return [
+    { id: 1, label: '1. FOIL & Box', render: stagePart1_1, init: initS1FromSaved },
+    { id: 2, label: '2. 3 Forms', render: stagePart1_2, init: () => { syncFromStandard(); renderMathIn(document.getElementById('stage-container')); } },
+    { id: 3, label: '3. Factoring', render: stagePart1_3, init: () => { updateDiamond(); showDiscCase('two'); initS3FromSaved(); renderMathIn(document.getElementById('stage-container')); } },
+    { id: 4, label: '4. Vertex & Graph', render: stagePart1_4, init: () => { updateP1Vertex(); initS4FromSaved(); renderMathIn(document.getElementById('stage-container')); } }
+  ];
+}
+
+function buildNav() {
+  const nav = document.getElementById('stage-nav');
+  const stages = getStages();
+  nav.innerHTML = stages.map((s, idx) => {
+    const locked = idx > maxUnlocked;
+    return `<button onclick="showStage(${idx})" id="nav-btn-${idx}" ${locked ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-xs font-bold ${locked ? 'bg-slate-900 text-slate-600 cursor-not-allowed' : 'bg-slate-800 text-purple-300'} transition">${locked ? '🔒 ' : ''}${s.label}</button>`;
+  }).join('') + `<a href="index.html" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">Portal</a>`;
+}
+
+function unlockStage(idx) {
+  if (idx > maxUnlocked) {
+    maxUnlocked = idx;
+    buildNav();
+    saveProgress(false);
+  }
+}
+
+function showStage(idx) {
+  if (idx > maxUnlocked) return;
+  currentStage = idx;
+  const stages = getStages();
+  const s = stages[idx];
+  const container = document.getElementById('stage-container');
+  container.innerHTML = s.render();
+  restoreFieldsIntoDOM();
+  document.querySelectorAll('#stage-nav button').forEach((b, i) => {
+    const locked = i > maxUnlocked;
+    b.className = i === idx
+      ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-600 text-white transition'
+      : locked
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-slate-600 cursor-not-allowed transition'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-purple-300 transition';
+  });
+  if (window.lucide) lucide.createIcons();
+  if (s.init) setTimeout(s.init, 30);
+  renderMathIn(container);
+  saveProgress(false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restoreFieldsIntoDOM() {
+  const map = {
+    's1-work-foil': responses.s1.workFoil,
+    's1-ans-foil': responses.s1.ansFoil,
+    's1-work-box': responses.s1.workBox,
+    's1-ans-box': responses.s1.ansBox,
+    's1-reflection': responses.s1.reflection,
+    's2-ref1': responses.s2.ref1,
+    's2-ref2': responses.s2.ref2,
+    's3-zeros': responses.s3.zeros,
+    's3-disc': responses.s3.disc,
+    's3-rootcount': responses.s3.rootCount,
+    's3-reflection': responses.s3.reflection,
+    's4-vert-std': responses.s4.vertStd,
+    's4-vert-fac': responses.s4.vertFac,
+    's4-vert-ver': responses.s4.vertVer,
+    's4-dir': responses.s4.dir,
+    's4-reflection': responses.s4.reflection,
+
+    'p2s1-g-step1': responses.p2s1.gStep1,
+    'p2s1-g-step2a': responses.p2s1.gStep2a,
+    'p2s1-g-step2b': responses.p2s1.gStep2b,
+    'p2s1-g-step3': responses.p2s1.gStep3,
+    'p2s1-g-step4': responses.p2s1.gStep4,
+    'p2s1-g-step5a': responses.p2s1.gStep5a,
+    'p2s1-g-step5b': responses.p2s1.gStep5b,
+    'p2s1-indep': responses.p2s1.indep,
+    'p2s1-ref-explain': responses.p2s1.refExplain,
+    'p2s1-ref-memory': responses.p2s1.refMemory,
+
+    'p2s2-g-step1': responses.p2s2.gStep1,
+    'p2s2-g-step2a': responses.p2s2.gStep2a,
+    'p2s2-g-step2b': responses.p2s2.gStep2b,
+    'p2s2-g-step3': responses.p2s2.gStep3,
+    'p2s2-g-step4': responses.p2s2.gStep4,
+    'p2s2-g-step5': responses.p2s2.gStep5,
+    'p2s2-ind1': responses.p2s2.ind1,
+    'p2s2-ind2': responses.p2s2.ind2,
+    'p2s2-ind3': responses.p2s2.ind3,
+
+    'p2s3': { guided: '', indExact: '', indDecimal: '',
+        gA: '', gB: '', gC: '', gNegb: '', gBsq: '', g4ac: '', g2a: '',
+        gDisc: '', gRootcount: '', gExact: '', gDecimal: '' },
+    'p2s3-ind-exact': responses.p2s3.indExact,
+    'p2s3-ind-decimal': responses.p2s3.indDecimal,
+
+    'p2s4-t1-time': responses.p2s4.t1Time,
+    'p2s4-t1-height': responses.p2s4.t1Height,
+    'p2s4-t2-time': responses.p2s4.t2Time,
+    'p2s4-t2-distance': responses.p2s4.t2Distance,
+    'p2s4-t3-time': responses.p2s4.t3Time,
+    'p2s4-t3-height': responses.p2s4.t3Height,
+    'p2s4-t4-time': responses.p2s4.t4Time,
+    'p2s4-t4-distance': responses.p2s4.t4Distance,
+    'p2s4-t5-higher': responses.p2s4.t5Higher,
+    'p2s4-t5-higher-by': responses.p2s4.t5HigherBy,
+    'p2s4-t5-further': responses.p2s4.t5Further,
+    'p2s4-t5-further-by': responses.p2s4.t5FurtherBy,
+    'p2s4-t5-longer-by': responses.p2s4.t5LongerBy,
+    'p2s4-reflection': responses.p2s4.reflection,
+
+    'p2s5-g-coef': responses.p2s5.gCoef,
+    'p2s5-g-const': responses.p2s5.gConst,
+    'p2s5-g-x': responses.p2s5.gX,
+    'p2s5-g-y': responses.p2s5.gY,
+    'p2s5-ind1-x': responses.p2s5.ind1X,
+    'p2s5-ind1-y': responses.p2s5.ind1Y,
+    'p2s5-ind2-t': responses.p2s5.ind2T,
+    'p2s5-ind2-h': responses.p2s5.ind2H
+  };
+  Object.entries(map).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el && val) el.value = val;
+  });
+}
+
+function saveField(section, key, value) {
+  if (responses[section]) responses[section][key] = value;
+  saveProgress(false);
+}
+
+function saveProgress(showNotice) {
+  const name = document.getElementById('student-name')?.value || '';
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, stage: currentStage, maxUnlocked, responses }));
+  if (showNotice) {
+    const b = event?.target;
+    if (b) { const t = b.textContent; b.textContent = 'Saved ✓'; setTimeout(() => b.textContent = t, 1200); }
+  }
+}
+
+function clearProgress() {
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById('student-name').value = '';
+  responses = {
+    s1: { workFoil: '', ansFoil: '', workBox: '', ansBox: '', reflection: '' },
+    s2: { ref1: '', ref2: '' },
+    s3: { zeros: '', disc: '', rootCount: '', reflection: '' },
+    s4: { vertStd: '', vertFac: '', vertVer: '', dir: '', reflection: '' },
+    p2s1: { guided: '', indep: '', refExplain: '', refMemory: '',
+        gStep1: '', gStep2a: '', gStep2b: '', gStep3: '', gStep4: '', gStep5a: '', gStep5b: '' },
+    p2s2: { guided: '', ind1: '', ind2: '', ind3: '',
+        gStep1: '', gStep2a: '', gStep2b: '', gStep3: '', gStep4: '', gStep5: '' },
+    p2s3: { guided: '', indExact: '', indDecimal: '' },
+    p2s4: { t1Time: '', t1Height: '', t2Time: '', t2Distance: '', t3Time: '', t3Height: '', t4Time: '', t4Distance: '', t5Higher: '', t5HigherBy: '', t5Further: '', t5FurtherBy: '', t5LongerBy: '', reflection: '' },
+    p2s5: { gCoef: '', gConst: '', gX: '', gY: '', ind1X: '', ind1Y: '', ind2T: '', ind2H: '' },  };
+  maxUnlocked = 0;
+  s1FoilOk = s1BoxOk = s3P1Ok = s3P2Ok = s4P1Ok = s4P2Ok = s4P3Ok = false;
+  p2s1GuidedOk = p2s1IndepOk = p2s2G = p2s2I1 = p2s2I2 = p2s2I3 = false;
+  p2s3G = p2s3IExact = p2s3IDec = p2s4T1 = p2s4T2 = p2s4T3 = p2s4T4 = p2s4T5 = p2s5G = p2s5I1 = p2s5I2 = false;
+  p2s4Solved.clear();
+  buildNav();
+  showStage(0);
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const stream = document.getElementById('chat-stream');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  stream.innerHTML += `<div class="bg-cyan-600 text-white p-2.5 rounded-xl text-xs self-end max-w-[85%]">${msg.replace(/</g,'&lt;')}</div>`;
+  const tid = 't-' + Date.now();
+  stream.innerHTML += `<div id="${tid}" class="bg-slate-800 p-2.5 rounded-xl text-xs text-slate-400 animate-pulse">Axiom is thinking...</div>`;
+  stream.scrollTop = stream.scrollHeight;
+  let reply = null;
+  try {
+    const c = new AbortController(); setTimeout(() => c.abort(), 12000);
+    const res = await fetch(BACKEND_URL + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: c.signal,
+      body: JSON.stringify({ message: msg, user_message: msg, student_id: 'quadratics-lab' })
+    });
+    if (res.ok) { const d = await res.json(); reply = d.reply || d.response || d.message; }
+  } catch (e) {}
+  document.getElementById(tid)?.remove();
+  if (!reply) reply = "Remember: Standard form gives c (y-int) and axis -b/(2a); Factored form gives roots r₁, r₂; Vertex form gives (h, k) directly!";
+  stream.innerHTML += `<div class="bg-slate-800 border border-slate-700 text-slate-200 p-2.5 rounded-xl text-xs"><span class="text-[10px] font-bold text-purple-400 block">Axiom AI</span>${reply}</div>`;
+  stream.scrollTop = stream.scrollHeight;
+}
+
+// =====================================================================
+// ============ STAGE COMPLETE BANNER ==================================
+// =====================================================================
+(function injectStageCompleteBanner() {
+  if (document.getElementById('stage-complete-banner')) return;
+  const el = document.createElement('div');
+  el.id = 'stage-complete-banner';
+  el.className = 'fixed top-32 left-1/2 -translate-x-1/2 z-[60] hidden px-4 w-full max-w-lg';
+  el.innerHTML = `
+    <div class="animate-pop bg-gradient-to-r from-emerald-600 to-teal-500 text-white px-5 py-4 rounded-2xl shadow-2xl shadow-emerald-500/50 border border-emerald-400/60 flex items-center gap-4">
+      <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+        <i data-lucide="trophy" class="w-6 h-6 text-white"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p id="stage-complete-title" class="text-sm font-bold">Stage Complete!</p>
+        <p id="stage-complete-sub" class="text-xs text-emerald-100 mt-0.5">Next stage unlocked</p>
+      </div>
+      <button id="stage-complete-go" class="bg-white/25 hover:bg-white/40 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex-shrink-0 whitespace-nowrap hidden sm:block">
+        Go →
+      </button>
+      <button onclick="dismissStageBanner()" class="text-white/70 hover:text-white transition flex-shrink-0" aria-label="Dismiss">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+  `;
+  document.body.appendChild(el);
+  if (window.lucide) lucide.createIcons();
+})();
+
+function showStageCompleteBanner(fromLabel, toLabel, targetStageIndex) {
+  const banner = document.getElementById('stage-complete-banner');
+  if (!banner) return;
+
+  document.getElementById('stage-complete-title').textContent = `${fromLabel} Complete!`;
+  document.getElementById('stage-complete-sub').textContent = `${toLabel} is now unlocked`;
+
+  const goBtn = document.getElementById('stage-complete-go');
+  if (goBtn) {
+    if (typeof targetStageIndex === 'number') {
+      goBtn.style.display = '';
+      goBtn.textContent = `Go to ${toLabel} →`;
+      goBtn.onclick = () => { dismissStageBanner(); showStage(targetStageIndex); };
+    } else {
+      goBtn.style.display = 'none';
+    }
+  }
+
+  const inner = banner.firstElementChild;
+  inner.classList.remove('animate-pop');
+  void inner.offsetWidth;
+  inner.classList.add('animate-pop');
+
+  banner.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+  clearTimeout(window._stageBannerTimer);
+  window._stageBannerTimer = setTimeout(dismissStageBanner, 8000);
+}
+
+function dismissStageBanner() {
+  document.getElementById('stage-complete-banner')?.classList.add('hidden');
+  clearTimeout(window._stageBannerTimer);
+}
+
+window.addEventListener('load', () => {
+  document.getElementById('lab-title').textContent = PART === 2
+    ? 'Axiom Quadratics II — Completing the Square, Formula & Capstone'
+    : 'Axiom Quadratics I — Multiplying, Forms, Factoring & Reflections';
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      const d = JSON.parse(raw);
+      if (d.name) document.getElementById('student-name').value = d.name;
+      if (d.responses) {
+        Object.keys(responses).forEach(k => {
+          responses[k] = Object.assign(responses[k] || {}, d.responses[k] || {});
+        });
+      }
+      maxUnlocked = typeof d.maxUnlocked === 'number' ? d.maxUnlocked : 0;
+      buildNav();
+      showStage(Math.min(d.stage || 0, maxUnlocked));
+    } catch (e) { buildNav(); showStage(0); }
+  } else {
+    buildNav();
+    showStage(0);
+  }
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

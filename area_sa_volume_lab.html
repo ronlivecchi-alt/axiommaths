@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Axiom Interactive Lab: Area, Surface Area &amp; Volume</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <style>
+        @keyframes popIn { 0% { opacity: 0; transform: translateY(8px) scale(0.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+        .animate-pop { animation: popIn 0.35s ease-out forwards; }
+        .chat-bubble { padding: 10px 14px; border-radius: 14px; font-size: 0.875rem; line-height: 1.45; max-width: 90%; }
+        .chat-bubble.ai { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .chat-bubble.user { background: #0891b2; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 4px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .shape-svg { background: #0f172a; border: 1px solid #334155; border-radius: 8px; }
+        input[type=range] { accent-color: #06b6d4; }
+        .net-slot { cursor: pointer; }
+        @keyframes stageFadeOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes stageFadeIn  { from { opacity: 0; } to { opacity: 1; } }
+        .stage-fade-out { animation: stageFadeOut 0.4s ease-in forwards; }
+        .stage-fade-in  { animation: stageFadeIn 0.45s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-cyan-500/30">
+
+    <!-- HEADER -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i data-lucide="box" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-tight text-white">Axiom Area, Surface Area &amp; Volume Lab</h1>
+                    <p class="text-[11px] text-slate-400">2D Shapes → 3D Solids → Real-World Packaging</p>
+                </div>
+            </div>
+            <nav id="stage-nav" class="flex items-center gap-1.5 overflow-x-auto py-1">
+                <button onclick="goToStage(1)" id="nav-btn-1" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white transition">1. Warm-Up</button>
+                <button onclick="goToStage(2)" id="nav-btn-2" disabled class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">2. Area</button>
+                <button onclick="goToStage(3)" id="nav-btn-3" disabled class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">3. Surface Area</button>
+                <button onclick="goToStage(4)" id="nav-btn-4" disabled class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">4. Volume</button>
+                <button onclick="goToStage(5)" id="nav-btn-5" disabled class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">5. Composite</button>
+                <button onclick="goToStage(6)" id="nav-btn-6" disabled class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">6. Capstone</button>
+                <button onclick="goToStage(7)" id="nav-btn-7" disabled class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">7. Reflection</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- SAVE / RESUME -->
+    <div class="no-print bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-sm shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+            <label for="axiom-student-name" class="font-bold text-cyan-300">Student Name:</label>
+            <input id="axiom-student-name" type="text" placeholder="Enter your full name..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-cyan-500" />
+            <button type="button" onclick="axiomSaveLab(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">💾 Save Progress</button>
+            <button type="button" onclick="axiomClearLab()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3 py-1.5 rounded-lg text-xs">Start Fresh</button>
+        </div>
+        <span class="text-xs text-slate-400">Progress saves automatically</span>
+    </div>
+
+    <div id="axiom-resume-banner" class="hidden no-print bg-emerald-950/80 border-b border-emerald-500/50 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-sm shrink-0">
+        <div class="text-emerald-100"><strong>Welcome back<span id="axiom-resume-name"></span>!</strong> Saved <span id="axiom-resume-time"></span>.</div>
+        <div class="flex gap-2">
+            <button type="button" onclick="axiomResumeLab()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Resume Session</button>
+            <button type="button" onclick="axiomDiscardSavedLab()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold px-3 py-1.5 rounded-lg text-xs">Start Fresh</button>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 md:p-6">
+        <main class="lg:col-span-8 space-y-6">
+
+            <!-- ================= STAGE 1: TRAPEZOID WARM-UP ================= -->
+            <section id="stage-1" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Stage 1 of 7</span>
+                        <h2 class="text-xl font-bold text-white">Warm-Up: Derive the Trapezoid Formula</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Derive It Yourself</span>
+                </div>
+
+                <p class="text-base text-slate-300 leading-relaxed">
+                    Don't take the formula on faith. We're going to <strong class="text-emerald-300">split an isosceles trapezoid into a rectangle and two triangles</strong>, find the height using the Pythagorean theorem (you learned this in the Pythagoras lab!), compute each piece's area, add them up, and then check that the trapezoid formula gives the same answer.
+                </p>
+
+                <!-- Diagram on top (full width, capped for readability) -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 max-w-2xl mx-auto">
+                    <svg id="trap-int-svg" viewBox="0 0 320 230" class="w-full h-72 shape-svg"></svg>
+                </div>
+
+                <!-- Steps underneath, single column -->
+                <div class="space-y-3 max-w-3xl mx-auto">
+
+                    <!-- Step 1 -->
+                    <div id="trap-step-1" class="bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-2">
+                        <p class="text-sm font-bold text-cyan-300">Step 1 — Find the height h</p>
+                        <p class="text-sm text-slate-300">Draw a vertical line from a top corner down. That makes a right triangle with <strong>hypotenuse = 5</strong> (the slant side) and <strong>base = 3</strong> (half the difference between the parallel sides). Use the Pythagorean theorem:</p>
+                        <p class="font-mono text-sm text-amber-200 bg-slate-950 rounded p-2">h² + 3² = 5² &nbsp;→&nbsp; h² = 25 − 9 = 16 &nbsp;→&nbsp; h = ?</p>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <span class="text-sm text-slate-300">h =</span>
+                            <input id="trap-int-h" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-base" placeholder="cm">
+                            <button type="button" onclick="checkTrapHeight()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                        </div>
+                        <p id="trap-int-h-fb" class="text-sm font-semibold"></p>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div id="trap-step-2" class="hidden bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-2">
+                        <p class="text-sm font-bold text-cyan-300">Step 2 — Split the trapezoid into 3 pieces</p>
+                        <p class="text-sm text-slate-300">Click each shape to place it into the trapezoid. Watch what fills in.</p>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button type="button" id="trap-int-place-rect" onclick="placeTrapShape('rect')" class="bg-slate-800 hover:bg-cyan-600 text-cyan-200 font-bold px-3 py-1.5 rounded-lg text-sm border border-cyan-500/40 transition">Rectangle (4 × 4)</button>
+                            <button type="button" id="trap-int-place-triLeft" onclick="placeTrapShape('triLeft')" class="bg-slate-800 hover:bg-purple-600 text-purple-200 font-bold px-3 py-1.5 rounded-lg text-sm border border-purple-500/40 transition">Left triangle</button>
+                            <button type="button" id="trap-int-place-triRight" onclick="placeTrapShape('triRight')" class="bg-slate-800 hover:bg-purple-600 text-purple-200 font-bold px-3 py-1.5 rounded-lg text-sm border border-purple-500/40 transition">Right triangle</button>
+                        </div>
+                        <p id="trap-int-place-fb" class="text-sm font-semibold"></p>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div id="trap-step-3" class="hidden bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-2">
+                        <p class="text-sm font-bold text-cyan-300">Step 3 — Find the area of each piece</p>
+                        <div class="grid grid-cols-1 gap-2 text-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="flex-1 text-slate-300">Rectangle:</span>
+                                <input id="trap-int-area-rect" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-base" placeholder="cm²">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="flex-1 text-slate-300">Left triangle (T₁):</span>
+                                <input id="trap-int-area-tl" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-base" placeholder="cm²">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="flex-1 text-slate-300">Right triangle (T₂):</span>
+                                <input id="trap-int-area-tr" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-base" placeholder="cm²">
+                            </div>
+                        </div>
+                        <button type="button" onclick="checkTrapAreas()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                        <p id="trap-int-areas-fb" class="text-sm font-semibold"></p>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div id="trap-step-4" class="hidden bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-2">
+                        <p class="text-sm font-bold text-cyan-300">Step 4 — Add the three areas</p>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-slate-300">Total area =</span>
+                            <input id="trap-int-sum" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-base" placeholder="cm²">
+                            <button type="button" onclick="checkTrapSum()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                        </div>
+                        <p id="trap-int-sum-fb" class="text-sm font-semibold"></p>
+                    </div>
+
+                    <!-- Step 5 -->
+                    <div id="trap-step-5" class="hidden bg-gradient-to-br from-emerald-900/60 to-cyan-900/60 border-2 border-emerald-500/50 rounded-xl p-4 space-y-2 animate-pop">
+                        <p class="text-sm font-bold text-emerald-300">Step 5 — Now the formula!</p>
+                        <p class="text-sm text-slate-200">Use <span class="font-mono text-emerald-300">A = ½(a + b)h</span>:</p>
+                        <p class="font-mono text-base text-white bg-slate-950 rounded p-2">A = ½(4 + 10)(4) = ½(14)(4) = <strong class="text-emerald-300">28 cm²</strong></p>
+                        <p class="text-sm text-emerald-200">Your sum was <strong>16 + 6 + 6 = 28</strong> — it matches! 🎉</p>
+                        <p class="text-sm text-slate-300 pt-1 border-t border-emerald-500/30">
+                            That's where the trapezoid formula comes from: <strong>it's just the rectangle plus the two triangles, combined into one shortcut.</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Continue CTA (appears after Step 5 is solved) -->
+                <div id="trap-complete-cta" class="hidden text-center pt-2">
+                    <button type="button" onclick="finishTrapezoidStage()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition text-base">
+                        Continue to Area Explorer →
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= STAGE 2: AREA EXPLORER ================= -->
+            <section id="stage-2" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Stage 2 of 7</span>
+                        <h2 class="text-xl font-bold text-white">Area by Dissection (2D Shapes)</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Live Explorer</span>
+                </div>
+
+                <p class="text-base text-slate-300 leading-relaxed">
+                    Change the sliders below to reshape each figure. Watch the area update live — notice how <strong class="text-emerald-300">splitting a shape into rectangles or triangles</strong> gives us each area formula.
+                </p>
+
+                <!-- Interactive sliders grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Rectangle -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Rectangle</span>
+                            <span class="text-sm font-mono text-emerald-300">A = <span id="rect-out">12</span></span>
+                        </div>
+                        <svg id="rect-svg" viewBox="0 0 200 120" class="w-full h-40 shape-svg"></svg>
+                        <div class="flex gap-3 text-sm">
+                            <label class="flex-1">w = <input type="range" id="rect-w" min="1" max="10" value="4" oninput="updateRectArea()" class="w-full"><span id="rect-w-out" class="font-mono text-cyan-300">4</span></label>
+                            <label class="flex-1">h = <input type="range" id="rect-h" min="1" max="8" value="3" oninput="updateRectArea()" class="w-full"><span id="rect-h-out" class="font-mono text-cyan-300">3</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Parallelogram -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Parallelogram</span>
+                            <span class="text-sm font-mono text-emerald-300">A = <span id="para-out">20</span></span>
+                        </div>
+                        <svg id="para-svg" viewBox="0 0 200 120" class="w-full h-40 shape-svg"></svg>
+                        <div class="flex gap-3 text-sm">
+                            <label class="flex-1">b = <input type="range" id="para-b" min="1" max="10" value="5" oninput="updateParaArea()" class="w-full"><span id="para-b-out" class="font-mono text-cyan-300">5</span></label>
+                            <label class="flex-1">h = <input type="range" id="para-h" min="1" max="8" value="4" oninput="updateParaArea()" class="w-full"><span id="para-h-out" class="font-mono text-cyan-300">4</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Triangle -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Triangle</span>
+                            <span class="text-sm font-mono text-emerald-300">A = <span id="tri-out">9</span></span>
+                        </div>
+                        <svg id="tri-svg" viewBox="0 0 200 120" class="w-full h-40 shape-svg"></svg>
+                        <div class="flex gap-3 text-sm">
+                            <label class="flex-1">b = <input type="range" id="tri-b" min="1" max="15" value="6" oninput="updateTriArea()" class="w-full"><span id="tri-b-out" class="font-mono text-cyan-300">6</span></label>
+                            <label class="flex-1">h = <input type="range" id="tri-h" min="1" max="8" value="3" oninput="updateTriArea()" class="w-full"><span id="tri-h-out" class="font-mono text-cyan-300">3</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Trapezoid -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Trapezoid</span>
+                            <span class="text-sm font-mono text-emerald-300">A = <span id="trap-out">16</span></span>
+                        </div>
+                        <svg id="trap-svg" viewBox="0 0 200 120" class="w-full h-40 shape-svg"></svg>
+                        <div class="flex gap-3 text-sm">
+                            <label class="flex-1">a = <input type="range" id="trap-a" min="1" max="8" value="3" oninput="updateTrapArea()" class="w-full"><span id="trap-a-out" class="font-mono text-cyan-300">3</span></label>
+                            <label class="flex-1">b = <input type="range" id="trap-b" min="1" max="10" value="5" oninput="updateTrapArea()" class="w-full"><span id="trap-b-out" class="font-mono text-cyan-300">5</span></label>
+                            <label class="flex-1">h = <input type="range" id="trap-h" min="1" max="8" value="4" oninput="updateTrapArea()" class="w-full"><span id="trap-h-out" class="font-mono text-cyan-300">4</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Circle -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3 md:col-span-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Circle</span>
+                            <span class="text-sm font-mono text-emerald-300">A = πr² = <span id="circ-out">28.27</span></span>
+                        </div>
+                        <svg id="circ-svg" viewBox="0 0 200 120" class="w-full h-40 shape-svg"></svg>
+                        <div class="text-sm">
+                            <label>r = <input type="range" id="circ-r" min="1" max="8" value="3" oninput="updateCircArea()" class="w-full"><span id="circ-r-out" class="font-mono text-cyan-300">3</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Guided -->
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3 text-base">
+                    <h3 class="font-bold text-amber-300">Guided Check: Triangle Area</h3>
+                    <p class="text-slate-300">A triangle has base 12 cm and height 7 cm. Set the triangle sliders to those values and read the area — what is it?</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="text" id="s2-g1" class="w-32 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-base" placeholder="area (cm²)">
+                        <button type="button" onclick="checkS2Guided()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                        <span id="s2-g1-fb" class="text-sm font-semibold"></span>
+                    </div>
+                </div>
+
+                <!-- Independent -->
+                <div class="space-y-3">
+                    <h3 class="font-bold text-emerald-300 text-base">Independent Practice (5 Problems)</h3>
+                    <div id="s2-problems" class="space-y-2 text-base"></div>
+                    <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+                        <p id="s2-fb" class="text-base font-medium text-slate-400"></p>
+                        <button type="button" onclick="checkStage2Independent()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-sm">Verify Stage 2 →</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= STAGE 3: SURFACE AREA ================= -->
+            <section id="stage-3" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Stage 3 of 7</span>
+                        <h2 class="text-xl font-bold text-white">Surface Area as Nets</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Unfold &amp; Count</span>
+                </div>
+
+                <p class="text-base text-slate-300 leading-relaxed">
+                    Surface area is the total area of all the <strong class="text-emerald-300">faces</strong> of a solid. Imagine unfolding the solid into a flat <strong class="text-cyan-300">net</strong> and adding up every face's area.
+                </p>
+
+                <!-- ===== NET BUILDER ===== -->
+                <div class="bg-gradient-to-br from-indigo-950/50 to-slate-900 border-2 border-indigo-500/40 rounded-xl p-5 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">BUILD A NET</span>
+                        <h3 class="font-bold text-indigo-300 text-base">Build the Cube Net</h3>
+                    </div>
+                    <p class="text-base text-slate-300 leading-relaxed">
+                        A cube unfolds into a flat pattern called a <strong class="text-cyan-300">net</strong>. Click each dashed square below to snap a face into place. Watch the counter hit <strong>6 / 6</strong> to reveal the surface area formula!
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <svg id="net-builder-svg" viewBox="0 0 325 180" class="w-full h-56 shape-svg cursor-grab active:cursor-grabbing"></svg>
+                            <p class="text-[11px] text-slate-400 text-center mt-1">Drag cube to rotate • Click cube face → net • Click net face → cube</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p id="net-counter" class="text-base font-mono text-slate-300">0 / 6 faces in net</p>
+                                <div class="flex gap-1.5">
+                                    <button type="button" onclick="netRotateStep(-1)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">↺ Rotate</button>
+                                    <button type="button" onclick="netToggleAll()" id="net-all-btn" class="px-2.5 py-1 rounded bg-cyan-700 hover:bg-cyan-600 text-xs font-bold text-white">Unfold All</button>
+                                </div>
+                            </div>
+                            <div id="net-success" class="hidden bg-emerald-900/50 border-2 border-emerald-500/50 rounded-xl p-4 space-y-1 animate-pop">
+                                <p class="text-base font-bold text-emerald-300">All 6 faces unfolded into the net! ✓</p>
+                                <p class="text-sm text-slate-200">Each face is a square, area = e × e = <span class="font-mono text-emerald-300">e²</span>.</p>
+                                <p class="text-sm text-slate-200">Total surface area = <span class="font-mono text-emerald-300">6 × e² = 6e²</span></p>
+                                <p class="text-xs text-slate-400 pt-1">Tip: click any square in the net to fold it back onto the 3D cube!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Cube (edge e)</span>
+                            <span class="text-sm font-mono text-emerald-300">SA = 6e² = <span id="cube-out">96</span></span>
+                        </div>
+                        <svg id="cube-net-svg" viewBox="0 0 200 160" class="w-full h-44 shape-svg"></svg>
+                        <div class="text-sm">
+                            <label>e = <input type="range" id="cube-e" min="1" max="8" value="4" oninput="updateCubeNet()" class="w-full"><span id="cube-e-out" class="font-mono text-cyan-300">4</span></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Cylinder (r, h)</span>
+                            <span class="text-sm font-mono text-emerald-300">SA = 2πr² + 2πrh = <span id="cyl-out">188.50</span></span>
+                        </div>
+                        <svg id="cyl-net-svg" viewBox="0 0 220 160" class="w-full h-44 shape-svg"></svg>
+                        <div class="flex gap-3 text-sm">
+                            <label class="flex-1">r = <input type="range" id="cyl-r" min="1" max="6" value="3" oninput="updateCylNet()" class="w-full"><span id="cyl-r-out" class="font-mono text-cyan-300">3</span></label>
+                            <label class="flex-1">h = <input type="range" id="cyl-h" min="1" max="10" value="7" oninput="updateCylNet()" class="w-full"><span id="cyl-h-out" class="font-mono text-cyan-300">7</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Guided -->
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3 text-base">
+                    <h3 class="font-bold text-amber-300">Guided Check: Cube Surface Area</h3>
+                    <p class="text-slate-300">A cube has edge length <strong class="font-mono">5 cm</strong>. Set the slider to 5 and read the surface area — what is it?</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="text" id="s3-g1" class="w-32 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-base" placeholder="SA (cm²)">
+                        <button type="button" onclick="checkS3Guided()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                        <span id="s3-g1-fb" class="text-sm font-semibold"></span>
+                    </div>
+                </div>
+
+                <!-- Independent -->
+                <div class="space-y-3">
+                    <h3 class="font-bold text-emerald-300 text-base">Independent Practice (5 Problems)</h3>
+                    <div id="s3-problems" class="space-y-2 text-base"></div>
+                    <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+                        <p id="s3-fb" class="text-base font-medium text-slate-400"></p>
+                        <button type="button" onclick="checkStage3Independent()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-sm">Verify Stage 3 →</button>
+                    </div>
+                </div>
+
+                <!-- Stage 3 Reflection -->
+                <div id="s3-reflection-box" class="hidden bg-slate-800/70 border border-amber-500/40 rounded-xl p-5 space-y-3 text-base">
+                    <h3 class="font-bold text-amber-300">Reflection: Area vs Surface Area</h3>
+                    <p class="text-slate-300">In your own words, <strong class="text-white">what is the difference between finding the area and the surface area?</strong> (3–4 complete sentences.)</p>
+                    <textarea id="s3-reflection" rows="3" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-base text-white focus:outline-none focus:border-cyan-400" placeholder="Area is... Surface area is..."></textarea>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" onclick="checkS3Reflection()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check Reflection</button>
+                        <span id="s3-ref-fb" class="text-sm font-semibold"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= STAGE 4: VOLUME ================= -->
+            <section id="stage-4" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Stage 4 of 7</span>
+                        <h2 class="text-xl font-bold text-white">Volume as Stacked Layers</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Layers &amp; ⅓ Discovery</span>
+                </div>
+
+                <p class="text-base text-slate-300 leading-relaxed">
+                    Volume = how many unit cubes fit inside. A prism is just <strong class="text-emerald-300">stacked layers</strong> of its base — so <strong class="text-white font-mono">V = base area × height</strong>.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Rectangular Prism</span>
+                            <span class="text-sm font-mono text-emerald-300">V = lwh = <span id="prism-out">60</span></span>
+                        </div>
+                        <svg id="prism-svg" viewBox="0 0 200 160" class="w-full h-44 shape-svg"></svg>
+                        <div class="flex gap-3 text-sm">
+                            <label class="flex-1">l = <input type="range" id="pr-l" min="1" max="6" value="5" oninput="updatePrism()" class="w-full"><span id="pr-l-out" class="font-mono text-cyan-300">5</span></label>
+                            <label class="flex-1">w = <input type="range" id="pr-w" min="1" max="6" value="4" oninput="updatePrism()" class="w-full"><span id="pr-w-out" class="font-mono text-cyan-300">4</span></label>
+                            <label class="flex-1">h = <input type="range" id="pr-h" min="1" max="6" value="3" oninput="updatePrism()" class="w-full"><span id="pr-h-out" class="font-mono text-cyan-300">3</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Proper Pyramid -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-cyan-300">Square Pyramid</span>
+                            <span class="text-sm font-mono text-emerald-300">V = ⅓ × base × height</span>
+                        </div>
+                        <svg id="pyr-demo-svg" viewBox="0 0 220 180" class="w-full h-44 shape-svg"></svg>
+                        <p class="text-sm text-slate-400 text-center leading-relaxed">Three pyramids with the same base &amp; height fill one prism — that's where the <strong class="text-amber-300">⅓</strong> comes from.</p>
+                    </div>
+                </div>
+
+                <!-- Guided -->
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3 text-base">
+                    <h3 class="font-bold text-amber-300">Guided Check: Cone Volume</h3>
+                    <p class="text-slate-300">A cone has radius <strong class="font-mono">3 cm</strong> and height <strong class="font-mono">8 cm</strong>. Using V = ⅓πr²h, find the volume (to nearest tenth).</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="text" id="s4-g1" class="w-36 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-base" placeholder="V (cm³)">
+                        <button type="button" onclick="checkS4Guided()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                        <span id="s4-g1-fb" class="text-sm font-semibold"></span>
+                    </div>
+                </div>
+
+                <!-- Independent -->
+                <div class="space-y-3">
+                    <h3 class="font-bold text-emerald-300 text-base">Independent Practice (5 Problems)</h3>
+                    <div id="s4-problems" class="space-y-2 text-base"></div>
+                    <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+                        <p id="s4-fb" class="text-base font-medium text-slate-400"></p>
+                        <button type="button" onclick="checkStage4Independent()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-sm">Verify Stage 4 →</button>
+                    </div>
+                </div>
+
+                <!-- Stage 3 Reflection -->
+                <div id="s4-reflection-box" class="hidden bg-slate-800/70 border border-amber-500/40 rounded-xl p-5 space-y-3 text-base">
+                    <h3 class="font-bold text-amber-300">Reflection: Surface Area vs Volume</h3>
+                    <p class="text-slate-300">In your own words, <strong class="text-white">what is the difference between surface area and volume?</strong> (3–4 complete sentences — mention what each measures and its units.)</p>
+                    <textarea id="s4-reflection" rows="3" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-base text-white focus:outline-none focus:border-cyan-400" placeholder="Surface area is... Volume is..."></textarea>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" onclick="checkS4Reflection()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check Reflection</button>
+                        <span id="s4-ref-fb" class="text-sm font-semibold"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= STAGE 5: COMPOSITE & CONVERSIONS ================= -->
+            <section id="stage-5" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Stage 5 of 7</span>
+                        <h2 class="text-xl font-bold text-white">Composite Solids — Split, Add &amp; Convert</h2>
+                        <p class="text-sm text-slate-400 mt-1">Split the L-shape, add the parts, then master the conversion table.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Split &amp; Convert</span>
+                </div>
+
+                <!-- ===== INTERACTIVE L-SHAPE ===== -->
+                <div class="bg-gradient-to-br from-amber-950/40 to-slate-900 border-2 border-amber-500/50 rounded-xl p-5 space-y-4">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">SPLIT &amp; ADD</span>
+                        <h3 class="font-bold text-amber-300 text-base">Warm-Up: Split the L-Shape Into Two Rectangles</h3>
+                    </div>
+                    <p class="text-base text-slate-300 leading-relaxed">
+                        An L-shaped room needs a new floor. Instead of a formula, we <strong class="text-emerald-300">split it into two rectangles</strong>, find each rectangle's area, and add them. The L is <strong>4 m wide and 6 m tall</strong>, with a <strong>2 m × 3 m</strong> notch cut out of the top-right.
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <!-- Diagram on top -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-w-md mx-auto w-full">
+                            <svg id="lshape-int-svg" viewBox="0 0 300 250" class="w-full h-64 shape-svg"></svg>
+                        </div>
+
+                        <!-- Working underneath -->
+                        <div class="space-y-3 max-w-3xl mx-auto w-full">
+                            <!-- Step 1: choose method -->
+                            <div id="lshape-step-1" class="bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-2">
+                                <p class="text-sm font-bold text-cyan-300">Step 1 — Choose how to find the area</p>
+                                <p class="text-sm text-slate-300">There are <strong>three valid methods</strong>—two splits and one subtraction. Pick one (all three give the same answer—try another afterwards!).</p>
+                                    <div class="flex flex-wrap gap-2 pt-1">
+                                    <button type="button" id="lshape-split-h" onclick="chooseLshapeSplit('horizontal')" class="bg-slate-800 hover:bg-cyan-600 text-cyan-200 font-bold px-4 py-2 rounded-lg text-sm border border-cyan-500/40 transition">✂️ Split horizontally</button>
+                                    <button type="button" id="lshape-split-v" onclick="chooseLshapeSplit('vertical')" class="bg-slate-800 hover:bg-cyan-600 text-cyan-200 font-bold px-4 py-2 rounded-lg text-sm border border-cyan-500/40 transition">✂️ Split vertically</button>
+                                    <button type="button" id="lshape-split-sub" onclick="chooseLshapeSplit('subtract')" class="bg-slate-800 hover:bg-cyan-600 text-cyan-200 font-bold px-4 py-2 rounded-lg text-sm border border-cyan-500/40 transition">➖ Outer − Cutout</button>
+                                </div>
+                            </div>
+
+                            <!-- Step 2: areas -->
+                            <div id="lshape-step-2" class="hidden bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-2">
+                                <p class="text-sm font-bold text-cyan-300">Step 2 — Find each area</p>
+                                <p id="lshape-step-2-desc" class="text-sm text-slate-300"></p>
+                                <div class="grid grid-cols-1 gap-2 text-sm">
+                                    <div class="flex items-center gap-2">
+                                        <span id="lshape-label-a" class="flex-1 text-slate-300">Rectangle A:</span>
+                                        <input id="lshape-area-a" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-base" placeholder="m²">
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span id="lshape-label-b" class="flex-1 text-slate-300">Rectangle B:</span>
+                                        <input id="lshape-area-b" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-base" placeholder="m²">
+                                    </div>
+                                    <div class="flex items-center gap-2 pt-1 border-t border-slate-700">
+                                        <span class="flex-1 text-slate-300 font-bold">Total area:</span>
+                                        <input id="lshape-area-total" type="text" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-base" placeholder="m²">
+                                    </div>
+                                </div>
+                                <button type="button" onclick="checkLshapeAreas()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                                <p id="lshape-areas-fb" class="text-sm font-semibold"></p>
+                            </div>
+
+                            <!-- Step 3: comparison / verification -->
+                            <div id="lshape-step-3" class="hidden bg-gradient-to-br from-emerald-900/60 to-cyan-900/60 border-2 border-emerald-500/50 rounded-xl p-4 space-y-2 animate-pop">
+                                <p id="lshape-step-3-title" class="text-sm font-bold text-emerald-300">Check — the other methods</p>
+                                <div id="lshape-step-3-body" class="text-sm text-slate-200 space-y-1"></div>
+                                <p class="text-sm text-slate-300 pt-1 border-t border-emerald-500/30">
+                                    All three methods give <strong>18 m²</strong>. Composite shapes work the same way in 3D—add the heights to get volume, <strong>V = base area × height</strong>.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- ===== PROMINENT CONVERSION TABLE ===== -->
+                <div class="bg-gradient-to-r from-indigo-950/70 via-slate-900 to-cyan-950/40 border-2 border-cyan-500/40 rounded-2xl p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-lg">📐</div>
+                            <div>
+                                <h3 class="text-base md:text-lg font-bold text-cyan-300">Unit Conversions — Memorize These</h3>
+                                <p class="text-xs text-slate-400">They unlock every volume problem in this lab and beyond</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-slate-900/90 border border-emerald-500/40 rounded-xl px-4 py-3 text-center space-y-1">
+                            <div class="text-base md:text-lg font-mono font-bold text-emerald-300 whitespace-nowrap">1 cm³ = 1 mL</div>
+                            <p class="text-xs text-slate-400">a cubic cm holds one millilitre</p>
+                        </div>
+                        <div class="bg-slate-900/90 border border-emerald-500/40 rounded-xl px-4 py-3 text-center space-y-1">
+                            <div class="text-base md:text-lg font-mono font-bold text-emerald-300 whitespace-nowrap">1 L = 1000 cm³</div>
+                            <p class="text-xs text-slate-400">a litre is 1000 cubic cm</p>
+                        </div>
+                        <div class="bg-slate-900/90 border border-emerald-500/40 rounded-xl px-4 py-3 text-center space-y-1">
+                            <div class="text-base md:text-lg font-mono font-bold text-emerald-300 whitespace-nowrap">1 m³ = 1000 L</div>
+                            <p class="text-xs text-slate-400">a cubic metre holds 1000 L</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- L-shape area for reference -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-cyan-300">Same L-shape with height 5 m → volume</span>
+                        <span class="text-sm font-mono text-emerald-300">V = base × height = 18 × 5 = <strong>90 m³</strong></span>
+                    </div>
+                    <svg id="lshape-svg" viewBox="0 0 300 220" class="w-full h-44 shape-svg"></svg>
+                    <p class="text-sm text-slate-400 text-center">The base is 2×3 plus 4×3 → 6 + 12 = 18 m². Multiply by height for volume.</p>
+                </div>
+
+                <!-- Guided -->
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3 text-base">
+                    <h3 class="font-bold text-amber-300">Guided Check: Composite Volume</h3>
+                    <p class="text-slate-300">An L-shaped prism has base area <strong class="font-mono">18 m²</strong> and height <strong class="font-mono">5 m</strong>. What is its volume?</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="text" id="s5-g1" class="w-32 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-center font-mono text-white text-base" placeholder="V (m³)">
+                        <button type="button" onclick="checkS5Guided()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>
+                        <span id="s5-g1-fb" class="text-sm font-semibold"></span>
+                    </div>
+                </div>
+
+                <!-- Independent -->
+                <div class="space-y-3">
+                    <h3 class="font-bold text-emerald-300 text-base">Independent Practice (5 Problems)</h3>
+                    <div id="s5-problems" class="space-y-2 text-base"></div>
+                    <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+                        <p id="s5-fb" class="text-base font-medium text-slate-400"></p>
+                        <button type="button" onclick="checkStage5Independent()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-sm">Verify Stage  →</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= STAGE 6: CAPSTONE ================= -->
+            <section id="stage-6" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Stage 6 of 7 — Real-Life Capstone</span>
+                        <h2 class="text-xl font-bold text-white">Axiom Packaging &amp; Water Tank Challenge</h2>
+                    </div>
+                    <span id="asv-cap-progress-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 / 5 Tasks Complete</span>
+                </div>
+
+                <div class="bg-gradient-to-r from-indigo-950/70 via-slate-900 to-emerald-950/70 border border-cyan-500/40 rounded-2xl p-5 flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 flex-shrink-0 text-2xl">📦</div>
+                    <div>
+                        <p class="text-lg font-bold text-white mb-1">Welcome, Packaging Engineer!</p>
+                        <p class="text-base text-slate-200 leading-relaxed">
+                            You're designing packaging and water storage for <strong class="text-cyan-300">Axiom Goods Co.</strong> Each task builds on the last — so keep track of your previous answers as you go! Complete all 5 to approve the designs.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-5 gap-2">
+                    <div id="asv-cap-dot-1" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">1</div><span class="text-[10px] text-slate-400 text-center leading-tight">Box V</span></div>
+                    <div id="asv-cap-dot-2" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">2</div><span class="text-[10px] text-slate-400 text-center leading-tight">Box SA</span></div>
+                    <div id="asv-cap-dot-3" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">3</div><span class="text-[10px] text-slate-400 text-center leading-tight">Tin V</span></div>
+                    <div id="asv-cap-dot-4" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">4</div><span class="text-[10px] text-slate-400 text-center leading-tight">Tank V</span></div>
+                    <div id="asv-cap-dot-5" class="flex flex-col items-center gap-1"><div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">5</div><span class="text-[10px] text-slate-400 text-center leading-tight">Tank + Roof</span></div>
+                </div>
+
+                <div id="asv-cap-tasks-container" class="space-y-4"></div>
+
+                <div id="asv-cap-completion-banner" class="hidden bg-gradient-to-br from-emerald-900/60 to-cyan-900/60 border border-emerald-500/60 rounded-2xl p-6 text-center space-y-4 animate-pop">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/30 border-2 border-emerald-400 flex items-center justify-center text-3xl">🎉</div>
+                    <h3 class="text-xl font-bold text-emerald-300">Designs Approved!</h3>
+                    <p class="text-base text-slate-200">All 5 packaging and storage checks passed. Axiom Goods Co. is ready to ship!</p>
+                    <button type="button" onclick="finishAsvCapstone()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-xl shadow transition text-base">Continue to Final Reflection →</button>
+                </div>
+            </section>
+
+            <!-- ================= STAGE 7: REFLECTION & PDF ================= -->
+            <section id="stage-7" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Stage 7 of 7 — Reflection &amp; Worksheet</span>
+                        <h2 class="text-xl font-bold text-white">Precision Reflection &amp; Printable Report</h2>
+                    </div>
+                    <span class="text-xs bg-emerald-900/50 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold">6 of 6 Complete!</span>
+                </div>
+
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 space-y-5">
+                    <div class="space-y-2">
+                        <label for="asv-reflection" class="block text-base font-bold text-emerald-300">
+                            Axiom Reflection: Explain the difference between surface area and volume, why volume is measured in cubic units (cm³, m³) while surface area is in square units (cm², m²), and give one real-world example of each.
+                        </label>
+                        <textarea id="asv-reflection" rows="4" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-base text-white focus:outline-none focus:border-cyan-400" placeholder="Surface area is the total area of all the faces of a solid, so it is measured in square units..."></textarea>
+                        <p id="asv-ref-fb" class="text-sm font-semibold"></p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-700">
+                        <p class="text-sm text-slate-400">Axiom will check your reflection and unlock the PDF worksheet.</p>
+                        <button type="button" onclick="checkAsvReflection()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-6 rounded-xl transition">Submit Reflection &amp; Unlock Worksheet →</button>
+                    </div>
+                </div>
+
+                <div id="asv-worksheet-box" class="hidden bg-slate-800 p-6 rounded-xl border border-emerald-500/40 space-y-4 animate-pop">
+                    <h3 class="text-lg font-bold text-emerald-300">Your Lab Report Is Ready</h3>
+                    <p class="text-base text-slate-300">Open the printable / PDF worksheet with your reflection and 10 practice problems (6 regular + 4 Packaging Capstone-style).</p>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="generateAsvWorksheet()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-xl flex items-center gap-2 shadow-lg transition">
+                            <i data-lucide="printer" class="w-5 h-5"></i>
+                            <span>Open Printable / PDF Worksheet</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <aside class="lg:col-span-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl flex flex-col h-[600px] sticky top-20">
+                <div class="p-4 border-b border-slate-800 flex items-center gap-2.5">
+                    <img src="chat.png" class="w-8 h-10" alt="Axiom">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Axiom AI Math Tutor</h3>
+                        <span class="text-[11px] text-emerald-400">Live Socratic Guidance</span>
+                    </div>
+                </div>
+                <div id="chat-stream" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3">
+                    <div class="chat-bubble ai">
+                        <span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>
+                        Welcome to the <strong>Area, Surface Area &amp; Volume Lab</strong>! Start with the interactive trapezoid warm-up, then explore the sliders. Ask me anytime for a hint.
+                    </div>
+                </div>
+                <div class="p-3 border-t border-slate-800 bg-slate-950/60 rounded-b-2xl flex items-center gap-2">
+                    <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendMessage()" placeholder="Ask Axiom for a hint..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none">
+                    <button type="button" onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">Send</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        var BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+        let currentStage = 1;
+        let maxUnlockedStage = 1;
+
+        function goToStage(num) {
+            if (num > maxUnlockedStage) return;
+            for (let i = 1; i <= 7; i++) {
+                const sec = document.getElementById(`stage-${i}`);
+                const btn = document.getElementById(`nav-btn-${i}`);
+                if (sec) sec.classList.toggle('hidden', i !== num);
+                if (btn) {
+                    if (i === num) btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white transition';
+                    else if (i <= maxUnlockedStage) btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 transition cursor-pointer';
+                    else btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition';
+                }
+            }
+            currentStage = num;
+            if (num === 6) initAsvCapstone();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function unlockStage(num) {
+            if (num > maxUnlockedStage) {
+                maxUnlockedStage = num;
+                const btn = document.getElementById(`nav-btn-${num}`);
+                if (btn) { btn.disabled = false; btn.classList.remove('cursor-not-allowed', 'text-slate-500'); }
+            }
+            goToStage(num);
+        }
+
+        function fadeOutCurrentStageTo(toNum) {
+            const from = document.getElementById(`stage-${currentStage}`);
+            if (!from) { unlockStage(toNum); return; }
+            from.classList.add('stage-fade-out');
+            setTimeout(() => {
+                from.classList.remove('stage-fade-out');
+                unlockStage(toNum);
+                const to = document.getElementById(`stage-${toNum}`);
+                if (to) {
+                    to.classList.add('stage-fade-in');
+                    setTimeout(() => to.classList.remove('stage-fade-in'), 500);
+                }
+            }, 420);
+        }
+
+        function finishTrapezoidStage() {
+            fadeOutCurrentStageTo(2);
+        }    
+
+        // ================= AXIOM HELPERS =================
+        async function callAxiomBackend(promptText) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 14000);
+            try {
+                const res = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        user_message: promptText,
+                        message: promptText,
+                        student_id: "area-sa-vol-lab-student"
+                    })
+                });
+                clearTimeout(timeout);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                return data.reply || data.response || data.message || null;
+            } catch (e) { clearTimeout(timeout); return null; }
+        }
+
+        function appendAxiomMessage(text) {
+            const s = document.getElementById('chat-stream');
+            if (!s) return;
+            s.innerHTML += `<div class="chat-bubble ai animate-pop"><span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>${text}</div>`;
+            s.scrollTop = s.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const s = document.getElementById('chat-stream');
+            if (!input || !s) return;
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = '';
+            const safe = msg.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            s.innerHTML += `<div class="chat-bubble user animate-pop"><span class="text-[10px] font-bold text-slate-300 uppercase block mb-1">You</span>${safe}</div>`;
+            const tid = 'typ-' + Date.now();
+            s.innerHTML += `<div id="${tid}" class="chat-bubble ai animate-pulse"><span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>Thinking...</div>`;
+            s.scrollTop = s.scrollHeight;
+
+            const reply = await callAxiomBackend(`You are Axiom, a warm math tutor helping a student on Stage ${currentStage} of an Area, Surface Area & Volume lab. Student asks: "${msg}". Reply in 2-3 short supportive sentences with a hint.`);
+            const el = document.getElementById(tid);
+            if (el) el.remove();
+            appendAxiomMessage(reply || "Remember: Area is 2D (square units), Volume is 3D (cubic units). For a prism, V = base area × height. For a cone/pyramid, V = ⅓ of the matching prism!");
+        }
+
+        // ================= NUMERIC HELPERS =================
+        function numVal(str) {
+            if (str === null || str === undefined) return NaN;
+            const s = String(str).trim().replace(/,/g, '');
+            let mult = 1;
+            let core = s;
+            if (/pi$/i.test(core)) { mult = Math.PI; core = core.replace(/pi$/i, '').trim(); }
+            if (core === '' && mult === Math.PI) return Math.PI;
+            const n = parseFloat(core);
+            if (isNaN(n)) return NaN;
+            return n * mult;
+        }
+        function approxEq(val, expected, tol = 0.01) {
+            const n = numVal(val);
+            return !isNaN(n) && Math.abs(n - expected) <= tol;
+        }
+
+        // ================= INTERACTIVE TRAPEZOID =================
+        function renderTrapInt() {
+            const svg = document.getElementById('trap-int-svg');
+            if (!svg) return;
+
+            // Derive state from DOM
+            const heightDone = !(document.getElementById('trap-step-2')?.classList.contains('hidden') ?? true);
+            const rectPlaced = (document.getElementById('trap-int-place-rect')?.className || '').includes('bg-emerald-');
+            const triLeftPlaced = (document.getElementById('trap-int-place-triLeft')?.className || '').includes('bg-emerald-');
+            const triRightPlaced = (document.getElementById('trap-int-place-triRight')?.className || '').includes('bg-emerald-');
+
+            const scale = 20;
+            const baseX = 60, baseY = 190;
+            const bPx = 10 * scale; // 200
+            const aPx = 4 * scale;  // 80
+            const hPx = 4 * scale;  // 80
+            const offset = (bPx - aPx) / 2; // 60
+
+            const bl = { x: baseX, y: baseY };
+            const br = { x: baseX + bPx, y: baseY };
+            const tl = { x: baseX + offset, y: baseY - hPx };
+            const tr = { x: baseX + bPx - offset, y: baseY - hPx };
+
+            let h = '';
+
+            // Trapezoid outline
+            h += `<polygon points="${bl.x},${bl.y} ${br.x},${br.y} ${tr.x},${tr.y} ${tl.x},${tl.y}" fill="rgba(245,158,11,0.08)" stroke="#fbbf24" stroke-width="2"/>`;
+
+            // Dimension labels
+            h += `<text x="${(tl.x+tr.x)/2}" y="${tl.y-8}" fill="#fde68a" font-size="14" font-weight="bold" text-anchor="middle">a = 4</text>`;
+            h += `<text x="${(bl.x+br.x)/2}" y="${bl.y+20}" fill="#fde68a" font-size="14" font-weight="bold" text-anchor="middle">b = 10</text>`;
+            h += `<text x="${(bl.x+tl.x)/2 - 8}" y="${(bl.y+tl.y)/2}" fill="#22d3ee" font-size="14" font-weight="bold" text-anchor="end">s=5</text>`;
+            h += `<text x="${(br.x+tr.x)/2 + 8}" y="${(br.y+tr.y)/2}" fill="#22d3ee" font-size="14" font-weight="bold" text-anchor="start">s=5</text>`;
+
+            // Height + right triangle if height is found
+            if (heightDone) {
+                // Left vertical dashed line
+                h += `<line x1="${tl.x}" y1="${tl.y}" x2="${tl.x}" y2="${bl.y}" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+                // Right angle marker
+                h += `<path d="M ${tl.x} ${bl.y-10} L ${tl.x+10} ${bl.y-10} L ${tl.x+10} ${bl.y}" fill="none" stroke="#22d3ee" stroke-width="1"/>`;
+                h += `<text x="${tl.x-6}" y="${(tl.y+bl.y)/2}" fill="#22d3ee" font-size="14" font-weight="bold" text-anchor="end">h=4</text>`;
+                // Right-side height line
+                h += `<line x1="${tr.x}" y1="${tr.y}" x2="${tr.x}" y2="${br.y}" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+                // Sub-triangle base label "3" under left triangle
+                h += `<text x="${(bl.x+tl.x)/2}" y="${bl.y+14}" fill="#a78bfa" font-size="12" text-anchor="middle">3</text>`;
+                h += `<text x="${(tr.x+br.x)/2}" y="${br.y+14}" fill="#a78bfa" font-size="12" text-anchor="middle">3</text>`;
+            }
+
+            // Placed shapes
+            if (triLeftPlaced) {
+                h += `<polygon points="${bl.x},${bl.y} ${tl.x},${bl.y} ${tl.x},${tl.y}" fill="rgba(168,85,247,0.35)" stroke="#c084fc" stroke-width="1.5"/>`;
+                h += `<text x="${(bl.x+tl.x)/2}" y="${bl.y-14}" fill="#e2e8f0" font-size="13" text-anchor="middle">T₁</text>`;
+            }
+            if (rectPlaced) {
+                h += `<rect x="${tl.x}" y="${tl.y}" width="${tr.x-tl.x}" height="${bl.y-tl.y}" fill="rgba(6,182,212,0.35)" stroke="#22d3ee" stroke-width="1.5"/>`;
+                h += `<text x="${(tl.x+tr.x)/2}" y="${(tl.y+bl.y)/2}" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle" dominant-baseline="middle">R</text>`;
+            }
+            if (triRightPlaced) {
+                h += `<polygon points="${tr.x},${br.y} ${br.x},${br.y} ${tr.x},${tr.y}" fill="rgba(168,85,247,0.35)" stroke="#c084fc" stroke-width="1.5"/>`;
+                h += `<text x="${(tr.x+br.x)/2}" y="${br.y-14}" fill="#e2e8f0" font-size="13" text-anchor="middle">T₂</text>`;
+            }
+
+            svg.innerHTML = h;
+        }
+
+        function checkTrapHeight() {
+            const v = document.getElementById('trap-int-h').value;
+            const fb = document.getElementById('trap-int-h-fb');
+            if (approxEq(v, 4, 0.1)) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Correct! h = √(5² − 3²) = √16 = 4 cm.';
+                document.getElementById('trap-step-2').classList.remove('hidden');
+                renderTrapInt();
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'Not quite. h² = 25 − 9 = 16, so h = √16.';
+            }
+        }
+
+        function placeTrapShape(which) {
+            const btn = document.getElementById(`trap-int-place-${which}`);
+            if (!btn || btn.disabled) return;
+            btn.disabled = true;
+            btn.className = 'bg-emerald-700 text-emerald-100 font-bold px-3 py-1.5 rounded-lg text-sm border border-emerald-500/40 cursor-not-allowed';
+            btn.textContent = '✓ Placed';
+            renderTrapInt();
+
+            const allPlaced = ['rect', 'triLeft', 'triRight'].every(k => {
+                const b = document.getElementById(`trap-int-place-${k}`);
+                return b && b.disabled;
+            });
+            if (allPlaced) {
+                const fb = document.getElementById('trap-int-place-fb');
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Trapezoid split into 3 pieces!';
+                document.getElementById('trap-step-3').classList.remove('hidden');
+                if (typeof confetti === 'function') confetti({ particleCount: 40, spread: 60, origin: { y: 0.6 } });
+            }
+        }
+
+        function checkTrapAreas() {
+            const rectOk = approxEq(document.getElementById('trap-int-area-rect').value, 16, 0.1);
+            const tlOk = approxEq(document.getElementById('trap-int-area-tl').value, 6, 0.1);
+            const trOk = approxEq(document.getElementById('trap-int-area-tr').value, 6, 0.1);
+            const fb = document.getElementById('trap-int-areas-fb');
+            if (rectOk && tlOk && trOk) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ All 3 areas correct: 16, 6, 6.';
+                document.getElementById('trap-step-4').classList.remove('hidden');
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'Check each: rectangle = 4×4; triangle = ½×3×4.';
+            }
+        }
+
+        function checkTrapSum() {
+            const v = document.getElementById('trap-int-sum').value;
+            const fb = document.getElementById('trap-int-sum-fb');
+            if (approxEq(v, 28, 0.1)) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ 16 + 6 + 6 = 28 cm².';
+                document.getElementById('trap-step-5').classList.remove('hidden');
+                if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 80, origin: { y: 0.6 } });
+                document.getElementById('trap-complete-cta').classList.remove('hidden');
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'Add your 3 areas: 16 + 6 + 6 = ?';
+            }
+        }
+
+        function rebuildTrapButtons() {
+            ['rect', 'triLeft', 'triRight'].forEach(k => {
+                const btn = document.getElementById(`trap-int-place-${k}`);
+                if (btn && (btn.className || '').includes('bg-emerald-')) {
+                    btn.disabled = true;
+                    btn.textContent = '✓ Placed';
+                }
+            });
+        }
+
+        // ================= INTERACTIVE L-SHAPE =================
+        let lshapeMethod = null; // 'horizontal' | 'vertical' | 'subtract'
+
+        function renderLshapeInt() {
+            const svg = document.getElementById('lshape-int-svg');
+            if (!svg) return;
+
+            const scale = 32;
+            const ox = 90, oy = 220;
+            const W = 4 * scale;      // 128
+            const H = 6 * scale;      // 192
+            const cutW = 2 * scale;   // 64
+            const cutH = 3 * scale;   // 96
+
+            const pts = [
+                [ox, oy],
+                [ox + W, oy],
+                [ox + W, oy - cutH],
+                [ox + W - cutW, oy - cutH],
+                [ox + W - cutW, oy - H],
+                [ox, oy - H]
+            ];
+            const ptsStr = pts.map(p => `${p[0]},${p[1]}`).join(' ');
+
+            let h = '';
+            h += `<polygon points="${ptsStr}" fill="rgba(245,158,11,0.08)" stroke="#fbbf24" stroke-width="2"/>`;
+
+            // Dimension labels
+            h += `<text x="${ox + W/2}" y="${oy + 22}" fill="#fde68a" font-size="14" font-weight="bold" text-anchor="middle">4</text>`;
+            h += `<text x="${ox - 10}" y="${oy - H/2}" fill="#fde68a" font-size="14" font-weight="bold" text-anchor="end">6</text>`;
+            h += `<text x="${ox + W + 10}" y="${oy - cutH/2}" fill="#fde68a" font-size="14" font-weight="bold" text-anchor="start">3</text>`;
+            h += `<text x="${ox + W - cutW/2}" y="${oy - cutH - 8}" fill="#fde68a" font-size="14" font-weight="bold" text-anchor="middle">2</text>`;
+            h += `<text x="${ox + W - cutW - 8}" y="${oy - H - 8}" fill="#fde68a" font-size="14" font-weight="bold" text-anchor="end">2</text>`;
+
+            if (lshapeMethod === 'horizontal') {
+                const splitY = oy - cutH;
+                h += `<line x1="${ox}" y1="${splitY}" x2="${ox + W}" y2="${splitY}" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 3"/>`;
+                h += `<rect x="${ox}" y="${splitY}" width="${W}" height="${cutH}" fill="rgba(6,182,212,0.3)" stroke="#22d3ee" stroke-width="1.5"/>`;
+                h += `<text x="${ox + W/2}" y="${splitY + cutH/2}" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle" dominant-baseline="middle">A: 4 × 3</text>`;
+                h += `<rect x="${ox}" y="${oy - H}" width="${cutW}" height="${H - cutH}" fill="rgba(168,85,247,0.3)" stroke="#c084fc" stroke-width="1.5"/>`;
+                h += `<text x="${ox + cutW/2}" y="${oy - H + (H - cutH)/2}" fill="#e2e8f0" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="middle">B: 2 × 3</text>`;
+            } else if (lshapeMethod === 'vertical') {
+                const splitX = ox + cutW;
+                h += `<line x1="${splitX}" y1="${oy - H}" x2="${splitX}" y2="${oy}" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 3"/>`;
+                h += `<rect x="${ox}" y="${oy - H}" width="${cutW}" height="${H}" fill="rgba(6,182,212,0.3)" stroke="#22d3ee" stroke-width="1.5"/>`;
+                h += `<text x="${ox + cutW/2}" y="${oy - H/2}" fill="#e2e8f0" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="middle">A: 2 × 6</text>`;
+                h += `<rect x="${splitX}" y="${oy - cutH}" width="${W - cutW}" height="${cutH}" fill="rgba(168,85,247,0.3)" stroke="#c084fc" stroke-width="1.5"/>`;
+                h += `<text x="${splitX + (W-cutW)/2}" y="${oy - cutH/2}" fill="#e2e8f0" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="middle">B: 2 × 3</text>`;
+            } else if (lshapeMethod === 'subtract') {
+                // Full outer rectangle
+                h += `<rect x="${ox}" y="${oy - H}" width="${W}" height="${H}" fill="rgba(6,182,212,0.22)" stroke="#22d3ee" stroke-width="2" stroke-dasharray="6 3"/>`;
+                // Place label in the open bottom half, below the cutout notch
+                h += `<text x="${ox + W/2}" y="${oy - 28}" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle" dominant-baseline="middle">Outer 4 × 6 = 24</text>`;
+                // Cutout notch in top-right
+                h += `<rect x="${ox + W - cutW}" y="${oy - H}" width="${cutW}" height="${cutH}" fill="rgba(244,63,94,0.35)" stroke="#fb7185" stroke-width="2"/>`;
+                h += `<text x="${ox + W - cutW/2}" y="${oy - H + cutH/2 - 6}" fill="#fecdd3" font-size="12" font-weight="bold" text-anchor="middle" dominant-baseline="middle">− Cutout</text>`;
+                h += `<text x="${ox + W - cutW/2}" y="${oy - H + cutH/2 + 10}" fill="#fecdd3" font-size="11" text-anchor="middle" dominant-baseline="middle">2 × 3 = 6</text>`;
+            }
+
+            svg.innerHTML = h;
+        }
+
+        function chooseLshapeSplit(method) {
+            lshapeMethod = method;
+
+            const configs = {
+                horizontal: {
+                    btn: 'lshape-split-h',
+                    desc: 'Split gave: <strong>Rectangle A (4 × 3)</strong> on the bottom and <strong>Rectangle B (2 × 3)</strong> on the top-left.',
+                    labelA: 'Rectangle A (4 × 3):',
+                    labelB: 'Rectangle B (2 × 3):'
+                },
+                vertical: {
+                    btn: 'lshape-split-v',
+                    desc: 'Split gave: <strong>Rectangle A (2 × 6)</strong> on the left and <strong>Rectangle B (2 × 3)</strong> on the bottom-right.',
+                    labelA: 'Rectangle A (2 × 6):',
+                    labelB: 'Rectangle B (2 × 3):'
+                },
+                subtract: {
+                    btn: 'lshape-split-sub',
+                    desc: 'Completed outer rectangle is <strong>4 × 6</strong> and the missing top-right notch is <strong>2 × 3</strong>. Subtract Cutout from Outer!',
+                    labelA: 'Outer rectangle (4 × 6):',
+                    labelB: 'Cutout notch (2 × 3):'
+                }
+            };
+
+            const cfg = configs[method];
+            if (!cfg) return;
+
+            // Update button styling cleanly using classList (no hover: substring bugs)
+            ['lshape-split-h', 'lshape-split-v', 'lshape-split-sub'].forEach(id => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                if (id === cfg.btn) {
+                    b.className = 'bg-cyan-600 text-white font-bold px-4 py-2 rounded-lg text-sm border border-cyan-300 ring-2 ring-cyan-400/50 transition';
+                } else {
+                    b.className = 'bg-slate-800 hover:bg-cyan-600 text-cyan-200 font-bold px-4 py-2 rounded-lg text-sm border border-cyan-500/40 transition';
+                }
+            });
+
+            document.getElementById('lshape-step-2-desc').innerHTML = cfg.desc;
+            document.getElementById('lshape-label-a').textContent = cfg.labelA;
+            document.getElementById('lshape-label-b').textContent = cfg.labelB;
+
+            // Clear feedback/inputs if switching methods
+            document.getElementById('lshape-areas-fb').textContent = '';
+            document.getElementById('lshape-step-3').classList.add('hidden');
+
+            renderLshapeInt();
+            document.getElementById('lshape-step-2').classList.remove('hidden');
+            // Expose for inline onclick inside IIFE
+            window.chooseLshapeSplit = chooseLshapeSplit;
+        }
+
+        function checkLshapeAreas() {
+            const a = numVal(document.getElementById('lshape-area-a').value);
+            const b = numVal(document.getElementById('lshape-area-b').value);
+            const total = numVal(document.getElementById('lshape-area-total').value);
+            const fb = document.getElementById('lshape-areas-fb');
+
+            let partsOk = false;
+            if (lshapeMethod === 'subtract') {
+                partsOk = Math.abs(a - 24) < 0.1 && Math.abs(b - 6) < 0.1;
+            } else {
+                partsOk = (Math.abs(a - 12) < 0.1 && Math.abs(b - 6) < 0.1) ||
+                  (Math.abs(a - 6) < 0.1 && Math.abs(b - 12) < 0.1);
+            }
+
+            if (partsOk && approxEq(total, 18, 0.1)) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Total = 18 m². Check the comparison below!';
+
+                const title = document.getElementById('lshape-step-3-title');
+                const body = document.getElementById('lshape-step-3-body');
+
+                if (lshapeMethod === 'subtract') {
+                    title.textContent = 'Check — the two split methods';
+                    body.innerHTML = `
+                        <p class="font-mono text-base text-white bg-slate-950 rounded p-2">
+                            Horizontal split: 4×3 + 2×3 = 12 + 6 = <strong class="text-emerald-300">18 m²</strong><br>
+                            Vertical split: &nbsp;&nbsp;2×6 + 2×3 = 12 + 6 = <strong class="text-emerald-300">18 m²</strong>
+                        </p>
+                        <p class="text-sm text-emerald-200">Matches your subtraction: 24 − 6 = 18 m². ✓</p>
+                    `;
+                } else {
+                    title.textContent = 'Check — the shortcut (Outer − Cutout)';
+                    body.innerHTML = `
+                        <p class="font-mono text-base text-white bg-slate-950 rounded p-2">
+                            Outer = 4 × 6 = 24 m²<br>
+                            Cutout = 2 × 3 = 6 m²<br>
+                            Area = 24 − 6 = <strong class="text-emerald-300">18 m²</strong>
+                        </p>
+                        <p class="text-sm text-emerald-200">Matches your split! You can also click “Outer − Cutout” above to see the subtraction diagram. ✓</p>
+                    `;
+                }
+
+                document.getElementById('lshape-step-3').classList.remove('hidden');
+                if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                if (lshapeMethod === 'subtract') {
+                    fb.textContent = 'Outer is 4×6 = 24, Cutout is 2×3 = 6, Total is 24 − 6 = 18.';
+                } else {
+                    fb.textContent = 'Check each: parts are 12 and 6, total is 18.';
+                }
+            }
+        }
+
+        function rebuildLshapeButtons() {
+            if (lshapeMethod) {
+                ['lshape-split-h', 'lshape-split-v', 'lshape-split-sub'].forEach(id => {
+                    const b = document.getElementById(id);
+                    if (!b) return;
+                    const active = (lshapeMethod === 'horizontal' && id === 'lshape-split-h') ||
+                                   (lshapeMethod === 'vertical' && id === 'lshape-split-v') ||
+                                   (lshapeMethod === 'subtract' && id === 'lshape-split-sub');
+                    b.className = active
+                        ? 'bg-cyan-600 text-white font-bold px-4 py-2 rounded-lg text-sm border border-cyan-300 ring-2 ring-cyan-400/50 transition'
+                        : 'bg-slate-800 hover:bg-cyan-600 text-cyan-200 font-bold px-4 py-2 rounded-lg text-sm border border-cyan-500/40 transition';
+                });
+            }
+        }
+
+
+        // ================= INTERACTIVE 3D CUBE <-> NET =================
+        const NET_FACES = [
+            { id: 'front',  label: 'Front',  col: 1, row: 1, color: '#22d3ee', fill: 'rgba(6,182,212,0.45)',
+            v3: [[-1,-1,1], [1,-1,1], [1,1,1], [-1,1,1]] },
+            { id: 'top',    label: 'Top',    col: 1, row: 0, color: '#fbbf24', fill: 'rgba(245,158,11,0.45)',
+            v3: [[-1,-1,-1], [1,-1,-1], [1,-1,1], [-1,-1,1]] },
+            { id: 'bottom', label: 'Bottom', col: 1, row: 2, color: '#fb7185', fill: 'rgba(244,63,94,0.45)',
+            v3: [[-1,1,1], [1,1,1], [1,1,-1], [-1,1,-1]] },
+            { id: 'left',   label: 'Left',   col: 0, row: 1, color: '#c084fc', fill: 'rgba(168,85,247,0.45)',
+            v3: [[-1,-1,-1], [-1,-1,1], [-1,1,1], [-1,1,-1]] },
+            { id: 'right',  label: 'Right',  col: 2, row: 1, color: '#34d399', fill: 'rgba(16,185,129,0.45)',
+            v3: [[1,-1,1], [1,-1,-1], [1,1,-1], [1,1,1]] },
+            { id: 'back',   label: 'Back',   col: 3, row: 1, color: '#60a5fa', fill: 'rgba(59,130,246,0.45)',
+            v3: [[1,-1,-1], [-1,-1,-1], [-1,1,-1], [1,1,-1]] }
+        ];
+
+        let netUnfolded = new Set();
+        let netRotX = -0.50, netRotY = 0.62;
+        let netDrag = null;
+        let netAnimState = {}; // faceId -> { t, target }
+        let netCelebrated = false;
+
+        function netProject3D(v, rotX, rotY) {
+            const [x, y, z] = v;
+            const cy = Math.cos(rotY), sy = Math.sin(rotY);
+            const x1 = x * cy + z * sy;
+            const z1 = -x * sy + z * cy;
+            const cx = Math.cos(rotX), sx = Math.sin(rotX);
+            const y2 = y * cx - z1 * sx;
+            const z2 = y * sx + z1 * cx;
+            const camZ = 4.3;
+            const fov = 108;
+            const sc = fov / (camZ - z2);
+            return { x: 68 + x1 * sc, y: 94 + y2 * sc, z: z2 };
+        }
+
+        function netSlotRect(face) {
+            const cell = 34;
+            const baseX = 176, baseY = 52;
+            return {
+                x: baseX + face.col * cell,
+                y: baseY + face.row * cell,
+                w: cell,
+                h: cell
+            };
+        }
+
+        function netSlotCorners(face) {
+            const r = netSlotRect(face);
+            return [
+                [r.x, r.y],
+                [r.x + r.w, r.y],
+                [r.x + r.w, r.y + r.h],
+                [r.x, r.y + r.h]
+            ];
+        }
+
+        function renderNetBuilder() {
+            const svg = document.getElementById('net-builder-svg');
+            if (!svg) return;
+
+            const NS = 'http://www.w3.org/2000/svg';
+            const now = performance.now();
+
+            // Advance any ongoing unfold/fold animations
+            let anyAnimating = false;
+            NET_FACES.forEach(f => {
+                const unfolded = netUnfolded.has(f.id);
+                if (!netAnimState[f.id]) {
+                    netAnimState[f.id] = { t: unfolded ? 1 : 0, target: unfolded ? 1 : 0 };
+                }
+                const st = netAnimState[f.id];
+                if (Math.abs(st.t - st.target) > 0.001) {
+                    st.t += (st.target - st.t) * 0.22;
+                    if (Math.abs(st.t - st.target) <= 0.005) st.t = st.target;
+                    else anyAnimating = true;
+                } else {
+                    st.t = st.target;
+                }
+            });
+
+            svg.innerHTML = '';
+
+            // 1. Background panels/labels
+            const bg1 = document.createElementNS(NS, 'text');
+            bg1.setAttribute('x', '68'); bg1.setAttribute('y', '15');
+            bg1.setAttribute('fill', '#64748b'); bg1.setAttribute('font-size', '10');
+            bg1.setAttribute('text-anchor', 'middle'); bg1.setAttribute('font-weight', 'bold');
+            bg1.textContent = '3D CUBE (click a face)';
+            svg.appendChild(bg1);
+
+            const bg2 = document.createElementNS(NS, 'text');
+            bg2.setAttribute('x', '244'); bg2.setAttribute('y', '15');
+            bg2.setAttribute('fill', '#64748b'); bg2.setAttribute('font-size', '10');
+            bg2.setAttribute('text-anchor', 'middle'); bg2.setAttribute('font-weight', 'bold');
+            bg2.textContent = '2D NET (click to fold)';
+            svg.appendChild(bg2);
+
+            // Divider
+            const div = document.createElementNS(NS, 'line');
+            div.setAttribute('x1', '142'); div.setAttribute('y1', '10');
+            div.setAttribute('x2', '142'); div.setAttribute('y2', '170');
+            div.setAttribute('stroke', '#1e293b'); div.setAttribute('stroke-width', '1.5');
+            div.setAttribute('stroke-dasharray', '3 3');
+            svg.appendChild(div);
+
+            // 2. Draw 2D Net slots (background dashed slots + unfolded faces)
+            NET_FACES.forEach(f => {
+                const r = netSlotRect(f);
+                const unfolded = netUnfolded.has(f.id);
+
+                if (!unfolded) {
+                    // Dashed clickable slot to unfold from cube
+                    const rect = document.createElementNS(NS, 'rect');
+                    rect.setAttribute('x', r.x); rect.setAttribute('y', r.y);
+                    rect.setAttribute('width', r.w); rect.setAttribute('height', r.h);
+                    rect.setAttribute('fill', 'none');
+                    rect.setAttribute('stroke', '#475569');
+                    rect.setAttribute('stroke-width', '1.5');
+                    rect.setAttribute('stroke-dasharray', '4 3');
+                    rect.setAttribute('pointer-events', 'all');
+                    rect.setAttribute('style', 'cursor:pointer;');
+                    rect.onclick = () => { if (!netDrag?.moved) toggleNetFace(f.id); };
+                    svg.appendChild(rect);
+
+                    const t = document.createElementNS(NS, 'text');
+                    t.setAttribute('x', r.x + r.w/2); t.setAttribute('y', r.y + r.h/2);
+                    t.setAttribute('fill', '#475569'); t.setAttribute('font-size', '9');
+                    t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
+                    t.setAttribute('pointer-events', 'none');
+                    t.textContent = f.label;
+                    svg.appendChild(t);
+                } else {
+                    // Settled or animating-to-net face
+                    const st = netAnimState[f.id];
+                    if (st.t >= 0.999) {
+                        const rect = document.createElementNS(NS, 'rect');
+                        rect.setAttribute('x', r.x); rect.setAttribute('y', r.y);
+                        rect.setAttribute('width', r.w); rect.setAttribute('height', r.h);
+                        rect.setAttribute('fill', f.fill);
+                        rect.setAttribute('stroke', f.color);
+                        rect.setAttribute('stroke-width', '2');
+                        rect.setAttribute('pointer-events', 'all');
+                        rect.setAttribute('style', 'cursor:pointer;');
+                        rect.onclick = () => { if (!netDrag?.moved) toggleNetFace(f.id); };
+                        svg.appendChild(rect);
+
+                        const t = document.createElementNS(NS, 'text');
+                        t.setAttribute('x', r.x + r.w/2); t.setAttribute('y', r.y + r.h/2 - 5);
+                        t.setAttribute('fill', '#f8fafc'); t.setAttribute('font-size', '9');
+                        t.setAttribute('font-weight', 'bold');
+                        t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
+                        t.setAttribute('pointer-events', 'none');
+                        t.textContent = f.label;
+                        svg.appendChild(t);
+
+                        const t2 = document.createElementNS(NS, 'text');
+                        t2.setAttribute('x', r.x + r.w/2); t2.setAttribute('y', r.y + r.h/2 + 7);
+                        t2.setAttribute('fill', '#cbd5e1'); t2.setAttribute('font-size', '8');
+                        t2.setAttribute('text-anchor', 'middle'); t2.setAttribute('dominant-baseline', 'middle');
+                        t2.setAttribute('pointer-events', 'none');
+                        t2.textContent = 'e²';
+                        svg.appendChild(t2);
+                    }
+                }
+            });
+
+            // 3. Draw 3D Cube faces sorted back-to-front
+            const cubeFaces = NET_FACES.map(f => {
+                const proj = f.v3.map(v => netProject3D(v, netRotX, netRotY));
+                const avgZ = proj.reduce((s, p) => s + p.z, 0) / 4;
+                return { face: f, proj, avgZ };
+            }).sort((a, b) => a.avgZ - b.avgZ);
+
+            cubeFaces.forEach(({ face, proj }) => {
+                const unfolded = netUnfolded.has(face.id);
+                const st = netAnimState[face.id];
+
+                if (!unfolded) {
+                    // Folded on cube
+                    const poly = document.createElementNS(NS, 'polygon');
+                    const ptsStr = proj.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+                    poly.setAttribute('points', ptsStr);
+                    poly.setAttribute('fill', face.fill);
+                    poly.setAttribute('stroke', face.color);
+                    poly.setAttribute('stroke-width', '1.8');
+                    poly.setAttribute('stroke-linejoin', 'round');
+                    poly.setAttribute('pointer-events', 'all');
+                    poly.setAttribute('style', 'cursor:pointer;');
+                    poly.onclick = () => { if (!netDrag?.moved) toggleNetFace(face.id); };
+                    svg.appendChild(poly);
+
+                    const cx = proj.reduce((s, p) => s + p.x, 0) / 4;
+                    const cy = proj.reduce((s, p) => s + p.y, 0) / 4;
+                    const lbl = document.createElementNS(NS, 'text');
+                    lbl.setAttribute('x', cx.toFixed(1)); lbl.setAttribute('y', cy.toFixed(1));
+                    lbl.setAttribute('fill', '#ffffff'); lbl.setAttribute('font-size', '9');
+                    lbl.setAttribute('font-weight', 'bold');
+                    lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('dominant-baseline', 'middle');
+                    lbl.setAttribute('pointer-events', 'none');
+                    lbl.textContent = face.label;
+                    svg.appendChild(lbl);
+                } else {
+                    // Unfolded: show faint dashed opening on cube so student can click to fold back
+                    const poly = document.createElementNS(NS, 'polygon');
+                    const ptsStr = proj.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+                    poly.setAttribute('points', ptsStr);
+                    poly.setAttribute('fill', 'rgba(15,23,42,0.25)');
+                    poly.setAttribute('stroke', face.color);
+                    poly.setAttribute('stroke-width', '1');
+                    poly.setAttribute('stroke-dasharray', '2 3');
+                    poly.setAttribute('opacity', '0.55');
+                    poly.setAttribute('pointer-events', 'all');
+                    poly.setAttribute('style', 'cursor:pointer;');
+                    poly.onclick = () => { if (!netDrag?.moved) toggleNetFace(face.id); };
+                    svg.appendChild(poly);
+
+                    // If currently animating back to cube, draw the moving polygon
+                    if (st.t > 0.001) {
+                        const slotPts = netSlotCorners(face);
+                        const animPoly = document.createElementNS(NS, 'polygon');
+                        const pts = proj.map((p, i) => {
+                            const sx = slotPts[i][0];
+                            const sy = slotPts[i][1];
+                            const nx = sx + (p.x - sx) * st.t;
+                            const ny = sy + (p.y - sy) * st.t;
+                            return `${nx.toFixed(1)},${ny.toFixed(1)}`;
+                        }).join(' ');
+                        animPoly.setAttribute('points', pts);
+                        animPoly.setAttribute('fill', face.fill);
+                        animPoly.setAttribute('stroke', face.color);
+                        animPoly.setAttribute('stroke-width', '2');
+                        animPoly.setAttribute('pointer-events', 'none');
+                        svg.appendChild(animPoly);
+                    }
+                }
+            });
+
+            // If a face is unfolding (t < 0.999), draw its flying polygon from cube to net
+            NET_FACES.forEach(f => {
+                const st = netAnimState[f.id];
+                if (netUnfolded.has(f.id) && st.t < 0.999) {
+                    const cubePts = f.v3.map(v => netProject3D(v, netRotX, netRotY));
+                    const slotPts = netSlotCorners(f);
+                    const flying = document.createElementNS(NS, 'polygon');
+                    const pts = slotPts.map((sp, i) => {
+                        const cp = cubePts[i];
+                        const nx = cp.x + (sp[0] - cp.x) * st.t;
+                        const ny = cp.y + (sp[1] - cp.y) * st.t - Math.sin(st.t * Math.PI) * 12;
+                        return `${nx.toFixed(1)},${ny.toFixed(1)}`;
+                    }).join(' ');
+                    flying.setAttribute('points', pts);
+                    flying.setAttribute('fill', f.fill);
+                    flying.setAttribute('stroke', f.color);
+                    flying.setAttribute('stroke-width', '2');
+                    flying.setAttribute('pointer-events', 'none');
+                    svg.appendChild(flying);
+                }
+            });
+
+            // 4. Update counter & success state
+            const count = netUnfolded.size;
+            const counter = document.getElementById('net-counter');
+            if (counter) counter.textContent = `${count} / 6 faces in net`;
+
+            const allBtn = document.getElementById('net-all-btn');
+            if (allBtn) allBtn.textContent = count === 6 ? 'Fold All' : 'Unfold All';
+
+            const succ = document.getElementById('net-success');
+            if (succ) {
+                if (count === 6) {
+                    succ.classList.remove('hidden');
+                    if (!netCelebrated) {
+                        netCelebrated = true;
+                        if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+                    }
+                } else {
+                    succ.classList.add('hidden');
+                    netCelebrated = false;
+                }
+            }
+
+            if (anyAnimating) requestAnimationFrame(renderNetBuilder);
+        }
+
+        function toggleNetFace(faceId) {
+            if (netUnfolded.has(faceId)) {
+                netUnfolded.delete(faceId);
+                if (netAnimState[faceId]) netAnimState[faceId].target = 0;
+            } else {
+                netUnfolded.add(faceId);
+                if (!netAnimState[faceId]) netAnimState[faceId] = { t: 0, target: 1 };
+                else netAnimState[faceId].target = 1;
+            }
+            renderNetBuilder();
+        }
+
+        function placeNetFace(i) {
+            // Backward compatibility with old slot indices
+            const order = ['top', 'left', 'front', 'right', 'back', 'bottom'];
+            if (order[i]) toggleNetFace(order[i]);
+        }
+
+        function netToggleAll() {
+            if (netUnfolded.size === 6) {
+                netUnfolded.clear();
+                NET_FACES.forEach(f => { if (netAnimState[f.id]) netAnimState[f.id].target = 0; });
+            } else {
+                NET_FACES.forEach(f => {
+                    netUnfolded.add(f.id);
+                    if (!netAnimState[f.id]) netAnimState[f.id] = { t: 0, target: 1 };
+                    else netAnimState[f.id].target = 1;
+                });
+            }
+            renderNetBuilder();
+        }
+
+        function netRotateStep(dir) {
+            netRotY += dir * (Math.PI / 4);
+            renderNetBuilder();
+        }
+
+        function rebuildNetBuilder() {
+            renderNetBuilder();
+        }
+
+        // Drag-to-rotate on the cube SVG
+        (function initNetCubeDrag() {
+            const attach = () => {
+                const svg = document.getElementById('net-builder-svg');
+                if (!svg || svg.dataset.dragBound) return;
+                svg.dataset.dragBound = '1';
+
+                const start = (e) => {
+                    const pt = e.touches ? e.touches[0] : e;
+                    netDrag = { x: pt.clientX, y: pt.clientY, rotX: netRotX, rotY: netRotY, moved: false };
+                };
+                const move = (e) => {
+                    if (!netDrag) return;
+                    const pt = e.touches ? e.touches[0] : e;
+                    const dx = pt.clientX - netDrag.x;
+                    const dy = pt.clientY - netDrag.y;
+                    if (Math.hypot(dx, dy) > 5) {
+                        netDrag.moved = true;
+                        netRotY = netDrag.rotY + dx * 0.015;
+                        netRotX = Math.max(-1.4, Math.min(1.4, netDrag.rotX + dy * 0.015));
+                        renderNetBuilder();
+                    }
+                };
+                const end = () => {
+                    setTimeout(() => { netDrag = null; }, 30);
+                };
+
+                svg.addEventListener('mousedown', start);
+                window.addEventListener('mousemove', move);
+                window.addEventListener('mouseup', end);
+                svg.addEventListener('touchstart', start, { passive: true });
+                window.addEventListener('touchmove', move, { passive: true });
+                window.addEventListener('touchend', end);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+            else attach();
+        })();
+
+        // ================= STAGE 2: AREA EXPLORER =================
+        function updateRectArea() {
+            const w = +document.getElementById('rect-w').value;
+            const h = +document.getElementById('rect-h').value;
+            document.getElementById('rect-w-out').textContent = w;
+            document.getElementById('rect-h-out').textContent = h;
+            document.getElementById('rect-out').textContent = (w * h).toFixed(0);
+            const scale = 12;
+            const pw = w * scale, ph = h * scale;
+            const x0 = (200 - pw) / 2, y0 = (120 - ph) / 2;
+            document.getElementById('rect-svg').innerHTML = `
+                <rect x="${x0}" y="${y0}" width="${pw}" height="${ph}" fill="rgba(6,182,212,0.2)" stroke="#22d3ee" stroke-width="2"/>
+                <text x="${x0 + pw/2}" y="${y0 + ph/2}" fill="#e2e8f0" font-size="14" text-anchor="middle" dominant-baseline="middle">${w} × ${h}</text>
+            `;
+        }
+        function updateParaArea() {
+            const b = +document.getElementById('para-b').value;
+            const h = +document.getElementById('para-h').value;
+            document.getElementById('para-b-out').textContent = b;
+            document.getElementById('para-h-out').textContent = h;
+            document.getElementById('para-out').textContent = (b * h).toFixed(0);
+            const scale = 12;
+            const baseW = b * scale, hh = h * scale, skew = 20;
+            const x0 = (200 - baseW - skew) / 2;
+            const y0 = (120 - hh) / 2;
+            document.getElementById('para-svg').innerHTML = `
+                <polygon points="${x0 + skew},${y0} ${x0 + baseW + skew},${y0} ${x0 + baseW},${y0 + hh} ${x0},${y0 + hh}" fill="rgba(16,185,129,0.2)" stroke="#34d399" stroke-width="2"/>
+                <text x="${x0 + baseW/2 + skew/2}" y="${y0 + hh/2}" fill="#e2e8f0" font-size="14" text-anchor="middle" dominant-baseline="middle">b=${b}, h=${h}</text>
+            `;
+        }
+        function updateTriArea() {
+            const b = +document.getElementById('tri-b').value;
+            const h = +document.getElementById('tri-h').value;
+            document.getElementById('tri-b-out').textContent = b;
+            document.getElementById('tri-h-out').textContent = h;
+            document.getElementById('tri-out').textContent = (0.5 * b * h).toFixed(1);
+            const scale = 12;
+            const baseW = b * scale, hh = h * scale;
+            const x0 = (200 - baseW) / 2, y0 = (120 - hh) / 2;
+            document.getElementById('tri-svg').innerHTML = `
+                <polygon points="${x0},${y0 + hh} ${x0 + baseW},${y0 + hh} ${x0 + baseW/2},${y0}" fill="rgba(168,85,247,0.2)" stroke="#c084fc" stroke-width="2"/>
+                <text x="${x0 + baseW/2}" y="${y0 + hh - 8}" fill="#e2e8f0" font-size="14" text-anchor="middle">b=${b}, h=${h}</text>
+            `;
+        }
+        function updateTrapArea() {
+            const a = +document.getElementById('trap-a').value;
+            const b = +document.getElementById('trap-b').value;
+            const h = +document.getElementById('trap-h').value;
+            document.getElementById('trap-a-out').textContent = a;
+            document.getElementById('trap-b-out').textContent = b;
+            document.getElementById('trap-h-out').textContent = h;
+            document.getElementById('trap-out').textContent = (0.5 * (a + b) * h).toFixed(1);
+            const scale = 12;
+            const topW = a * scale, botW = b * scale, hh = h * scale;
+            const x0 = (200 - Math.max(topW, botW)) / 2;
+            const y0 = (120 - hh) / 2;
+            const inset = (Math.max(topW, botW) - topW) / 2;
+            document.getElementById('trap-svg').innerHTML = `
+                <polygon points="${x0 + inset},${y0} ${x0 + inset + topW},${y0} ${x0 + botW},${y0 + hh} ${x0},${y0 + hh}" fill="rgba(245,158,11,0.2)" stroke="#fbbf24" stroke-width="2"/>
+                <text x="${x0 + botW/2}" y="${y0 + hh - 8}" fill="#e2e8f0" font-size="14" text-anchor="middle">a=${a}, b=${b}, h=${h}</text>
+            `;
+        }
+        function updateCircArea() {
+            const r = +document.getElementById('circ-r').value;
+            document.getElementById('circ-r-out').textContent = r;
+            document.getElementById('circ-out').textContent = (Math.PI * r * r).toFixed(2);
+            const scale = 8;
+            const rad = r * scale;
+            document.getElementById('circ-svg').innerHTML = `
+                <circle cx="100" cy="60" r="${rad}" fill="rgba(34,211,238,0.2)" stroke="#22d3ee" stroke-width="2"/>
+                <text x="100" y="60" fill="#e2e8f0" font-size="14" text-anchor="middle" dominant-baseline="middle">r = ${r}</text>
+            `;
+        }
+
+        function checkS2Guided() {
+            const v = document.getElementById('s2-g1').value;
+            const fb = document.getElementById('s2-g1-fb');
+            if (approxEq(v, 42, 0.5)) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Correct! ½ × 12 × 7 = 42 cm².';
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'Try setting the triangle sliders to b = 12 and h = 7, or use ½ × 12 × 7 = 42.';
+            }
+        }
+
+        const S2_PROBLEMS = [
+            { q: 'Rectangle: 7 × 9', a: 63 },
+            { q: 'Parallelogram: base 8, height 5', a: 40 },
+            { q: 'Triangle: base 12, height 7', a: 42 },
+            { q: 'Trapezoid: a = 5, b = 9, h = 4', a: 28 },
+            { q: 'Circle: radius 5 (use 3.14 for π)', a: 78.5 }
+        ];
+
+        function renderSimpleProblems(containerId, list, prefix) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            el.innerHTML = list.map((p, i) => `
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span class="text-slate-100"><strong class="text-cyan-300 mr-1">${i + 1}.</strong>${p.q}</span>
+                    <div class="flex items-center gap-2">
+                        <input id="${prefix}-${i}" type="text" class="w-32 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-center font-mono text-white text-base" placeholder="answer">
+                        <span id="${prefix}-st-${i}" class="w-5 text-lg"></span>
+                    </div>
+                </div>`).join('');
+        }
+
+        function verifyNumericList(list, prefix) {
+            let correct = 0;
+            list.forEach((p, i) => {
+                const inp = document.getElementById(`${prefix}-${i}`);
+                const st = document.getElementById(`${prefix}-st-${i}`);
+                if (!inp || !st) return;
+                if (approxEq(inp.value, p.a, p.tol !== undefined ? p.tol : 0.1)) {
+                    correct++;
+                    st.textContent = '✅';
+                    inp.classList.remove('border-rose-500'); inp.classList.add('border-emerald-500');
+                } else {
+                    st.textContent = '❌';
+                    inp.classList.remove('border-emerald-500'); inp.classList.add('border-rose-500');
+                }
+            });
+            return correct;
+        }
+
+        function checkStage2Independent() {
+            const fb = document.getElementById('s2-fb');
+            const c = verifyNumericList(S2_PROBLEMS, 's2p');
+            if (c === S2_PROBLEMS.length) {
+                fb.className = 'text-base font-bold text-emerald-400';
+                fb.textContent = '✓ All 5 areas verified! Unlocking Stage 3...';
+                setTimeout(() => unlockStage(3), 700);
+            } else {
+                fb.className = 'text-base font-bold text-rose-400';
+                fb.textContent = `You got ${c} of 5. Double-check each formula: rectangle bh, triangle ½bh, trapezoid ½(a+b)h, circle πr².`;
+            }
+        }
+
+        // ================= STAGE 3: SURFACE AREA NETS =================
+        function updateCubeNet() {
+            const e = +document.getElementById('cube-e').value;
+            document.getElementById('cube-e-out').textContent = e;
+            const sa = 6 * e * e;
+            document.getElementById('cube-out').textContent = sa.toFixed(0);
+
+            const s = Math.min(40, 160 / (3 + 1));
+            const cell = Math.min(30, s);
+            const cx = 100, cy = 80;
+            const u = cell;
+            const t = (x, y, w, h, label) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(6,182,212,0.2)" stroke="#22d3ee" stroke-width="1.5"/><text x="${x + w/2}" y="${y + h/2}" fill="#e2e8f0" font-size="11" text-anchor="middle" dominant-baseline="middle">${label}</text>`;
+            const x0 = cx - 2*u, y0 = cy - u/2;
+            document.getElementById('cube-net-svg').innerHTML =
+                t(x0, y0, u, u, `${e}×${e}`) +
+                t(x0 + u, y0, u, u, `${e}×${e}`) +
+                t(x0 + 2*u, y0, u, u, `${e}×${e}`) +
+                t(x0 + 3*u, y0, u, u, `${e}×${e}`) +
+                t(x0 + u, y0 - u, u, u, `${e}×${e}`) +
+                t(x0 + u, y0 + u, u, u, `${e}×${e}`);
+        }
+
+        function updateCylNet() {
+            const r = +document.getElementById('cyl-r').value;
+            const h = +document.getElementById('cyl-h').value;
+            document.getElementById('cyl-r-out').textContent = r;
+            document.getElementById('cyl-h-out').textContent = h;
+            const sa = 2 * Math.PI * r * r + 2 * Math.PI * r * h;
+            document.getElementById('cyl-out').textContent = sa.toFixed(2);
+
+            const circ = 2 * Math.PI * r;
+            const maxW = 180, maxH = 38;
+            const scale = Math.min(maxW / circ, maxH / h, 12);
+            const wpx = circ * scale, hpx = h * scale;
+            const rpx = r * scale * 0.5;
+            const cx = 100, cy = 75;
+            document.getElementById('cyl-net-svg').innerHTML = `
+                <rect x="${cx - wpx/2}" y="${cy}" width="${wpx}" height="${hpx}" fill="rgba(16,185,129,0.2)" stroke="#34d399" stroke-width="2"/>
+                <text x="${cx}" y="${cy + hpx/2}" fill="#e2e8f0" font-size="11" text-anchor="middle" dominant-baseline="middle">${(circ).toFixed(1)} × ${h}</text>
+                <circle cx="${cx}" cy="${cy - rpx}" r="${rpx}" fill="rgba(6,182,212,0.2)" stroke="#22d3ee" stroke-width="2"/>
+                <text x="${cx}" y="${cy - rpx}" fill="#e2e8f0" font-size="11" text-anchor="middle" dominant-baseline="middle">r=${r}</text>
+                <circle cx="${cx}" cy="${cy + hpx + rpx}" r="${rpx}" fill="rgba(6,182,212,0.2)" stroke="#22d3ee" stroke-width="2"/>
+                <text x="${cx}" y="${cy + hpx + rpx}" fill="#e2e8f0" font-size="11" text-anchor="middle" dominant-baseline="middle">r=${r}</text>
+            `;
+        }
+
+        function checkS3Guided() {
+            const v = document.getElementById('s3-g1').value;
+            const fb = document.getElementById('s3-g1-fb');
+            if (approxEq(v, 150, 0.5)) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Correct! 6 × 5² = 150 cm².';
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'A cube has 6 square faces. 6 × (5 × 5) = 150 cm².';
+            }
+        }
+
+        const S3_PROBLEMS = [
+            { q: 'Cube with edge 7 cm: SA', a: 294 },
+            { q: 'Rectangular prism 5 × 3 × 2 cm: SA', a: 62 },
+            { q: 'Cylinder r = 4, h = 6 (use 3.14 for π): SA', a: 251.2 },
+            { q: 'Rectangular prism 8 × 4 × 6 cm: SA', a: 208 },
+            { q: 'Sphere r = 5 (SA = 4πr², use 3.14)', a: 314 }
+        ];
+
+        function checkStage3Independent() {
+            const fb = document.getElementById('s3-fb');
+            const c = verifyNumericList(S3_PROBLEMS, 's3p');
+            if (c === S3_PROBLEMS.length) {
+                fb.className = 'text-base font-bold text-emerald-400';
+                fb.textContent = '✓ All 5 surface areas verified! Complete the reflection below to unlock Stage 4.';
+                document.getElementById('s3-reflection-box').classList.remove('hidden');
+            } else {
+                fb.className = 'text-base font-bold text-rose-400';
+                fb.textContent = `You got ${c} of 5. Remember: prism SA = 2(lw + lh + wh); cylinder SA = 2πr² + 2πrh.`;
+            }
+        }
+
+        // ================= STAGE 4: VOLUME =================
+        function updatePrism() {
+            const l = +document.getElementById('pr-l').value;
+            const w = +document.getElementById('pr-w').value;
+            const h = +document.getElementById('pr-h').value;
+            document.getElementById('pr-l-out').textContent = l;
+            document.getElementById('pr-w-out').textContent = w;
+            document.getElementById('pr-h-out').textContent = h;
+            document.getElementById('prism-out').textContent = (l * w * h).toFixed(0);
+
+            const s = 8;
+            const bw = l * s, bw2 = w * s, hh = h * s;
+            const x0 = 60, y0 = 100;
+            const dx = bw2 * 0.5, dy = -bw2 * 0.4;
+            document.getElementById('prism-svg').innerHTML = `
+                <polygon points="${x0},${y0} ${x0 + bw},${y0} ${x0 + bw + dx},${y0 + dy} ${x0 + dx},${y0 + dy}" fill="rgba(6,182,212,0.3)" stroke="#22d3ee" stroke-width="1.5"/>
+                <polygon points="${x0},${y0} ${x0 + bw},${y0} ${x0 + bw},${y0 - hh} ${x0},${y0 - hh}" fill="rgba(16,185,129,0.3)" stroke="#34d399" stroke-width="1.5"/>
+                <polygon points="${x0},${y0 - hh} ${x0 + dx},${y0 - hh + dy} ${x0 + bw + dx},${y0 - hh + dy} ${x0 + bw},${y0 - hh}" fill="rgba(168,85,247,0.2)" stroke="#c084fc" stroke-width="1.5"/>
+                <text x="${x0 + bw/2}" y="${y0 + 16}" fill="#e2e8f0" font-size="12" text-anchor="middle">${l}×${w} base</text>
+                <text x="${x0 - 4}" y="${y0 - hh/2}" fill="#e2e8f0" font-size="13" text-anchor="end">h=${h}</text>
+            `;
+        }
+
+        // Proper square pyramid (fixes previous triangular prism look)
+        function updatePyramidDemo() {
+            const svg = document.getElementById('pyr-demo-svg');
+            if (!svg) return;
+
+            // Square pyramid, isometric view
+            const apex = { x: 110, y: 30 };
+            const FL = { x: 50, y: 150 };  // front-left
+            const FR = { x: 170, y: 150 }; // front-right
+            const BR = { x: 190, y: 130 }; // back-right
+            const BL = { x: 70, y: 130 };  // back-left
+
+            let h = '';
+            // Hidden base edges (dashed)
+            h += `<line x1="${BL.x}" y1="${BL.y}" x2="${BR.x}" y2="${BR.y}" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+            h += `<line x1="${BL.x}" y1="${BL.y}" x2="${FL.x}" y2="${FL.y}" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+            // Hidden faces (semi-transparent, dashed)
+            h += `<polygon points="${apex.x},${apex.y} ${BL.x},${BL.y} ${BR.x},${BR.y}" fill="rgba(168,85,247,0.08)" stroke="#475569" stroke-width="1" stroke-dasharray="3 2"/>`;
+            h += `<polygon points="${apex.x},${apex.y} ${BL.x},${BL.y} ${FL.x},${FL.y}" fill="rgba(168,85,247,0.08)" stroke="#475569" stroke-width="1" stroke-dasharray="3 2"/>`;
+            // Visible base edges
+            h += `<line x1="${FL.x}" y1="${FL.y}" x2="${FR.x}" y2="${FR.y}" stroke="#fbbf24" stroke-width="2"/>`;
+            h += `<line x1="${FR.x}" y1="${FR.y}" x2="${BR.x}" y2="${BR.y}" stroke="#fbbf24" stroke-width="2"/>`;
+            // Visible triangular faces
+            h += `<polygon points="${apex.x},${apex.y} ${FL.x},${FL.y} ${FR.x},${FR.y}" fill="rgba(245,158,11,0.28)" stroke="#fbbf24" stroke-width="2"/>`;
+            h += `<polygon points="${apex.x},${apex.y} ${FR.x},${FR.y} ${BR.x},${BR.y}" fill="rgba(245,158,11,0.18)" stroke="#fbbf24" stroke-width="2"/>`;
+            // Apex marker + labels
+            h += `<circle cx="${apex.x}" cy="${apex.y}" r="3" fill="#fde68a"/>`;
+            h += `<text x="${apex.x}" y="${apex.y - 8}" fill="#fde68a" font-size="12" text-anchor="middle" font-weight="bold">Apex</text>`;
+            h += `<text x="110" y="172" fill="#94a3b8" font-size="11" text-anchor="middle">square base</text>`;
+            h += `<text x="${FR.x + 15}" y="${(FR.y + BR.y)/2}" fill="#94a3b8" font-size="10" text-anchor="start">h</text>`;
+
+            svg.innerHTML = h;
+        }
+
+        function checkS4Guided() {
+            const v = document.getElementById('s4-g1').value;
+            const fb = document.getElementById('s4-g1-fb');
+            if (approxEq(v, 75.4, 0.5) || approxEq(v, 24 * Math.PI, 0.5)) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Correct! ⅓π(3²)(8) = 24π ≈ 75.40 cm³.';
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'V = ⅓πr²h = ⅓ × π × 9 × 8 = 24π ≈ 75.4 cm³.';
+            }
+        }
+
+        const S4_PROBLEMS = [
+            { q: 'Rectangular prism 5 × 4 × 3: V', a: 60 },
+            { q: 'Cylinder r = 2, h = 9 (use 3.14): V', a: 113.04 },
+            { q: 'Rectangular pyramid base 6 × 4, height 5: V', a: 40 },
+            { q: 'Cone r = 6, h = 10 (use 3.14): V', a: 376.8 },
+            { q: 'Sphere r = 3 (V = 4/3 πr³, use 3.14)', a: 113.04 }
+        ];
+
+        function checkStage4Independent() {
+            const fb = document.getElementById('s4-fb');
+            const c = verifyNumericList(S4_PROBLEMS, 's4p');
+            if (c === S4_PROBLEMS.length) {
+                fb.className = 'text-base font-bold text-emerald-400';
+                fb.textContent = '✓ All 5 volumes verified! Complete the reflection below to unlock Stage 5.';
+                document.getElementById('s4-reflection-box').classList.remove('hidden');
+            } else {
+                fb.className = 'text-base font-bold text-rose-400';
+                fb.textContent = `You got ${c} of 5. Prism V = base area × height; cone/pyramid V = ⅓ × base × height; sphere V = 4/3 πr³.`;
+            }
+        }
+
+        // ================= STAGE 5: COMPOSITE & CONVERSIONS =================
+        function renderLShape() {
+            document.getElementById('lshape-svg').innerHTML = `
+                <polygon points="60,190 230,190 230,120 140,120 140,30 60,30" fill="rgba(6,182,212,0.25)" stroke="#22d3ee" stroke-width="2"/>
+                <text x="100" y="160" fill="#e2e8f0" font-size="14" text-anchor="middle">4 × 3</text>
+                <text x="100" y="75" fill="#e2e8f0" font-size="14" text-anchor="middle">2 × 3</text>
+                <line x1="140" y1="30" x2="140" y2="190" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1"/>
+                <line x1="60" y1="120" x2="230" y2="120" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1"/>
+            `;
+        }
+
+        function checkS5Guided() {
+            const v = document.getElementById('s5-g1').value;
+            const fb = document.getElementById('s5-g1-fb');
+            if (approxEq(v, 90, 0.5)) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Correct! 18 × 5 = 90 m³.';
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'V = base area × height = 18 × 5 = 90 m³.';
+            }
+        }
+
+        const S5_PROBLEMS = [
+            { q: 'L-prism: base area 18 m², height 5 m: V', a: 90 },
+            { q: 'Convert 2.5 m³ to litres', a: 2500 },
+            { q: 'Convert 3500 cm³ to mL', a: 3500 },
+            { q: 'Cylinder r = 3 cm, h = 10 cm: V (use 3.14)', a: 282.6 },
+            { q: 'Tank 4 m × 3 m × 2 m: volume in litres', a: 24000 }
+        ];
+
+        function checkStage5Independent() {
+            const fb = document.getElementById('s5-fb');
+            const c = verifyNumericList(S5_PROBLEMS, 's5p');
+            if (c === S5_PROBLEMS.length) {
+                fb.className = 'text-base font-bold text-emerald-400';
+                fb.textContent = '✓ All 5 composite/conversion problems verified! Unlocking Stage 6 Capstone...';
+                setTimeout(() => unlockStage(6), 700);
+            } else {
+                fb.className = 'text-base font-bold text-rose-400';
+                fb.textContent = `You got ${c} of 5. Remember: 1 m³ = 1000 L; 1 cm³ = 1 mL.`;
+            }
+        }
+
+        // ================= REFLECTION CHECKER (Axiom + local fallback) =================
+        async function checkReflection(txt, question, expected, localCheck) {
+            if (txt.length < 40) return { pass: false, msg: 'Please write a full reflection (3–4 complete sentences).' };
+            let result = null;
+            try {
+                const prompt = `You are grading a short MYP student reflection. Question: ${question}\nExpected ideas: ${expected}\nStudent wrote: "${txt}"\nReply with EXACTLY one line starting with either "PASS" (if the student correctly shows understanding of the difference) or "FAIL:" followed by one short sentence saying what is missing. Do not include any other text.`;
+                const reply = await callAxiomBackend(prompt);
+                if (reply) {
+                    const r = reply.trim();
+                    if (/^PASS/i.test(r)) {
+                        const rest = r.replace(/^PASS[:\s-]*/i, '').trim();
+                        result = { pass: true, msg: rest || 'Reflection looks good.' };
+                    } else if (/^FAIL/i.test(r)) {
+                        result = { pass: false, msg: r.replace(/^FAIL[:\s-]*/i, '').trim() };
+                    }
+                }
+            } catch (e) {}
+            if (!result) result = localCheck(txt);
+            return result;
+        }
+
+        function finishReflectionSuccess(fb, txtEl, btnSelector, nextStage, successText) {
+            fb.className = 'text-sm font-semibold text-emerald-400';
+            fb.textContent = successText;
+            txtEl.disabled = true;
+            const btn = document.querySelector(btnSelector);
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Verified ✓';
+                btn.className = 'bg-emerald-700 text-emerald-200 cursor-not-allowed font-bold px-4 py-1.5 rounded-lg text-sm';
+            }
+            if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
+            setTimeout(() => unlockStage(nextStage), 700);
+        }
+
+        async function checkS3Reflection() {
+            const txtEl = document.getElementById('s3-reflection');
+            const fb = document.getElementById('s3-ref-fb');
+            fb.className = 'text-sm font-semibold text-amber-300';
+            fb.textContent = 'Axiom is checking your reflection...';
+            const result = await checkReflection(
+                txtEl.value.trim(),
+                "What is the difference between finding the area and the surface area?",
+                "Area is for 2D flat shapes (a single surface). Surface area is the total area of ALL faces of a 3D solid. Both are measured in square units (cm², m²).",
+                (txt) => {
+                    const low = txt.toLowerCase();
+                    const hasBoth = low.includes('area') && low.includes('surface');
+                    const has2D = /\b2d\b|flat|single|one face|2-d|one surface/.test(low);
+                    const has3D = /\b3d\b|solid|object|all faces|total|sum|three.?dim|faces/.test(low);
+                    return { pass: hasBoth && has2D && has3D, msg: 'Mention that area is for 2D flat shapes and surface area is the total of ALL faces of a 3D solid.' };
+                }
+            );
+            if (result.pass) {
+                finishReflectionSuccess(fb, txtEl, 'button[onclick="checkS3Reflection()"]', 4, '✓ Reflection verified! Unlocking Stage 4...');
+            } else {
+                fb.className = 'text-sm font-semibold text-amber-400';
+                fb.textContent = 'Not quite yet — ' + result.msg;
+            }
+        }
+
+        async function checkS4Reflection() {
+            const txtEl = document.getElementById('s4-reflection');
+            const fb = document.getElementById('s4-ref-fb');
+            fb.className = 'text-sm font-semibold text-amber-300';
+            fb.textContent = 'Axiom is checking your reflection...';
+            const result = await checkReflection(
+                txtEl.value.trim(),
+                "What is the difference between surface area and volume?",
+                "Surface area measures the outer covering (sum of face areas, square units - cm²). Volume measures the space inside / capacity (cubic units - cm³).",
+                (txt) => {
+                    const low = txt.toLowerCase();
+                    const hasBoth = low.includes('surface') && low.includes('volume');
+                    const hasCover = /cover|outer|outside|faces|wrap|paint|skin|boundary/.test(low);
+                    const hasInside = /inside|capacity|hold|space|fill|interior|amount/.test(low);
+                    const hasUnits = (low.includes('square') || low.includes('cm²') || low.includes('m²')) && (low.includes('cubic') || low.includes('cm³') || low.includes('m³'));
+                    return { pass: hasBoth && hasCover && hasInside && hasUnits, msg: 'Say that surface area covers the outside (square units) and volume is the space inside / capacity (cubic units).' };
+                }
+            );
+            if (result.pass) {
+                finishReflectionSuccess(fb, txtEl, 'button[onclick="checkS4Reflection()"]', 5, '✓ Reflection verified! Unlocking Stage 5...');
+            } else {
+                fb.className = 'text-sm font-semibold text-amber-400';
+                fb.textContent = 'Not quite yet — ' + result.msg;
+            }
+        }
+
+        // ================= STAGE 6: CAPSTONE (CHAINED) =================
+        const ASV_CAP_TASKS = [
+            {
+                id: 1, icon: 'package',
+                title: 'Task 1: Gift Box Volume',
+                story: 'The gift box is a rectangular prism measuring 20 cm long, 10 cm wide, and 10 cm tall.',
+                question: 'What is its volume? (cm³)',
+                answerLabel: 'Volume (cm³):',
+                check: (n) => Math.abs(n - 2000) < 0.5,
+                wrongHint: 'V = l × w × h = 20 × 10 × 10.',
+                solution: '2000 cm³. Keep this — you will use it again.',
+                remember: { key: 'boxV', value: 2000 }
+            },
+            {
+                id: 2, icon: 'layers',
+                title: 'Task 2: Gift Box Surface Area',
+                story: 'Using the SAME 20 × 10 × 10 cm gift box, how much wrapping paper do you need to cover all 6 faces?',
+                question: 'What is the surface area? (cm²)',
+                answerLabel: 'Surface Area (cm²):',
+                check: (n) => Math.abs(n - 1000) < 1,
+                wrongHint: 'SA = 2(lw + lh + wh) = 2(200 + 200 + 100).',
+                solution: 'SA = 1000 cm².',
+                remember: { key: 'boxSA', value: 1000 }
+            },
+            {
+                id: 3, icon: 'cylinder',
+                title: 'Task 3: Cookie Tin Volume',
+                story: 'A cylindrical cookie tin has radius 8 cm and height 15 cm. (Use 3.14 for π.)',
+                question: 'What is its volume? (cm³, nearest whole)',
+                answerLabel: 'Volume (cm³):',
+                check: (n) => Math.abs(n - 3014.4) < 5,
+                wrongHint: 'V = πr²h = 3.14 × 8² × 15 = 3.14 × 64 × 15 = 3014.4.',
+                solution: '3014.4 cm³ (or use π ≈ 3.1416 → 3015.9). Both accepted.',
+                remember: { key: 'tinV', value: 3014.4 }
+            },
+            {
+                id: 4, icon: 'droplet',
+                title: 'Task 4: Water Tank Cylinder',
+                story: 'A cylindrical water tank on the roof has radius 3 m and height 10 m. (Use π in exact form or 3.14.)',
+                question: 'What is the volume of the cylindrical part? (m³, nearest whole)',
+                answerLabel: 'Volume (m³):',
+                check: (n) => Math.abs(n - 282.7) < 1 || Math.abs(n - 90 * Math.PI) < 1,
+                wrongHint: 'V = πr²h = π × 9 × 10 = 90π ≈ 282.7 m³.',
+                solution: '90π ≈ 282.7 m³. This answer is used in the next task.',
+                remember: { key: 'tankCylV', value: 282.7 }
+            },
+            {
+                id: 5, icon: 'mountain',
+                title: 'Task 5: Tank + Conical Roof',
+                story: 'The same tank has a conical roof on top with the same radius (3 m) and height 4 m. What is the TOTAL volume of cylinder + cone? (Use π exact or 3.14.)',
+                question: 'Total volume (m³, nearest whole)',
+                answerLabel: 'Total volume (m³):',
+                check: (n) => Math.abs(n - 320.4) < 1 || Math.abs(n - 102 * Math.PI) < 1,
+                wrongHint: 'V_cone = ⅓πr²h = ⅓π(9)(4) = 12π ≈ 37.7. Add to 90π from Task 4 → 102π ≈ 320.4.',
+                solution: '90π + 12π = 102π ≈ 320.4 m³.',
+                remember: null
+            }
+        ];
+
+        let asvCapstoneSolved = new Set();
+
+        function renderAsvCapstone() {
+            const container = document.getElementById('asv-cap-tasks-container');
+            if (!container) return;
+            container.innerHTML = '';
+            ASV_CAP_TASKS.forEach(task => {
+                const solved = asvCapstoneSolved.has(task.id);
+                container.innerHTML += `
+                    <div id="asv-cap-task-${task.id}" class="bg-slate-800/80 border ${solved ? 'border-emerald-500/50' : 'border-slate-700'} rounded-xl p-5 space-y-4 transition">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-lg ${solved ? 'bg-emerald-500/30 border-emerald-400 text-emerald-300' : 'bg-slate-900 border-slate-700 text-cyan-300'} border flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="${task.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="text-base font-bold text-white">${task.title}</h4>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${solved ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-900 text-slate-400 border border-slate-700'}">${solved ? '✓ Done' : 'Pending'}</span>
+                                </div>
+                                <p class="text-base text-slate-300 mt-2 leading-relaxed">${task.story}</p>
+                                <p class="text-base font-semibold text-amber-200 mt-1">${task.question}</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/60 rounded-lg p-3 flex flex-wrap items-center gap-3">
+                            <label class="text-sm font-bold text-slate-300">${task.answerLabel}</label>
+                            <input type="text" id="asv-cap-input-${task.id}" ${solved ? 'disabled' : ''} value="${solved ? '✓ Solved' : ''}" class="flex-1 min-w-[180px] bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 font-mono text-white text-base" placeholder="Enter answer...">
+                            <button type="button" onclick="checkAsvCapTask(${task.id})" ${solved ? 'disabled' : ''} class="${solved ? 'bg-emerald-700 text-emerald-200 cursor-not-allowed' : 'bg-cyan-600 hover:bg-cyan-500 text-white'} font-bold px-4 py-2 rounded-lg text-sm transition">${solved ? 'Solved ✓' : 'Check'}</button>
+                        </div>
+                        <p id="asv-cap-fb-${task.id}" class="hidden text-sm font-semibold"></p>
+                    </div>`;
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function checkAsvCapTask(id) {
+            const task = ASV_CAP_TASKS.find(t => t.id === id);
+            const input = document.getElementById(`asv-cap-input-${id}`);
+            const fb = document.getElementById(`asv-cap-fb-${id}`);
+            const val = input.value.trim();
+            fb.classList.remove('hidden');
+
+            if (!val) {
+                fb.className = 'text-sm font-semibold text-amber-400';
+                fb.textContent = 'Please enter an answer.';
+                return;
+            }
+
+            const n = numVal(val);
+            if (task.check(n)) {
+                asvCapstoneSolved.add(id);
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = `✅ Correct! ${task.solution}`;
+
+                const dot = document.getElementById(`asv-cap-dot-${id}`);
+                if (dot) dot.querySelector('div').className = 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-500 text-white border border-emerald-400';
+
+                const card = document.getElementById(`asv-cap-task-${id}`);
+                card.classList.add('border-emerald-500/50');
+                input.disabled = true;
+                input.value = '✓ Solved';
+                const btn = card.querySelector('button');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Solved ✓';
+                    btn.className = 'bg-emerald-700 text-emerald-200 cursor-not-allowed font-bold px-4 py-2 rounded-lg text-sm';
+                }
+
+                document.getElementById('asv-cap-progress-badge').textContent = `${asvCapstoneSolved.size} / ${ASV_CAP_TASKS.length} Tasks Complete`;
+
+                if (asvCapstoneSolved.size === ASV_CAP_TASKS.length) {
+                    if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+                    document.getElementById('asv-cap-completion-banner').classList.remove('hidden');
+                }
+            } else {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = `Not quite — Hint: ${task.wrongHint}`;
+            }
+        }
+
+        function initAsvCapstone() {
+            document.getElementById('asv-cap-completion-banner').classList.add('hidden');
+            document.getElementById('asv-cap-progress-badge').textContent = `${asvCapstoneSolved.size} / ${ASV_CAP_TASKS.length} Tasks Complete`;
+            for (let i = 1; i <= 5; i++) {
+                const dot = document.getElementById(`asv-cap-dot-${i}`);
+                if (!dot) continue;
+                const solved = asvCapstoneSolved.has(i);
+                dot.querySelector('div').className = solved
+                    ? 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-500 text-white border border-emerald-400'
+                    : 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400';
+            }
+            renderAsvCapstone();
+        }
+
+        function finishAsvCapstone() {
+            unlockStage(7);
+        }
+
+        // ================= STAGE 7: REFLECTION + PDF =================
+        function checkAsvReflection() {
+            const txt = document.getElementById('asv-reflection').value.trim();
+            const fb = document.getElementById('asv-ref-fb');
+            if (txt.length < 40) {
+                fb.className = 'text-sm font-semibold text-rose-400';
+                fb.textContent = 'Please write a full reflection (3–4 complete sentences).';
+                return;
+            }
+            const low = txt.toLowerCase();
+            const hasSA = low.includes('surface area') || low.includes('face');
+            const hasVol = low.includes('volume');
+            const hasUnits = (low.includes('square') || low.includes('cm²') || low.includes('m²')) &&
+                            (low.includes('cubic') || low.includes('cm³') || low.includes('m³'));
+            const hasReal = low.includes('example') || low.includes('box') || low.includes('tank') || low.includes('package') || low.includes('wrapping');
+
+            if (hasSA && hasVol && hasUnits && hasReal) {
+                fb.className = 'text-sm font-semibold text-emerald-400';
+                fb.textContent = '✓ Reflection verified! Your worksheet is unlocked below.';
+                document.getElementById('asv-worksheet-box').classList.remove('hidden');
+                if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 80, origin: { y: 0.6 } });
+            } else {
+                fb.className = 'text-sm font-semibold text-amber-400';
+                fb.textContent = 'Include: difference between SA and volume, the square vs cubic units, and one real-world example of each.';
+            }
+        }
+        
+        async function generateAsvWorksheet() {
+            const { jsPDF } = window.jspdf;
+            if (!jsPDF) {
+                alert('jsPDF library did not load. Check your internet connection.');
+                return;
+            }
+
+            const doc = new jsPDF();
+            const sanitize = (s) => (s || '')
+                .replace(/\\\(|\\\)|\\\[|\\\]|\$\$?/g, '')
+                .replace(/\\mathrm\{([^}]*)\}/gi, '$1')
+                .replace(/\\text\{([^}]*)\}/gi, '$1')
+                .replace(/\\times/gi, 'x')
+                .replace(/\\circ/gi, '°')
+                .replace(/√\s*(\d+)/g, 'sqrt($1)')
+                .replace(/√/g, 'sqrt')
+                .replace(/×/g, 'x')
+                .replace(/÷/g, '/');
+
+            // Optional logo banner (works on both http:// and file://)
+            let logoDataUrl = null;
+            try {
+                logoDataUrl = await new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const c = document.createElement('canvas');
+                            c.width = img.naturalWidth;
+                            c.height = img.naturalHeight;
+                            c.getContext('2d').drawImage(img, 0, 0);
+                            resolve(c.toDataURL('image/png'));
+                        } catch (e) {
+                            resolve(null);
+                        }
+                    };
+                    img.onerror = () => resolve(null);
+                    img.src = 'logobanner.png';
+                });
+            } catch (e) {}
+
+            if (logoDataUrl) {
+                try { doc.addImage(logoDataUrl, 'PNG', 15, 11, 36, 12); } catch (e) {}
+            }
+
+            doc.setFont('calibri', 'bold');
+            doc.setFontSize(16);
+            doc.text('Axiom Area, Surface Area & Volume Lab', 105, 22, { align: 'center' });
+
+            doc.setFontSize(11);
+            doc.setFont('calibri', 'normal');
+            const name = (document.getElementById('axiom-student-name')?.value || '').trim() || '____________________________';
+            doc.text(`Name: ${name}`, 20, 36);
+            doc.text(`Date: ${new Date().toLocaleDateString()}`, 150, 36);
+
+            // Reflection section
+            let y = 52;
+            doc.setFont('calibri', 'bold');
+            doc.setFontSize(13);
+            doc.text('Student Reflection', 20, y);
+            y += 8;
+
+            doc.setFont('calibri', 'normal');
+            doc.setFontSize(10.5);
+            const refl = sanitize(document.getElementById('asv-reflection')?.value.trim() || '(Not entered)');
+            const reflLines = doc.splitTextToSize(refl, 165);
+            reflLines.forEach(line => {
+                if (y > 270) { doc.addPage(); y = 25; }
+                doc.text(line, 22, y);
+                y += 5.5;
+            });
+
+            // Practice problems page
+            doc.addPage();
+            y = 25;
+            doc.setFont('calibri', 'bold');
+            doc.setFontSize(15);
+            doc.text('Practice Problems (Show Your Work)', 105, y, { align: 'center' });
+            y += 14;
+
+            const problems = [
+                'Rectangle: 7 cm × 9 cm. Find the area.',
+                'Triangle: base 12 cm, height 7 cm. Find the area.',
+                'Trapezoid: a = 5 m, b = 9 m, height = 4 m. Find the area.',
+                'Circle: radius 5 cm. Find the area (use 3.14 for pi).',
+                'Cube: edge 7 cm. Find the surface area.',
+                'Rectangular prism 5 × 3 × 2 cm. Find the surface area.',
+                'Cylinder: r = 4 cm, h = 6 cm. Find the surface area (use 3.14 for pi).',
+                'Cone: r = 6 cm, h = 10 cm. Find the volume (use 3.14 for pi).',
+                'Packaging: a 20 × 10 × 10 cm box. Find the volume and surface area.',
+                'Tank: cylinder r = 3 m, h = 10 m with a conical roof height 4 m. Find total volume.'
+            ];
+
+            problems.forEach((prob, idx) => {
+                if (y > 235) {
+                    doc.addPage();
+                    y = 25;
+                }
+
+                doc.setFont('calibri', 'bold');
+                doc.setFontSize(10.5);
+                const qLines = doc.splitTextToSize(`${idx + 1}. ${sanitize(prob)}`, 170);
+                qLines.forEach(line => {
+                    if (y > 270) { doc.addPage(); y = 25; }
+                    doc.text(line, 20, y);
+                    y += 5.5;
+                });
+
+                // Work space lines
+                y += 4;
+                doc.setDrawColor(190);
+                doc.setLineWidth(0.3);
+                for (let l = 0; l < 3; l++) {
+                    if (y > 275) { doc.addPage(); y = 25; }
+                    doc.line(26, y, 190, y);
+                    y += 8;
+                }
+                y += 5;
+            });
+
+            // Footer page numbers
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let p = 1; p <= totalPages; p++) {
+                doc.setPage(p);
+                doc.setFont('calibri', 'normal');
+                doc.setFontSize(8.5);
+                doc.setTextColor(120);
+                doc.text(`Axiom Lab • Page ${p} of ${totalPages}`, 105, 290, { align: 'center' });
+            }
+
+            // Open in new tab; if blocked, trigger download instead
+            const blobUrl = doc.output('bloburl');
+            const opened = window.open(blobUrl, '_blank');
+            if (!opened) {
+                doc.save('Axiom_Area_Surface_Area_Volume_Worksheet.pdf');
+            }
+    }
+
+        // ================= SAVE / RESUME =================
+        (function () {
+            const LAB_KEY = 'axiom_area_sa_vol_lab_v1';
+            let autoTimer = null, debounceTimer = null, resumePending = false, isClearing = false;
+
+            function snapshot() {
+                const fields = {};
+                document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+                    if (el.id === 'axiom-student-name') return;
+                    fields[el.id] = { value: el.value, disabled: el.disabled, checked: el.checked };
+                });
+                const classes = {};
+                document.querySelectorAll('[id]').forEach(el => {
+                    if (!el.id.startsWith('axiom-')) classes[el.id] = typeof el.className === 'string' ? el.className : '';
+                });
+                const html = {};
+                ['chat-stream', 's1-problems', 's2-problems', 's3-problems', 's4-problems', 'asv-cap-tasks-container',
+                 'net-builder-svg', 'net-counter'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) html[id] = el.innerHTML;
+                });
+                return {
+                    version: 1,
+                    savedAt: new Date().toISOString(),
+                    studentName: document.getElementById('axiom-student-name')?.value.trim() || '',
+                    currentStage, maxUnlockedStage,
+                    asvCapstoneSolved: Array.from(asvCapstoneSolved),
+                    fields, classes, html
+                };
+            }
+
+            function restore(snap) {
+                if (!snap || snap.version !== 1) return;
+                if (typeof snap.currentStage !== 'undefined') currentStage = snap.currentStage;
+                if (typeof snap.maxUnlockedStage !== 'undefined') maxUnlockedStage = snap.maxUnlockedStage;
+                try { asvCapstoneSolved = new Set(snap.asvCapstoneSolved || []); } catch (e) {}
+                if (snap.html) {
+                    Object.entries(snap.html).forEach(([id, h]) => {
+                        const el = document.getElementById(id);
+                        if (el) el.innerHTML = h;
+                    });
+                }
+                if (snap.fields) {
+                    Object.entries(snap.fields).forEach(([id, f]) => {
+                        const el = document.getElementById(id);
+                        if (!el) return;
+                        el.value = f.value; el.disabled = f.disabled;
+                        if (f.checked !== undefined) el.checked = f.checked;
+                    });
+                }
+                if (snap.classes) {
+                    Object.entries(snap.classes).forEach(([id, cls]) => {
+                        const el = document.getElementById(id);
+                        if (el) el.className = cls;
+                    });
+                }
+                const nameInput = document.getElementById('axiom-student-name');
+                if (nameInput && snap.studentName) nameInput.value = snap.studentName;
+                for (let i = 1; i <= 6; i++) {
+                    const btn = document.getElementById(`nav-btn-${i}`);
+                    if (btn && i <= maxUnlockedStage) { btn.disabled = false; btn.classList.remove('cursor-not-allowed', 'text-slate-500'); }
+                }
+                goToStage(Math.min(currentStage, maxUnlockedStage));
+            }
+
+            function save(showNotice) {
+                if (isClearing) return;
+                try {
+                    localStorage.setItem(LAB_KEY, JSON.stringify(snapshot()));
+                    if (showNotice && window.event && window.event.target) {
+                        const btn = window.event.target;
+                        const old = btn.textContent;
+                        btn.textContent = '✅ Saved!';
+                        setTimeout(() => { btn.textContent = old; }, 1400);
+                    }
+                } catch (e) {}
+            }
+
+            function initBanner() {
+                const raw = localStorage.getItem(LAB_KEY);
+                if (!raw) return;
+                try {
+                    const snap = JSON.parse(raw);
+                    resumePending = true;
+                    const banner = document.getElementById('axiom-resume-banner');
+                    const nameEl = document.getElementById('axiom-resume-name');
+                    const timeEl = document.getElementById('axiom-resume-time');
+                    if (nameEl) nameEl.textContent = snap.studentName ? ` (${snap.studentName})` : '';
+                    if (timeEl && snap.savedAt) timeEl.textContent = new Date(snap.savedAt).toLocaleString();
+                    if (banner) banner.classList.remove('hidden');
+                } catch (e) {}
+            }
+
+            window.axiomSaveLab = (showNotice) => save(showNotice);
+            window.axiomResumeLab = () => {
+                const raw = localStorage.getItem(LAB_KEY);
+                if (!raw) return;
+                restore(JSON.parse(raw));
+                resumePending = false;
+                document.getElementById('axiom-resume-banner')?.classList.add('hidden');
+                // Re-render dynamic SVGs from restored DOM/slider values
+                try {
+                    updateRectArea(); updateParaArea(); updateTriArea(); updateTrapArea(); updateCircArea();
+                    updateCubeNet(); updateCylNet();
+                    updatePrism(); updatePyramidDemo();
+                    // Rebuild interactive views
+                    renderTrapInt();
+                    rebuildTrapButtons();
+                    renderLshapeInt();
+                    rebuildLshapeButtons();
+                    rebuildNetBuilder();
+                } catch (e) {}
+                appendAxiomMessage('Welcome back! Your saved progress has been restored.');
+            };
+            window.axiomDiscardSavedLab = () => {
+                isClearing = true; if (autoTimer) clearInterval(autoTimer); clearTimeout(debounceTimer);
+                localStorage.removeItem(LAB_KEY); location.reload();
+            };
+            window.axiomClearLab = () => {
+                if (confirm('Start fresh? This will erase saved progress for this lab.')) {
+                    isClearing = true; if (autoTimer) clearInterval(autoTimer); clearTimeout(debounceTimer);
+                    localStorage.removeItem(LAB_KEY); location.reload();
+                }
+            };
+
+            function scheduleSave() {
+                if (resumePending || isClearing) return;
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => save(false), 500);
+            }
+
+            function startAutoSave() {
+                if (autoTimer) clearInterval(autoTimer);
+                autoTimer = setInterval(() => {
+                    if (resumePending || isClearing) return;
+                    const hasActivity = document.getElementById('axiom-student-name')?.value.trim() || maxUnlockedStage > 1;
+                    if (hasActivity) save(false);
+                }, 3000);
+                document.addEventListener('change', scheduleSave);
+                document.addEventListener('input', scheduleSave);
+                document.addEventListener('click', scheduleSave);
+            }
+
+            window.addEventListener('load', () => {
+                const safe = (fn) => { try { fn(); } catch (e) { console.warn(e); } };
+                safe(renderTrapInt);
+                safe(renderLshapeInt);
+                safe(renderNetBuilder);
+                safe(renderLShape);
+                safe(updateRectArea); safe(updateParaArea); safe(updateTriArea); safe(updateTrapArea); safe(updateCircArea);
+                safe(updateCubeNet); safe(updateCylNet);
+                safe(updatePrism); safe(updatePyramidDemo);
+                safe(() => renderSimpleProblems('s2-problems', S2_PROBLEMS, 's2p'));
+                safe(() => renderSimpleProblems('s3-problems', S3_PROBLEMS, 's3p'));
+                safe(() => renderSimpleProblems('s4-problems', S4_PROBLEMS, 's4p'));
+                safe(() => renderSimpleProblems('s5-problems', S5_PROBLEMS, 's5p'));
+                if (window.lucide) lucide.createIcons();
+                safe(initBanner);
+                safe(startAutoSave);
+            });
+            Object.assign(window, {
+                goToStage, axiomSaveLab, axiomClearLab, axiomResumeLab, axiomDiscardSavedLab,
+                checkTrapHeight, placeTrapShape, checkTrapAreas, checkTrapSum, finishTrapezoidStage,
+                updateRectArea, updateParaArea, updateTriArea, updateTrapArea, updateCircArea,
+                checkS2Guided, checkStage2Independent,
+                placeNetFace, toggleNetFace, netToggleAll, netRotateStep,
+                updateCubeNet, updateCylNet, checkS3Guided, checkStage3Independent, checkS3Reflection,
+                updatePrism, updatePyramidDemo, checkS4Guided, checkStage4Independent, checkS4Reflection,
+                chooseLshapeSplit, checkLshapeAreas, checkS5Guided, checkStage5Independent,
+                checkAsvCapTask, finishAsvCapstone, checkAsvReflection, generateAsvWorksheet, sendMessage
+            });    
+        })();
+    </script>
+</body>
+</html>

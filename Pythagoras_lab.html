@@ -1,0 +1,2974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Pythagoras Lab — Inquiry Based Learning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; height: 100vh; overflow: hidden; display: flex; }
+        .font-lab { font-family: 'Fredoka One', cursive; }
+        
+        /* Chat */
+        .chat-bubble { border-radius: 12px; padding: 12px; max-width: 85%; font-size: 0.875rem; line-height: 1.5; }
+        .chat-bubble.student { background-color: #2563eb; color: white; margin-left: auto; }
+        .chat-bubble.ai { background-color: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+        
+        /* Animations */
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop { animation: pop 0.3s ease-out forwards; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+        /* Stage 2 Proof Puzzle */
+        .proof-board { position: relative; width: 320px; height: 320px; background: #1e293b; border: 3px solid #475569; margin: 0 auto; border-radius: 8px; flex-shrink: 0; }
+        .p-triangle { position: absolute; width: 120px; height: 200px; cursor: grab; transition: transform 0.2s; touch-action: none; z-index: 10; }
+        .p-triangle:active { cursor: grabbing; z-index: 20; }
+        .p-triangle svg { width: 100%; height: 100%; pointer-events: none; }
+        
+        /* Drag and Drop */
+        .drag-pool-item { cursor: grab; padding: 8px 12px; border-radius: 6px; font-weight: bold; font-size: 14px; user-select: none; touch-action: none; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .drag-pool-item:active { cursor: grabbing; }
+        .drop-zone { min-height: 44px; border: 2px dashed #475569; border-radius: 6px; display: flex; justify-content: center; align-items: center; font-size: 13px; padding: 4px; transition: all 0.2s; color: #94a3b8; }
+        .drop-zone.drag-over { border-color: #22d3ee; background: rgba(34, 211, 238, 0.1); }
+        
+        /* Converse SVG */
+        .converse-svg { width: 200px; height: 150px; background: #0f172a; border-radius: 8px; margin: 0 auto; border: 1px solid #334155; }
+
+        /* Step-by-Step UI */
+        .step-row { display: none; opacity: 0; transition: opacity 0.3s; }
+        .step-row.visible { display: flex; opacity: 1; }
+    </style>
+</head>
+<body class="bg-slate-900">
+
+    <!-- LEFT SIDE: THE LAB WORKSPACE -->
+    <div class="flex-1 flex flex-col relative h-full">
+        
+        <!-- Lab Header -->
+        <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center z-10 shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-cyan-600 rounded-lg flex justify-center items-center text-white"><i data-lucide="triangle"></i></div>
+                <div>
+                    <h1 class="text-xl font-bold font-lab text-white">The Pythagoras Lab</h1>
+                    <p class="text-xs text-cyan-400">Inquiry-Based Discovery</p>
+                </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="flex gap-2">
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-cyan-600 text-white transition-colors" id="dot-1">1</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-2">2</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-3">3</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-4">4</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-5">5</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-6">6</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-7">7</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-8">8</div>
+                <div class="stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-slate-800 text-slate-500 transition-colors" id="dot-9">9</div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <!-- AXIOM SAVE / RESUME BAR -->
+        <div class="no-print bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="axiom-student-name" class="font-bold text-cyan-300">Student Name:</label>
+            <input id="axiom-student-name" type="text" placeholder="Enter your full name..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-cyan-500" />
+            <button type="button" onclick="axiomSaveLab(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">💾 Save Progress</button>
+            <button type="button" onclick="axiomClearLab()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3 py-1.5 rounded-lg text-xs">Start Fresh</button>
+          </div>
+          <span class="text-xs text-slate-400">Progress saves automatically</span>
+        </div>
+
+        <div id="axiom-resume-banner" class="hidden no-print bg-emerald-950/80 border-b border-emerald-500/50 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div class="text-emerald-100"><strong>Welcome back<span id="axiom-resume-name"></span>!</strong> Saved <span id="axiom-resume-time"></span>.</div>
+          <div class="flex gap-2">
+            <button type="button" onclick="axiomResumeLab()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Resume Session</button>
+            <button type="button" onclick="axiomDiscardSavedLab()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold px-3 py-1.5 rounded-lg text-xs">Start Fresh</button>
+          </div>
+        </div>
+        <div class="flex-1 p-8 overflow-y-auto relative" id="lab-content">
+            
+            <!-- ================= STAGE 1 ================= -->
+            <div id="stage-1" class="stage-panel max-w-5xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 1: Triangle Classification</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6">
+                    <p class="mb-4 text-center text-slate-300">Drag the correct Name into the box below each triangle.</p>
+                    
+                    <!-- Mixed Pool -->
+                    <div class="flex flex-wrap gap-3 mb-8 justify-center p-4 bg-slate-900 rounded-xl border border-slate-700" id="drag-pool">
+                        <!-- Injected by JS -->
+                    </div>
+
+                    <!-- Targets -->
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                        <!-- 1: Equilateral -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center">
+                            <svg viewBox="0 0 100 100" class="w-20 h-20 mb-3">
+                                <polygon points="50,10 90,90 10,90" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                <!-- Tick marks on all 3 sides -->
+                                <line x1="35" y1="55" x2="25" y2="45" stroke="#94a3b8" stroke-width="2"/>
+                                <line x1="75" y1="45" x2="65" y2="55" stroke="#94a3b8" stroke-width="2"/>
+                                <line x1="50" y1="85" x2="50" y2="95" stroke="#94a3b8" stroke-width="2"/>
+                            </svg>
+                            <div class="drop-zone w-full" data-ans="eq" ondrop="drop(event)" ondragover="allowDrop(event)">Drop Name</div>
+                        </div>
+                        <!-- 2: Isosceles -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center">
+                            <svg viewBox="0 0 100 100" class="w-20 h-20 mb-3">
+                                <polygon points="50,10 80,90 20,90" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                <!-- Tick marks on 2 equal sides -->
+                                <line x1="40" y1="55" x2="30" y2="45" stroke="#94a3b8" stroke-width="2"/>
+                                <line x1="70" y1="45" x2="60" y2="55" stroke="#94a3b8" stroke-width="2"/>
+                            </svg>
+                            <div class="drop-zone w-full" data-ans="iso" ondrop="drop(event)" ondragover="allowDrop(event)">Drop Name</div>
+                        </div>
+                        <!-- 3: Right -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center">
+                            <svg viewBox="0 0 100 100" class="w-20 h-20 mb-3">
+                                <polygon points="20,80 80,80 80,20" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                <!-- Right angle square -->
+                                <polyline points="70,80 70,70 80,70" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                            </svg>
+                            <div class="drop-zone w-full" data-ans="right" ondrop="drop(event)" ondragover="allowDrop(event)">Drop Name</div>
+                        </div>
+                        <!-- 4: Obtuse (Angle > 90) -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center">
+                            <svg viewBox="0 0 100 100" class="w-20 h-20 mb-3">
+                                <polygon points="10,40 30,80 90,80" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                <!-- Obtuse angle arc at 30,80 -->
+                                <path d="M 45 81 A 30 17 0 0 0 22 65" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                            </svg>
+                            <div class="drop-zone w-full" data-ans="obtuse" ondrop="drop(event)" ondragover="allowDrop(event)">Drop Name</div>
+                        </div>
+                        <!-- 5: Scalene (Acute) -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center">
+                            <svg viewBox="0 0 100 100" class="w-20 h-20 mb-3">
+                                <polygon points="20,20 90,50 40,90" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                <!-- No marks, all sides different -->
+                            </svg>
+                            <div class="drop-zone w-full" data-ans="scalene" ondrop="drop(event)" ondragover="allowDrop(event)">Drop Name</div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end mt-6">
+                        <button onclick="checkStage1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-8 rounded-lg transition">Check Matches</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= STAGE 2 ================= -->
+            <div id="stage-2" class="stage-panel hidden max-w-5xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 2: Proving the Theorem</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 flex flex-col md:flex-row gap-8 items-start">
+        
+                    <!-- Algebra Side -->
+                    <div class="flex-1 w-full bg-slate-900 p-6 rounded-xl border border-slate-700">
+                        <p class="mb-4 text-sm text-slate-400">Drag the 4 triangles into the board first. Then complete the algebraic proof.</p>
+            
+                        <div id="proof-work" class="hidden space-y-4 font-mono text-lg text-slate-300">
+                            <div class="flex items-center gap-2">
+                                <span>Area of 4 triangles:</span>
+                                <input type="text" id="s2-t1" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span>Area of big square:</span>
+                                <input type="text" id="s2-t2" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span>Area of small square:</span>
+                                <input type="text" id="s2-t3" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                
+                            <hr class="border-slate-700 my-4">
+                
+                            <p class="text-cyan-400">Set them equal:</p>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="s2-eq1" class="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>=</span>
+                                <input type="text" id="s2-eq2" class="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                
+                            <p class="text-cyan-400">Expand the left side:</p>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="s2-exp" class="w-48 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>= c^2 + 2ab</span>
+                            </div>
+                
+                            <p class="text-cyan-400">Cancel 2ab from both sides:</p>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="s2-final" class="w-32 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>= c^2</span>
+                            </div>
+
+                            
+                            <button onclick="checkProof()" class="mt-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-lg transition w-full">Check Proof</button>
+                        </div>
+                        
+                        <div id="proof-banner" class="hidden mt-6 bg-emerald-600/20 border-2 border-emerald-500 rounded-xl p-6 text-center animate-pop">
+                            <h3 class="text-2xl font-bold text-emerald-400 mb-2">You have made Pythagoras very proud!</h3>
+                            <p class="text-white mb-4">You have algebraically proven his theorem: a² + b² = c².</p>
+                            <button onclick="advanceStage(3)" class="bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2 px-6 rounded-lg transition">Continue to Examples →</button>
+                        </div>
+                    </div>
+
+                    <!-- Puzzle Side -->
+                    <div class="flex-shrink-0">
+                        <div class="proof-board" id="proof-board">
+                            <div class="p-triangle" id="t1" style="top: 10px; left: 10px;" data-rot="0">
+                                <svg viewBox="0 0 120 200" class="w-full h-full pointer-events-none">
+                                    <polygon points="0,0 0,200 120,200" fill="#38bdf8" stroke="#0284c7" stroke-width="2" />
+                                    <text x="16" y="110" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">b</text>
+                                    <text x="60" y="190" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">a</text>
+                                    <text x="72" y="95" fill="#fef08a" font-size="18" font-weight="bold" text-anchor="middle">c</text>
+                                </svg>
+                            </div>
+                            <div class="p-triangle" id="t2" style="top: 10px; left: 180px;" data-rot="0">
+                                <svg viewBox="0 0 120 200" class="w-full h-full pointer-events-none">
+                                    <polygon points="0,0 0,200 120,200" fill="#38bdf8" stroke="#0284c7" stroke-width="2" />
+                                    <text x="16" y="110" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">b</text>
+                                    <text x="60" y="190" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">a</text>
+                                    <text x="72" y="95" fill="#fef08a" font-size="18" font-weight="bold" text-anchor="middle">c</text>
+                                </svg>
+                            </div>
+                            <div class="p-triangle" id="t3" style="top: 110px; left: 10px;" data-rot="0">
+                                <svg viewBox="0 0 120 200" class="w-full h-full pointer-events-none">
+                                    <polygon points="0,0 0,200 120,200" fill="#38bdf8" stroke="#0284c7" stroke-width="2" />
+                                    <text x="16" y="110" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">b</text>
+                                    <text x="60" y="190" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">a</text>
+                                    <text x="72" y="95" fill="#fef08a" font-size="18" font-weight="bold" text-anchor="middle">c</text>
+                                </svg>
+                            </div>
+                            <div class="p-triangle" id="t4" style="top: 110px; left: 180px;" data-rot="0">
+                                <svg viewBox="0 0 120 200" class="w-full h-full pointer-events-none">
+                                    <polygon points="0,0 0,200 120,200" fill="#38bdf8" stroke="#0284c7" stroke-width="2" />
+                                    <text x="16" y="110" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">b</text>
+                                    <text x="60" y="190" fill="#0f172a" font-size="18" font-weight="bold" text-anchor="middle">a</text>
+                                    <text x="72" y="95" fill="#fef08a" font-size="18" font-weight="bold" text-anchor="middle">c</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- ================= STAGE 3 ================= -->
+            <div id="stage-3" class="stage-panel hidden max-w-3xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 3: Pythagorean Triples</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-6">
+                    <p class="text-slate-300">Let's use the theorem ($a^2 + b^2 = c^2$) to find missing sides using whole-number Pythagorean triples.</p>
+
+                    <!-- EXAMPLE 1: Guided (Find Hypotenuse c: 3-4-5) -->
+                    <div id="s3-ex1" class="bg-slate-900 p-6 rounded-xl border border-slate-700 font-mono text-lg space-y-3">
+                        <div class="flex justify-between items-center">
+                            <p class="text-cyan-400 font-bold">Example 1 (Guided): Find the hypotenuse c</p>
+                            <span id="s3-ex1-badge" class="text-xs bg-cyan-900/50 text-cyan-300 px-3 py-1 rounded-full">Step 1 of 3</span>
+                        </div>
+                        <p class="text-slate-300">Given: <span class="text-white font-bold">a = 3</span>, <span class="text-white font-bold">b = 4</span></p>
+                        <p class="text-slate-400 text-base">Formula: 3² + 4² = c²</p>
+
+                        <!-- Step 1 -->
+                        <div id="ex1-step1" class="flex flex-wrap items-center gap-2 pt-2">
+                            <span class="text-sm text-amber-300 w-full">Step 1: Square both numbers (3² and 4²):</span>
+                            <input type="number" id="ex1-in1a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <span>+</span>
+                            <input type="number" id="ex1-in1b" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <span>= c²</span>
+                            <button onclick="checkEx1Step(1)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div id="ex1-step2" class="hidden flex flex-wrap items-center gap-2 pt-2">
+                            <span class="text-sm text-amber-300 w-full">Step 2: Add them together:</span>
+                            <input type="number" id="ex1-in2" class="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <span>= c²</span>
+                            <button onclick="checkEx1Step(2)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div id="ex1-step3" class="hidden flex flex-wrap items-center gap-2 pt-2">
+                            <span class="text-sm text-amber-300 w-full">Step 3: Take the square root (√25) to find c:</span>
+                            <span>c =</span>
+                            <input type="number" id="ex1-in3" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <button onclick="checkEx1Step(3)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                        </div>
+
+                        <p id="ex1-done" class="hidden text-emerald-400 font-bold pt-2">✓ Great! 3-4-5 is the most famous Pythagorean triple.</p>
+                    </div>
+
+                    <!-- EXAMPLE 2: Guided (Find Missing Leg b: 5-12-13) -->
+                    <div id="s3-ex2" class="hidden bg-slate-900 p-6 rounded-xl border border-slate-700 font-mono text-lg space-y-3 animate-pop">
+                        <div class="flex justify-between items-center">
+                            <p class="text-cyan-400 font-bold">Example 2 (Guided): Find a missing leg b</p>
+                            <span id="s3-ex2-badge" class="text-xs bg-cyan-900/50 text-cyan-300 px-3 py-1 rounded-full">Step 1 of 3</span>
+                        </div>
+                        <p class="text-slate-300">Given: <span class="text-white font-bold">a = 5</span>, <span class="text-white font-bold">c = 13</span> (Hypotenuse)</p>
+                        <p class="text-slate-400 text-base">Formula: 5² + b² = 13²</p>
+
+                        <!-- Step 1 -->
+                        <div id="ex2-step1" class="flex flex-wrap items-center gap-2 pt-2">
+                            <span class="text-sm text-amber-300 w-full">Step 1: Square the known numbers (5² and 13²):</span>
+                            <input type="number" id="ex2-in1a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <span>+ b² =</span>
+                            <input type="number" id="ex2-in1b" class="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <button onclick="checkEx2Step(1)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div id="ex2-step2" class="hidden flex flex-wrap items-center gap-2 pt-2">
+                            <span class="text-sm text-amber-300 w-full">Step 2: Subtract 25 from both sides (169 - 25):</span>
+                            <span>b² =</span>
+                            <input type="number" id="ex2-in2" class="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <button onclick="checkEx2Step(2)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div id="ex2-step3" class="hidden flex flex-wrap items-center gap-2 pt-2">
+                            <span class="text-sm text-amber-300 w-full">Step 3: Take the square root (√144) to find b:</span>
+                            <span>b =</span>
+                            <input type="number" id="ex2-in3" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <button onclick="checkEx2Step(3)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                        </div>
+
+                        <p id="ex2-done" class="hidden text-emerald-400 font-bold pt-2">✓ Awesome! 5-12-13 is another classic triple.</p>
+                    </div>
+
+                    <!-- EXAMPLE 3: Independent (8-15-17) -->
+                    <div id="s3-ex3" class="hidden bg-slate-900 p-6 rounded-xl border border-slate-700 font-mono text-lg space-y-3 animate-pop">
+                        <div class="flex justify-between items-center">
+                            <p class="text-amber-400 font-bold">Example 3 (Your Turn!): Solve on your own</p>
+                            <span class="text-xs bg-amber-900/50 text-amber-300 px-3 py-1 rounded-full">Independent</span>
+                        </div>
+                        <p class="text-slate-300">A right triangle has legs <span class="text-white font-bold">a = 8</span> and <span class="text-white font-bold">b = 15</span>. Find the hypotenuse <span class="text-white font-bold">c</span>.</p>
+            
+                        <div class="flex flex-wrap items-center gap-3 pt-2">
+                            <span>c =</span>
+                            <input type="number" id="ex3-ans" class="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            <button onclick="checkEx3()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-sans font-bold px-5 py-2 rounded transition">Submit Answer</button>
+                        </div>
+                        <p id="ex3-done" class="hidden text-emerald-400 font-bold pt-2">✓ Spot on! 8² + 15² = 64 + 225 = 289, and √289 = 17.</p>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button id="s3-next-btn" onclick="advanceStage(4)" class="hidden bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-8 rounded-lg transition">Go to Practice →</button>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- ================= STAGE 4 ================= -->
+            <div id="stage-4" class="stage-panel hidden max-w-2xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 4: Practice</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 text-center">
+                    <p class="mb-6 text-slate-300">Find the missing side. Type the letter you are finding (<span class="text-cyan-400 font-bold">a</span>, <span class="text-cyan-400 font-bold">b</span>, or <span class="text-cyan-400 font-bold">c</span>) and its value.</p>
+        
+                    <!-- Problem 1: Find c (6 - 8 - 10) -->
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-700 mb-4 flex flex-col items-center">
+                        <svg viewBox="0 0 160 110" class="w-48 h-32 mb-3">
+                            <!-- Right Triangle -->
+                            <polygon points="30,85 120,85 120,20" fill="none" stroke="#38bdf8" stroke-width="3"/>
+                            <!-- 90-degree Right Angle Symbol -->
+                            <polyline points="110,85 110,75 120,75" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                
+                            <!-- Bottom Leg: a = 6 -->
+                            <text x="75" y="102" fill="white" font-size="13" font-weight="bold" text-anchor="middle">a = 6</text>
+                            <!-- Right Vertical Leg: b = 8 -->
+                            <text x="126" y="56" fill="white" font-size="13" font-weight="bold" text-anchor="start">b = 8</text>
+                            <!-- Diagonal Hypotenuse: c = ? -->
+                            <text x="68" y="45" fill="#fef08a" font-size="13" font-weight="bold" text-anchor="end">c = ?</text>
+                        </svg>
+                        <div class="flex gap-2 items-center">
+                            <input type="text" id="p1-letter" maxlength="1" class="w-12 py-1 text-center bg-slate-800 border border-slate-600 rounded text-white font-bold" placeholder="?">
+                            <span class="text-white font-bold">=</span>
+                            <input type="number" id="p1-val" class="w-20 py-1 text-center bg-slate-800 border border-slate-600 rounded text-white font-bold" placeholder="?">
+                        </div>
+                    </div>
+
+                    <!-- Problem 2: Find a (5 - 12 - 13) -->
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-700 mb-4 flex flex-col items-center">
+                        <svg viewBox="0 0 160 110" class="w-48 h-32 mb-3">
+                            <!-- Right Triangle -->
+                            <polygon points="30,85 120,85 120,20" fill="none" stroke="#38bdf8" stroke-width="3"/>
+                            <!-- 90-degree Right Angle Symbol -->
+                            <polyline points="110,85 110,75 120,75" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                
+                            <!-- Bottom Leg: a = ? -->
+                            <text x="75" y="102" fill="#fef08a" font-size="13" font-weight="bold" text-anchor="middle">a = ?</text>
+                            <!-- Right Vertical Leg: b = 12 -->
+                            <text x="126" y="56" fill="white" font-size="13" font-weight="bold" text-anchor="start">b = 12</text>
+                            <!-- Diagonal Hypotenuse: c = 13 -->
+                            <text x="68" y="45" fill="white" font-size="13" font-weight="bold" text-anchor="end">c = 13</text>
+                        </svg>
+                        <div class="flex gap-2 items-center">
+                            <input type="text" id="p2-letter" maxlength="1" class="w-12 py-1 text-center bg-slate-800 border border-slate-600 rounded text-white font-bold" placeholder="?">
+                            <span class="text-white font-bold">=</span>
+                            <input type="number" id="p2-val" class="w-20 py-1 text-center bg-slate-800 border border-slate-600 rounded text-white font-bold" placeholder="?">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end mt-6">
+                        <button onclick="checkStage4()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-8 rounded-lg transition">Submit</button>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- ================= STAGE 5 ================= -->
+            <div id="stage-5" class="stage-panel hidden max-w-5xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 5: The Converse of the Pythagorean Theorem</h2>
+    
+                <!-- PART 1: DISCOVERY (3 Cases + Interactive Triangle Builder) -->
+                <div id="s5-discovery" class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-6">
+                    <p class="text-slate-300">
+                        We know if <span class="font-mono text-cyan-400">a² + b² = c²</span>, it's a <strong>Right</strong> triangle. 
+                        Test these 3 side sets, build each triangle to inspect its largest angle, and classify it!
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Triangle 1: 5, 12, 13 (Right: 169 = 169) -->
+                        <div class="bg-slate-900 p-5 rounded-xl border border-slate-700 text-center flex flex-col justify-between">
+                            <div>
+                                <p class="text-lg font-bold text-cyan-400 mb-1">Triangle 1</p>
+                                <p class="text-xl mb-4 text-white font-mono">Sides: 5, 12, 13</p>
+                                <div class="space-y-2 mb-4 font-mono text-sm">
+                                    <div>a² + b² = <input type="number" id="c1-ls" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-white text-center" placeholder="?"></div>
+                                    <div>c² = <input type="number" id="c1-rs" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-white text-center" placeholder="?"></div>
+                                </div>
+                                <button onclick="buildConverseTriangle(1, 5, 12, 13)" class="w-full bg-slate-700 hover:bg-slate-600 text-cyan-300 text-sm font-semibold py-2 px-3 rounded-lg mb-3 transition">
+                                    📐 Form Triangle
+                                </button>
+                                <svg id="c1-svg" class="w-full h-32 bg-slate-950/60 rounded-lg border border-slate-800 mb-3" viewBox="0 0 200 130"></svg>
+                            </div>
+                            <select id="c1-type" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white">
+                                <option value="">Classify triangle...</option>
+                                <option value="right">Right</option>
+                                <option value="acute">Acute</option>
+                                <option value="obtuse">Obtuse</option>
+                            </select>
+                        </div>
+
+                        <!-- Triangle 2: 4, 5, 7 (Obtuse: 41 < 49) -->
+                        <div class="bg-slate-900 p-5 rounded-xl border border-slate-700 text-center flex flex-col justify-between">
+                            <div>
+                                <p class="text-lg font-bold text-cyan-400 mb-1">Triangle 2</p>
+                                <p class="text-xl mb-4 text-white font-mono">Sides: 4, 5, 7</p>
+                                <div class="space-y-2 mb-4 font-mono text-sm">
+                                    <div>a² + b² = <input type="number" id="c2-ls" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-white text-center" placeholder="?"></div>
+                                    <div>c² = <input type="number" id="c2-rs" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-white text-center" placeholder="?"></div>
+                                </div>
+                                <button onclick="buildConverseTriangle(2, 4, 5, 7)" class="w-full bg-slate-700 hover:bg-slate-600 text-cyan-300 text-sm font-semibold py-2 px-3 rounded-lg mb-3 transition">
+                                    📐 Form Triangle
+                                </button>
+                                <svg id="c2-svg" class="w-full h-32 bg-slate-950/60 rounded-lg border border-slate-800 mb-3" viewBox="0 0 200 130"></svg>
+                            </div>
+                            <select id="c2-type" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white">
+                                <option value="">Classify triangle...</option>
+                                <option value="right">Right</option>
+                                <option value="acute">Acute</option>
+                                <option value="obtuse">Obtuse</option>
+                            </select>
+                        </div>
+
+                        <!-- Triangle 3: 6, 7, 8 (Acute: 85 > 64) -->
+                        <div class="bg-slate-900 p-5 rounded-xl border border-slate-700 text-center flex flex-col justify-between">
+                            <div>
+                                <p class="text-lg font-bold text-cyan-400 mb-1">Triangle 3</p>
+                                <p class="text-xl mb-4 text-white font-mono">Sides: 6, 7, 8</p>
+                                <div class="space-y-2 mb-4 font-mono text-sm">
+                                    <div>a² + b² = <input type="number" id="c3-ls" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-white text-center" placeholder="?"></div>
+                                    <div>c² = <input type="number" id="c3-rs" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-white text-center" placeholder="?"></div>
+                                </div>
+                                <button onclick="buildConverseTriangle(3, 6, 7, 8)" class="w-full bg-slate-700 hover:bg-slate-600 text-cyan-300 text-sm font-semibold py-2 px-3 rounded-lg mb-3 transition">
+                                    📐 Form Triangle
+                                </button>
+                                <svg id="c3-svg" class="w-full h-32 bg-slate-950/60 rounded-lg border border-slate-800 mb-3" viewBox="0 0 200 130"></svg>
+                            </div>
+                            <select id="c3-type" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white">
+                                <option value="">Classify triangle...</option>
+                                <option value="right">Right</option>
+                                <option value="acute">Acute</option>
+                                <option value="obtuse">Obtuse</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button id="s5-check-discovery-btn" onclick="checkStage5Discovery()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-8 rounded-lg transition">
+                            Verify Triangles →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PART 2: AXIOM AI RULE VERIFICATION (Unlocks after Part 1) -->
+                <div id="s5-rule-box" class="hidden bg-slate-900 p-6 rounded-xl border border-cyan-500/50 space-y-4 animate-pop">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🤖</span>
+                        <h3 class="text-lg font-bold text-cyan-400">Axiom AI Check: Write the Converse Rule</h3>
+                    </div>
+                    <p class="text-sm text-slate-300">
+                        Based on what you just discovered, explain the rule comparing <span class="font-mono text-white">a² + b²</span> and <span class="font-mono text-white">c²</span> for <strong>all 3 cases</strong> (Right, Acute, and Obtuse):
+                    </p>
+                    <textarea id="s5-rule-input" rows="3" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white" placeholder="Write your rule covering when a² + b² is equal to, greater than, or less than c²..."></textarea>
+                    <div id="s5-ai-feedback" class="hidden p-3 rounded-lg text-sm"></div>
+                    
+                    <div class="flex justify-end">
+                        <button id="s5-verify-rule-btn" onclick="verifyConverseRuleWithAI()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-6 rounded-lg transition">
+                            Ask Axiom AI to Verify
+                        </button>
+                    </div>
+                </div>
+            
+
+                <!-- PART 3: INDEPENDENT PRACTICE (3 Problems, Unlocks after Axiom AI approves) -->
+                <div id="s5-practice" class="hidden bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-6 animate-pop">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold text-emerald-400">Independent Practice: Classify Without Drawing</h3>
+                        <span class="text-xs bg-emerald-900/50 text-emerald-300 px-3 py-1 rounded-full">3 Problems</span>
+                    </div>
+                    <p class="text-slate-300 text-sm">Use your Converse rule to classify each triangle from its side lengths.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Practice 1: 7, 8, 9 -> 49 + 64 = 113 > 81 (Acute) -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 1</p>
+                            <p class="font-mono text-lg text-cyan-300">7, 8, 9</p>
+                            <select id="s5-p1" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white">
+                                <option value="">Select type...</option>
+                                <option value="right">Right</option>
+                                <option value="acute">Acute</option>
+                                <option value="obtuse">Obtuse</option>
+                            </select>
+                        </div>
+
+                        <!-- Practice 2: 6, 8, 12 -> 36 + 64 = 100 < 144 (Obtuse) -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 2</p>
+                            <p class="font-mono text-lg text-cyan-300">6, 8, 12</p>
+                            <select id="s5-p2" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white">
+                                <option value="">Select type...</option>
+                                <option value="right">Right</option>
+                                <option value="acute">Acute</option>
+                                <option value="obtuse">Obtuse</option>
+                            </select>
+                        </div>
+
+                        <!-- Practice 3: 9, 12, 15 -> 81 + 144 = 225 = 225 (Right) -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 3</p>
+                            <p class="font-mono text-lg text-cyan-300">9, 12, 15</p>
+                            <select id="s5-p3" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white">
+                                <option value="">Select type...</option>
+                                <option value="right">Right</option>
+                                <option value="acute">Acute</option>
+                                <option value="obtuse">Obtuse</option>
+                            </select>
+                        </div>
+
+                        <div class="flex justify-end pt-4">
+                        <button onclick="checkStage5Practice()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg transition">
+                            Complete Stage 5 →
+                        </button>
+                        </div>
+                    </div>
+                </div> <!-- closes #s5-practice -->
+            </div> <!-- closes #stage-5 -->
+            
+           <!-- ================= STAGE 6 ================= -->
+            <div id="stage-6" class="stage-panel hidden max-w-4xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 6: 45-45-90 Triangles</h2>
+    
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-6">
+                    <p class="text-slate-300">
+                        In an isosceles right triangle (45°-45°-90°), both legs are equal (<span class="font-mono text-white">a = b</span>). Let's derive the shortcut for the hypotenuse <span class="font-mono text-cyan-400">c</span>!
+                    </p>
+
+                    <!-- EXAMPLE 1: Guided with Prompts (Legs = 5) -->
+                    <div id="s6-ex1" class="bg-slate-900 p-6 rounded-xl border border-slate-700 font-mono text-lg space-y-3">
+                        <div class="flex justify-between items-center">
+                            <p class="text-cyan-400 font-bold font-sans">Example 1 (Guided): Legs = 5</p>
+                            <span id="s6-ex1-badge" class="text-xs font-sans bg-cyan-900/50 text-cyan-300 px-3 py-1 rounded-full">Step 1 of 4</span>
+                        </div>
+                        <p class="text-slate-400 text-base">Formula: 5² + 5² = c²</p>
+
+                        <!-- Step 1: Square and add -->
+                        <div id="s6-e1-s1" class="space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 1: Square each leg (5²) and add them together:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="s6-e1-1a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>+</span>
+                                <input type="number" id="s6-e1-1b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>=</span>
+                                <input type="number" id="s6-e1-1c" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>= c²</span>
+                                <button onclick="checkS6Ex1(1)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Take square root -->
+                        <div id="s6-e1-s2" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 2: Take the square root of both sides:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c = √</span>
+                                <input type="number" id="s6-e1-2" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS6Ex1(2)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Factor into Perfect Square × 2 -->
+                        <div id="s6-e1-s3" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 3: Break 50 into a <strong>perfect square</strong> times <strong>2</strong> so we can simplify the radical:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c = √(</span>
+                                <input type="number" id="s6-e1-3a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>×</span>
+                                <input type="number" id="s6-e1-3b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>)</span>
+                                <button onclick="checkS6Ex1(3)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Take root of perfect square, leave 2 inside -->
+                        <div id="s6-e1-s4" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 4: Take the square root of the perfect square (√25) outside, and leave 2 inside the root:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c =</span>
+                                <input type="number" id="s6-e1-4a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>√</span>
+                                <input type="number" id="s6-e1-4b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS6Ex1(4)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <p id="s6-e1-done" class="hidden text-emerald-400 font-bold pt-2">✓ c = 5√2! Notice how 5 was our leg length.</p>
+                    </div>
+
+                    <!-- EXAMPLE 2: Guided with Prompts (Legs = 3) -->
+                    <div id="s6-ex2" class="hidden bg-slate-900 p-6 rounded-xl border border-slate-700 font-mono text-lg space-y-3 animate-pop">
+                        <div class="flex justify-between items-center">
+                            <p class="text-cyan-400 font-bold font-sans">Example 2 (Guided): Legs = 3</p>
+                            <span id="s6-ex2-badge" class="text-xs font-sans bg-cyan-900/50 text-cyan-300 px-3 py-1 rounded-full">Step 1 of 4</span>
+                        </div>
+                        <p class="text-slate-400 text-base">Formula: 3² + 3² = c²</p>
+
+                        <!-- Step 1 -->
+                        <div id="s6-e2-s1" class="space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 1: Square each leg (3²) and add them together:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="s6-e2-1a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>+</span>
+                                <input type="number" id="s6-e2-1b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>=</span>
+                                <input type="number" id="s6-e2-1c" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>= c²</span>
+                                <button onclick="checkS6Ex2(1)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div id="s6-e2-s2" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 2: Take the square root of both sides:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c = √</span>
+                                <input type="number" id="s6-e2-2" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS6Ex2(2)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div id="s6-e2-s3" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 3: Break 18 into a <strong>perfect square</strong> times <strong>2</strong>:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c = √(</span>
+                                <input type="number" id="s6-e2-3a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>×</span>
+                                <input type="number" id="s6-e2-3b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>)</span>
+                                <button onclick="checkS6Ex2(3)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div id="s6-e2-s4" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 4: Take the root of the perfect square outside, and leave 2 inside:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c =</span>
+                                <input type="number" id="s6-e2-4a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>√</span>
+                                <input type="number" id="s6-e2-4b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS6Ex2(4)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <p id="s6-e2-done" class="hidden text-emerald-400 font-bold pt-2">✓ c = 3√2! Again, the hypotenuse is just the leg × √2.</p>
+                    </div>
+
+                    <!-- EXAMPLE 3: Unprompted Steps (Legs = 6) -->
+                    <div id="s6-ex3" class="hidden bg-slate-900 p-6 rounded-xl border border-amber-500/40 font-mono text-lg space-y-3 animate-pop">
+                        <div class="flex justify-between items-center">
+                            <p class="text-amber-400 font-bold font-sans">Example 3 (Your Turn!): Legs = 6</p>
+                            <span class="text-xs font-sans bg-amber-900/50 text-amber-300 px-3 py-1 rounded-full">Fill All Steps</span>
+                        </div>
+                        <p class="text-slate-300 font-sans text-sm">Complete the steps on your own without hints:</p>
+                        <p class="text-slate-400 text-base">6² + 6² = c²</p>
+
+                        <div class="space-y-3 pt-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="s6-e3-1a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>+</span>
+                                <input type="number" id="s6-e3-1b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>= c²</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="s6-e3-2" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>= c²</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c = √</span>
+                                <input type="number" id="s6-e3-3" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c = √(</span>
+                                <input type="number" id="s6-e3-4a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>×</span>
+                                <input type="number" id="s6-e3-4b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>)</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>c =</span>
+                                <input type="number" id="s6-e3-5a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>√</span>
+                                <input type="number" id="s6-e3-5b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button id="s6-e3-btn" onclick="checkS6Ex3()" class="bg-amber-600 hover:bg-amber-500 text-white text-sm font-sans font-bold px-6 py-2 rounded-lg transition">Check Steps</button>
+                        </div>
+                        <p id="s6-e3-done" class="hidden text-emerald-400 font-bold pt-2">✓ Nailed it! Pattern confirmed: Hypotenuse = Leg × √2.</p>
+                    </div>
+                                    <!-- AXIOM RULE CHECK: 45-45-90 -->
+                <div id="s6-rule-box" class="hidden bg-slate-900 p-6 rounded-xl border border-purple-500/50 space-y-4 animate-pop mt-6">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🤖</span>
+                        <h3 class="text-lg font-bold text-purple-400">Axiom AI Check: Write the 45-45-90 Rule</h3>
+                    </div>
+                    <p class="text-sm text-slate-300">
+                        Based on Examples 1–3 and your independent practice, write the shortcut rule relating the <strong>leg</strong> and the <strong>hypotenuse</strong> in a 45°-45°-90° triangle:
+                    </p>
+                    <textarea id="s6-rule-input" rows="2" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white" placeholder="e.g., Hypotenuse = Leg × √2 ..."></textarea>
+                    <div id="s6-rule-feedback" class="hidden p-3 rounded-lg text-sm"></div>
+                    <div class="flex justify-end">
+                        <button id="s6-verify-rule-btn" onclick="verifyS6RuleWithAI()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-6 rounded-lg transition">
+                            Ask Axiom AI to Verify & Unlock Stage 7
+                        </button>
+                    </div>
+                </div>
+                </div> <!-- closes main Stage 6 card -->
+                
+                <!-- INDEPENDENT PRACTICE: 3 Problems (Unlocks after Example 3) -->
+                <div id="s6-practice" class="hidden bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-6 animate-pop">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="text-xl font-bold text-emerald-400">Independent Practice: 45-45-90 Shortcut</h3>
+                        <span class="text-xs bg-emerald-900/50 text-emerald-300 px-3 py-1 rounded-full">3 Problems</span>
+                    </div>
+                    <p class="text-slate-300 text-sm">
+                        Use the rule (<strong class="text-white">Hypotenuse = Leg × √2</strong>) to find the hypotenuse for each 45-45-90 triangle. Click <strong>√</strong> or type <code class="text-cyan-300">sqrt(2)</code>.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Problem 1: Legs = 7 -> 7√2 -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 1</p>
+                            <p class="text-sm text-slate-400">Legs = <span class="text-white font-bold font-mono">7</span></p>
+                            <div class="flex justify-center gap-1">
+                                <input type="text" id="s6-p1" class="w-24 text-center bg-slate-800 border border-slate-600 rounded py-1.5 text-white font-mono" placeholder="e.g. 5√2">
+                                <button type="button" onclick="insertRoot('s6-p1')" class="bg-slate-700 hover:bg-slate-600 text-cyan-300 font-bold px-2.5 rounded text-sm" title="Insert √2">√</button>
+                            </div>
+                        </div>
+
+                        <!-- Problem 2: Legs = 10 -> 10√2 -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 2</p>
+                            <p class="text-sm text-slate-400">Legs = <span class="text-white font-bold font-mono">10</span></p>
+                            <div class="flex justify-center gap-1">
+                                <input type="text" id="s6-p2" class="w-24 text-center bg-slate-800 border border-slate-600 rounded py-1.5 text-white font-mono" placeholder="e.g. 5√2">
+                                <button type="button" onclick="insertRoot('s6-p2')" class="bg-slate-700 hover:bg-slate-600 text-cyan-300 font-bold px-2.5 rounded text-sm" title="Insert √2">√</button>
+                            </div>
+                        </div>
+
+                        <!-- Problem 3: Legs = 12 -> 12√2 -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 3</p>
+                            <p class="text-sm text-slate-400">Legs = <span class="text-white font-bold font-mono">12</span></p>
+                            <div class="flex justify-center gap-1">
+                                <input type="text" id="s6-p3" class="w-24 text-center bg-slate-800 border border-slate-600 rounded py-1.5 text-white font-mono" placeholder="e.g. 5√2">
+                                <button type="button" onclick="insertRoot('s6-p3')" class="bg-slate-700 hover:bg-slate-600 text-cyan-300 font-bold px-2.5 rounded text-sm" title="Insert √2">√</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button onclick="checkStage6Practice()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg transition">
+                            Complete Stage 6 →
+                        </button>
+                    </div>
+                </div> <!-- closes #s6-practice -->
+            </div> <!-- closes #stage-6 -->
+
+            <!-- ================= STAGE 7 ================= -->
+            <div id="stage-7" class="stage-panel hidden max-w-4xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 7: 30-60-90 Triangles</h2>
+
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-6">
+                    <p class="text-slate-300">
+                        Let's discover the <strong>30°-60°-90°</strong> triangle shortcut by starting with an <strong>equilateral triangle</strong> (all sides = 6, all angles = 60°).
+                    </p>
+
+                    <!-- INTERACTIVE DIAGRAM & DISCOVERY -->
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-700 text-center space-y-4">
+                        <svg id="s7-triangle-svg" viewBox="0 0 220 160" class="w-64 h-44 mx-auto">
+                            <!-- Equilateral Triangle -->
+                            <polygon points="110,18 190,138 30,138" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+                            <!-- Side labels -->
+                            <text x="60" y="75" fill="#e2e8f0" font-size="14" font-weight="bold">6</text>
+                            <text x="155" y="75" fill="#e2e8f0" font-size="14" font-weight="bold">6</text>
+                            <text id="s7-svg-base" x="110" y="154" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle">6</text>
+                            <!-- Corner angle 60 -->
+                            <text x="45" y="130" fill="#94a3b8" font-size="11">60°</text>
+                            <text x="160" y="130" fill="#94a3b8" font-size="11">60°</text>
+
+                            <!-- Height / Altitude (Hidden until user clicks Draw Height) -->
+                            <g id="s7-svg-height" class="hidden">
+                                <line x1="110" y1="18" x2="110" y2="138" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5"/>
+                                <polyline points="110,126 122,126 122,138" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                                <text x="118" y="88" fill="#f87171" font-size="15" font-weight="bold">h</text>
+                                <text x="95" y="45" fill="#fef08a" font-size="11">30°</text>
+                                <text x="114" y="45" fill="#fef08a" font-size="11">30°</text>
+                            </g>
+
+                            <!-- Split Base Labels (Hidden until user answers bisector question) -->
+                            <g id="s7-svg-split" class="hidden">
+                                <text x="70" y="154" fill="#34d399" font-size="14" font-weight="bold" text-anchor="middle">3</text>
+                                <text x="150" y="154" fill="#34d399" font-size="14" font-weight="bold" text-anchor="middle">3</text>
+                            </g>
+                        </svg>
+
+                        <!-- Step A: Draw Height Button -->
+                        <div id="s7-draw-step">
+                            <p class="text-sm text-slate-300 mb-3">Drop a height (altitude) straight down from the top vertex to the base:</p>
+                            <button onclick="drawS7Height()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-6 rounded-lg transition">
+                                📏 Draw Height (h)
+                            </button>
+                        </div>
+
+                        <!-- Step B: What does the height do to the base? -->
+                        <div id="s7-bisect-step" class="hidden space-y-3 animate-pop">
+                            <p class="text-lg font-bold text-amber-300">What does the height do to the base of this equilateral triangle?</p>
+                            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                                <button onclick="checkS7Bisect(true)" class="bg-slate-800 hover:bg-emerald-700 border border-slate-600 text-white font-semibold py-2 px-5 rounded-lg transition">
+                                    Cuts it into two equal halves
+                                </button>
+                                <button onclick="checkS7Bisect(false)" class="bg-slate-800 hover:bg-red-700 border border-slate-600 text-white font-semibold py-2 px-5 rounded-lg transition">
+                                    Leaves the base unchanged
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Step C: Half of base input -->
+                        <div id="s7-base-step" class="hidden space-y-3 animate-pop">
+                            <p class="text-emerald-400 font-semibold">✓ Correct! The height bisects the base, forming two 30°-60°-90° right triangles.</p>
+                            <p class="text-white">Since the full base was <strong>6</strong>, what is the length of the short leg (half the base)?</p>
+                            <div class="flex justify-center items-center gap-2">
+                                <span>Short leg =</span>
+                                <input type="number" id="s7-base" class="w-20 text-center bg-slate-800 border border-slate-600 rounded py-1 text-white font-mono text-lg" placeholder="?">
+                                <button onclick="checkS7Base()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-1.5 px-5 rounded-lg transition">Check</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EXAMPLE 1: Guided with Prompts (Hypotenuse = 6, Short Leg = 3) -->
+                    <div id="s7-ex1" class="hidden bg-slate-900 p-6 rounded-xl border border-slate-700 font-mono text-lg space-y-3 animate-pop">
+                        <div class="flex justify-between items-center">
+                            <p class="text-cyan-400 font-bold font-sans">Example 1 (Guided): Find Height h (Short leg = 3, Hypotenuse = 6)</p>
+                            <span id="s7-ex1-badge" class="text-xs font-sans bg-cyan-900/50 text-cyan-300 px-3 py-1 rounded-full">Step 1 of 4</span>
+                        </div>
+                        <p class="text-slate-400 text-base">Formula: 3² + h² = 6²</p>
+
+                        <!-- Step 1 -->
+                        <div id="s7-e1-s1" class="space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 1: Square the short leg (3²) and the hypotenuse (6²):</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="s7-e1-1a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>+ h² =</span>
+                                <input type="number" id="s7-e1-1b" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS7Ex1(1)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div id="s7-e1-s2" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 2: Subtract 9 from 36, then write h as a square root:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h² =</span>
+                                <input type="number" id="s7-e1-2a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>→ h = √</span>
+                                <input type="number" id="s7-e1-2b" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS7Ex1(2)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div id="s7-e1-s3" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 3: Break 27 into a <strong>perfect square</strong> times <strong>3</strong>:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h = √(</span>
+                                <input type="number" id="s7-e1-3a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>×</span>
+                                <input type="number" id="s7-e1-3b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>)</span>
+                                <button onclick="checkS7Ex1(3)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div id="s7-e1-s4" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 4: Take the square root of the perfect square (√9) outside, and leave 3 inside:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h =</span>
+                                <input type="number" id="s7-e1-4a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>√</span>
+                                <input type="number" id="s7-e1-4b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS7Ex1(4)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <p id="s7-e1-done" class="hidden text-emerald-400 font-bold pt-2">✓ h = 3√3! Notice how 3 was the short leg.</p>
+                    </div>
+
+                    <!-- EXAMPLE 2: Guided with Prompts (Equilateral side = 10 -> Short leg = 5, Hypotenuse = 10) -->
+                    <div id="s7-ex2" class="hidden bg-slate-900 p-6 rounded-xl border border-slate-700 font-mono text-lg space-y-3 animate-pop">
+                        <div class="flex justify-between items-center">
+                            <p class="text-cyan-400 font-bold font-sans">Example 2 (Guided): Side = 10 (Short leg = 5, Hypotenuse = 10)</p>
+                            <span id="s7-ex2-badge" class="text-xs font-sans bg-cyan-900/50 text-cyan-300 px-3 py-1 rounded-full">Step 1 of 4</span>
+                         </div>
+                        <p class="text-slate-400 text-base">Formula: 5² + h² = 10²</p>
+
+                        <!-- Step 1 -->
+                        <div id="s7-e2-s1" class="space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 1: Square 5 and 10:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="s7-e2-1a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>+ h² =</span>
+                                <input type="number" id="s7-e2-1b" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS7Ex2(1)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div id="s7-e2-s2" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 2: Subtract 25 from 100, then write h as a square root:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h² =</span>
+                                <input type="number" id="s7-e2-2a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>→ h = √</span>
+                                <input type="number" id="s7-e2-2b" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS7Ex2(2)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div id="s7-e2-s3" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 3: Break 75 into a <strong>perfect square</strong> times <strong>3</strong>:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h = √(</span>
+                                <input type="number" id="s7-e2-3a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>×</span>
+                                <input type="number" id="s7-e2-3b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>)</span>
+                                <button onclick="checkS7Ex2(3)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div id="s7-e2-s4" class="hidden space-y-1 pt-2">
+                            <p class="text-sm font-sans text-amber-300">Step 4: Take the square root of the perfect square outside, and leave 3 inside:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h =</span>
+                                <input type="number" id="s7-e2-4a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>√</span>
+                                <input type="number" id="s7-e2-4b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <button onclick="checkS7Ex2(4)" class="ml-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-sans font-bold px-4 py-1.5 rounded transition">Check</button>
+                            </div>
+                        </div>
+
+                        <p id="s7-e2-done" class="hidden text-emerald-400 font-bold pt-2">✓ h = 5√3! The height (long leg) is always Short Leg × √3.</p>
+                    </div>
+
+                    <!-- EXAMPLE 3: Unprompted Steps (Equilateral side = 8 -> Short leg = 4, Hypotenuse = 8) -->
+                    <div id="s7-ex3" class="hidden bg-slate-900 p-6 rounded-xl border border-amber-500/40 font-mono text-lg space-y-3 animate-pop">
+                        <div class="flex justify-between items-center">
+                            <p class="text-amber-400 font-bold font-sans">Example 3 (Your Turn!): Side = 8 (Short leg = 4, Hypotenuse = 8)</p>
+                            <span class="text-xs font-sans bg-amber-900/50 text-amber-300 px-3 py-1 rounded-full">Fill All Steps</span>
+                        </div>
+                        <p class="text-slate-300 font-sans text-sm">Fill in all steps on your own without hints:</p>
+                        <p class="text-slate-400 text-base">4² + h² = 8²</p>
+
+                        <div class="space-y-3 pt-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="s7-e3-1a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>+ h² =</span>
+                                <input type="number" id="s7-e3-1b" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h² =</span>
+                                <input type="number" id="s7-e3-2" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h = √</span>
+                                <input type="number" id="s7-e3-3" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h = √(</span>
+                                <input type="number" id="s7-e3-4a" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>×</span>
+                                <input type="number" id="s7-e3-4b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>)</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>h =</span>
+                                <input type="number" id="s7-e3-5a" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                                <span>√</span>
+                                <input type="number" id="s7-e3-5b" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="?">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button id="s7-e3-btn" onclick="checkS7Ex3()" class="bg-amber-600 hover:bg-amber-500 text-white text-sm font-sans font-bold px-6 py-2 rounded-lg transition">Check Steps</button>
+                        </div>
+                        <p id="s7-e3-done" class="hidden text-emerald-400 font-bold pt-2">✓ Spot on! Pattern confirmed: Hypotenuse = 2 × Short Leg, and Long Leg = Short Leg × √3.</p>
+                    </div>
+                                    <!-- AXIOM RULE CHECK: 30-60-90 -->
+                <div id="s7-rule-box" class="hidden bg-slate-900 p-6 rounded-xl border border-purple-500/50 space-y-4 animate-pop mt-6">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🤖</span>
+                        <h3 class="text-lg font-bold text-purple-400">Axiom AI Check: Write the 30-60-90 Rules</h3>
+                    </div>
+                    <p class="text-sm text-slate-300">
+                        Write the two shortcut rules for a 30°-60°-90° triangle: how the <strong>hypotenuse</strong> relates to the <strong>short leg</strong>, and how the <strong>long leg</strong> relates to the <strong>short leg</strong>:
+                    </p>
+                    <textarea id="s7-rule-input" rows="2" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white" placeholder="e.g., Hypotenuse = 2 × Short Leg, Long Leg = Short Leg × √3 ..."></textarea>
+                    <div id="s7-rule-feedback" class="hidden p-3 rounded-lg text-sm"></div>
+                    <div class="flex justify-end">
+                        <button id="s7-verify-rule-btn" onclick="verifyS7RuleWithAI()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-6 rounded-lg transition">
+                            Ask Axiom AI to Verify & Unlock Stage 8
+                        </button>
+                    </div>
+                </div>
+                </div> <!-- closes main Stage 7 discovery card -->
+
+                <!-- INDEPENDENT PRACTICE: 3 Problems (Unlocks after Example 3) -->
+                <div id="s7-practice" class="hidden bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-6 animate-pop">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="text-xl font-bold text-emerald-400">Independent Practice: 30-60-90 Shortcut</h3>
+                        <span class="text-xs bg-emerald-900/50 text-emerald-300 px-3 py-1 rounded-full">3 Problems</span>
+                    </div>
+                    <p class="text-slate-300 text-sm">
+                        Use the 30°-60°-90° rules (<strong class="text-white">Hypotenuse = 2 × Short Leg</strong> and <strong class="text-white">Long Leg = Short Leg × √3</strong>) to find the missing sides.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Problem 1: Short leg = 7 -> Long leg = 7√3 -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 1</p>
+                            <p class="text-sm text-slate-400">Short leg = <span class="text-white font-bold font-mono">7</span><br>Find the <span class="text-cyan-400">long leg</span>:</p>
+                            <div class="flex justify-center gap-1">
+                                <input type="text" id="s7-p1" class="w-24 text-center bg-slate-800 border border-slate-600 rounded py-1.5 text-white font-mono" placeholder="e.g. 5√3">
+                                <button type="button" onclick="insertRoot3('s7-p1')" class="bg-slate-700 hover:bg-slate-600 text-cyan-300 font-bold px-2.5 rounded text-sm" title="Insert √3">√3</button>
+                            </div>
+                        </div>
+
+                        <!-- Problem 2: Hypotenuse = 18 -> Short leg = 9 -> Long leg = 9√3 -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 2</p>
+                            <p class="text-sm text-slate-400">Hypotenuse = <span class="text-white font-bold font-mono">18</span><br>Find the <span class="text-cyan-400">long leg</span>:</p>
+                            <div class="flex justify-center gap-1">
+                                <input type="text" id="s7-p2" class="w-24 text-center bg-slate-800 border border-slate-600 rounded py-1.5 text-white font-mono" placeholder="e.g. 5√3">
+                                <button type="button" onclick="insertRoot3('s7-p2')" class="bg-slate-700 hover:bg-slate-600 text-cyan-300 font-bold px-2.5 rounded text-sm" title="Insert √3">√3</button>
+                            </div>
+                        </div>
+
+                        <!-- Problem 3: Long leg = 11√3 -> Short leg = 11 -> Hypotenuse = 22 -->
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center space-y-3">
+                            <p class="font-bold text-white">Problem 3</p>
+                            <p class="text-sm text-slate-400">Long leg = <span class="text-white font-bold font-mono">11√3</span><br>Find the <span class="text-amber-400">hypotenuse</span>:</p>
+                            <div class="flex justify-center gap-1">
+                                <input type="number" id="s7-p3" class="w-24 text-center bg-slate-800 border border-slate-600 rounded py-1.5 text-white font-mono" placeholder="?">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button onclick="checkStage7Practice()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg transition">
+                            Go to Reflection →
+                        </button>
+                    </div>
+                </div> <!-- closes #s7-practice -->
+            </div> <!-- closes #stage-7 -->
+
+                        <!-- ================= STAGE 8: REAL-LIFE JOB SITE CAPSTONE ================= -->
+            <div id="stage-8" class="stage-panel hidden max-w-4xl mx-auto animate-pop space-y-6">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Stage 8 of 9 — Real-Life Capstone</span>
+                        <h2 class="text-2xl font-bold text-white">The Axiom Job Site: Civil Engineering Challenge</h2>
+                    </div>
+                    <span id="pyth-cap-progress-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 / 5 Tasks Complete</span>
+                </div>
+
+                <!-- Intro Banner -->
+                <div class="bg-gradient-to-r from-cyan-950/70 via-slate-900 to-emerald-950/70 border border-cyan-500/40 rounded-2xl p-5 flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 flex-shrink-0 text-2xl">
+                        🏗️
+                    </div>
+                    <div>
+                        <p class="text-lg font-bold text-white mb-1">Welcome, Site Engineer!</p>
+                        <p class="text-sm text-slate-200 leading-relaxed">
+                            You have just been hired on the <strong class="text-cyan-300">Axiom Construction &amp; Survey Job Site</strong>. Before the crew can start building, you must verify <strong>5 critical measurements</strong> using everything you learned about right triangles, Pythagorean triples, the Converse, and 45°-45°-90° / 30°-60°-90° triangles. Complete all 5 tasks to approve the site!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 5-Task Progress Dots -->
+                <div class="grid grid-cols-5 gap-2">
+                    <div id="pyth-cap-dot-1" class="flex flex-col items-center gap-1">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">1</div>
+                        <span class="text-[10px] text-slate-400 text-center leading-tight">Ladder</span>
+                    </div>
+                    <div id="pyth-cap-dot-2" class="flex flex-col items-center gap-1">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">2</div>
+                        <span class="text-[10px] text-slate-400 text-center leading-tight">Wall Brace</span>
+                    </div>
+                    <div id="pyth-cap-dot-3" class="flex flex-col items-center gap-1">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">3</div>
+                        <span class="text-[10px] text-slate-400 text-center leading-tight">Roof Truss</span>
+                    </div>
+                    <div id="pyth-cap-dot-4" class="flex flex-col items-center gap-1">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">4</div>
+                        <span class="text-[10px] text-slate-400 text-center leading-tight">Solar Mount</span>
+                    </div>
+                    <div id="pyth-cap-dot-5" class="flex flex-col items-center gap-1">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">5</div>
+                        <span class="text-[10px] text-slate-400 text-center leading-tight">Fence & Cost</span>
+                    </div>
+                </div>
+
+                <!-- Task Cards injected by JS -->
+                <div id="pyth-cap-tasks-container" class="space-y-4"></div>
+
+                <!-- Completion Banner -->
+                <div id="pyth-cap-completion-banner" class="hidden bg-gradient-to-br from-emerald-900/60 to-cyan-900/60 border border-emerald-500/60 rounded-2xl p-6 text-center space-y-4 animate-pop">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/30 border-2 border-emerald-400 flex items-center justify-center text-3xl">
+                        🎉
+                    </div>
+                    <h3 class="text-xl font-bold text-emerald-300">Site Approved!</h3>
+                    <p class="text-sm text-slate-200">All 5 engineering checks passed. The Axiom construction crew can begin building!</p>
+                    <button type="button" onclick="finishPythCapstone()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-xl shadow transition text-base">
+                        Continue to Final Reflection →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ================= STAGE 9 ================= -->
+            <div id="stage-9" class="stage-panel hidden max-w-2xl mx-auto animate-pop">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-4">Stage 9: Capstone Reflection &amp; Report</h2>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-6 space-y-5">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Axiom AI Check: Reflect on the Job Site Capstone</h3>
+                        <p class="text-sm text-slate-300 mt-1">
+                            Explain how you used the Pythagorean Theorem, its converse, and/or the special right triangle shortcuts to solve the 5 Job Site tasks. Which task best showed how these ideas work in the real world?
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-900 p-4 rounded-lg">
+                        <label for="rule-input" class="block text-sm text-slate-400 mb-2">Capstone Reflection:</label>
+                        <textarea id="rule-input" rows="4" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white focus:outline-none focus:border-cyan-500" placeholder="In the Job Site Capstone, I used the Pythagorean Theorem to find the ladder length and brace..."></textarea>
+                        <button onclick="checkRule()" class="mt-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-lg w-full">Check Reflection</button>
+                    </div>
+
+                    <div id="rule-result" class="hidden bg-emerald-900/50 p-4 rounded-lg border border-emerald-500 text-center space-y-4">
+                        <p class="text-emerald-400 font-bold">Axiom says: Great reflection!</p>
+                        <div class="bg-slate-900 p-4 rounded-lg text-left">
+                            <label class="block text-sm text-slate-400 mb-2">Final Note (optional): Anything else you learned or want your teacher to know?</label>
+                            <textarea id="reflection-input" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white h-24 focus:outline-none focus:border-cyan-500" placeholder="Optional final note..."></textarea>
+                        </div>
+                        <button onclick="finishLab()" class="bg-amber-500 hover:bg-amber-400 text-black font-bold py-3 px-8 rounded-lg transition w-full">Complete Lab &amp; Generate PDF</button>
+                    </div>
+                </div>
+            </div>
+        </div> <!--Closes Main Content-->
+    </div> <!--Closes Left Side-->
+
+    <!-- RIGHT SIDE: AI TUTOR CHAT -->
+    <div class="w-80 md:w-96 bg-slate-900 flex flex-col shadow-2xl border-l border-slate-800 z-20 h-full">
+        <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-500 flex items-center justify-center text-white">
+                <img src="chat.png" class="w-8 h-10">
+            </div>
+            <div>
+                <h2 class="text-sm font-bold text-white">Axiom Lab Assistant</h2>
+                <p class="text-[10px] text-cyan-400">Ask me for help at any stage!</p>
+            </div>
+        </div>
+
+        <div id="chat-stream" class="flex-1 p-4 overflow-y-auto space-y-4">
+            <div class="chat-bubble ai">
+                <span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>
+                Welcome to the Pythagoras Lab! Drag the triangles, prove the theorem, and ask me if you get stuck.
+            </div>
+        </div>
+
+        <div class="p-4 bg-slate-950 border-t border-slate-800">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendMessage()" placeholder="Ask Axiom..." class="flex-1 bg-slate-800 text-white text-sm border border-slate-700 rounded-xl px-4 py-2 focus:outline-none focus:border-cyan-500">
+                <button onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-500 text-white p-2 rounded-xl transition">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM MODAL FOR STAGE 1 -->
+    <div id="s1-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-slate-800 p-8 rounded-2xl text-center border border-slate-600 shadow-2xl max-w-md w-full animate-pop">
+            <h3 class="text-xl font-bold text-white mb-4">What are the TWO categories of triangles?</h3>
+            <p class="text-sm text-slate-400 mb-4">Type your answer below.</p>
+            <input type="text" id="s1-modal-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white mb-4 text-center">
+            <button onclick="checkS1Modal()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-6 rounded-lg w-full">Submit</button>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+        
+        let currentStage = 1;
+        let stageData = { stage1: false, stage2: false, stage3: [], stage4: [], stage5: [], stage6: "", stage7: "" };
+
+        async function loadLogoForPdf() {
+            const candidates = ['logobanner.png', 'logo-banner.png', 'logo.png'];
+            for (const file of candidates) {
+                try {
+                    if (location.protocol === 'file:') continue;
+                    const res = await fetch(file);
+                    if (!res.ok) continue;
+                    const blob = await res.blob();
+                    // make sure it's actually an image
+                    if (!blob.type.startsWith('image/')) continue;
+                    return await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.onerror = () => resolve(null);
+                        reader.readAsDataURL(blob);
+                    });
+                } catch (e) {}
+            }
+            return null;
+        }        
+
+        // --- STAGE 1: CLASSIFICATION ---
+        const s1Items = [
+            { id: 'n-eq', text: 'Equilateral', ans: 'eq', color: 'bg-blue-600' },
+            { id: 'n-iso', text: 'Isosceles', ans: 'iso', color: 'bg-blue-600' },
+            { id: 'n-right', text: 'Right', ans: 'right', color: 'bg-blue-600' },
+            { id: 'n-obtuse', text: 'Obtuse', ans: 'obtuse', color: 'bg-blue-600' },
+            { id: 'n-scalene', text: 'Scalene', ans: 'scalene', color: 'bg-blue-600' }
+        ];
+
+        function initStage1() {
+            const pool = document.getElementById('drag-pool');
+            const shuffled = [...s1Items].sort(() => Math.random() - 0.5);
+    
+            pool.innerHTML = shuffled.map(item => `
+                <div class="drag-pool-item ${item.color} text-white px-4 py-2 rounded-lg cursor-grab select-none" 
+                    draggable="true" 
+                    ondragstart="drag(event)" 
+                    ondragend="dragEnd(event)"
+                    id="${item.id}" 
+                    data-ans="${item.ans}">
+                    ${item.text}
+                </div>
+            `).join('');
+        }
+
+        function allowDrop(ev) { 
+            ev.preventDefault(); 
+        }
+
+        function drag(ev) { 
+            ev.dataTransfer.setData("text", ev.currentTarget.id); 
+            ev.currentTarget.style.opacity = '0.5'; 
+        }   
+
+        function dragEnd(ev) {
+        // Restores full visibility if the user misses the dropzone
+            ev.currentTarget.style.opacity = '1';
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const id = ev.dataTransfer.getData("text");
+            const draggedEl = document.getElementById(id);
+            const dropZone = ev.target.closest('.drop-zone'); // Safely finds .drop-zone even if dropping on text inside it
+
+            if (dropZone && draggedEl) {
+                // If there is already a word inside this drop-zone, send it back to #drag-pool
+                const existingWord = dropZone.querySelector('[data-ans]');
+                if (existingWord) {
+                    existingWord.setAttribute('draggable', 'true');
+                    existingWord.classList.add('drag-pool-item', 'cursor-grab');
+                    existingWord.classList.remove('cursor-default', 'w-full', 'text-center', 'scale-90');
+                    document.getElementById('drag-pool').appendChild(existingWord);
+                }
+
+                dropZone.innerHTML = '';
+        
+                // Move the actual element instead of cloning
+                draggedEl.style.opacity = '1';
+                draggedEl.setAttribute('draggable', 'false');
+                draggedEl.classList.remove('drag-pool-item', 'cursor-grab');
+                draggedEl.classList.add('cursor-default', 'w-full', 'text-center', 'scale-90');
+        
+                dropZone.appendChild(draggedEl);
+                dropZone.style.borderStyle = 'solid';
+            }
+        }
+
+
+        function checkStage1() {
+            const zones = document.querySelectorAll('#stage-1 .drop-zone');
+            let correct = 0;
+
+            zones.forEach((zone, index) => {
+                const child = zone.querySelector('[data-ans]');
+                const expectedAns = zone.getAttribute('data-ans');
+                const actualAns = child ? child.getAttribute('data-ans') : null;
+
+                console.log(`Box ${index + 1}: expected="${expectedAns}", got="${actualAns}"`);
+
+                if (child && expectedAns === actualAns) {
+                    zone.style.borderColor = '#10b981';
+                    zone.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+                    correct++;
+                } else {
+                    zone.style.borderColor = '#ef4444';
+                    zone.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                }
+            });
+
+            if (correct === 5) {
+                document.getElementById('s1-modal').classList.remove('hidden');
+            } else {
+                alert("Some matches are incorrect. Look closely at the markings!");
+            }
+        }
+
+
+        function checkS1Modal() {
+            const ans = document.getElementById('s1-modal-input').value.toLowerCase();
+            if (ans.includes('side') && ans.includes('angle')) {
+                stageData.stage1 = true;
+                document.getElementById('s1-modal').classList.add('hidden');
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+                setTimeout(() => advanceStage(2), 500);
+            } else {
+                alert("Look at the definitions again. We classified them by their sides (Scalene, Isosceles, Equilateral) and by their angles (Acute, Right, Obtuse).");
+            }
+        }
+
+        // --- STAGE 2: PROOF ---
+        let dragTarget = null;
+        let offsetX = 0, offsetY = 0;
+
+        const snapPoints = [
+            { x: 0, y: 120, rot: 0, filled: false },     // Bottom-Left corner
+            { x: 40, y: -40, rot: 90, filled: false },   // Top-Left corner
+            { x: 200, y: 0, rot: 180, filled: false },   // Top-Right corner
+            { x: 160, y: 160, rot: 270, filled: false }  // Bottom-Right corner
+        ];
+
+        function initStage2() {
+            const triangles = document.querySelectorAll('.p-triangle');
+            triangles.forEach(t => {
+                t.style.touchAction = 'none';
+                t.style.userSelect = 'none';
+                t.addEventListener('pointerdown', startDragProof);
+            });
+        }
+
+        function startDragProof(e) {
+            // Use currentTarget so clicking inner SVG paths still selects .p-triangle
+            const target = e.currentTarget;
+            if (target.dataset.snapped === 'true') return;
+
+            e.preventDefault();
+            dragTarget = target;
+
+            const rect = dragTarget.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+
+            dragTarget.style.zIndex = 100;
+            const currentRot = parseFloat(dragTarget.dataset.rot) || 0;
+            dragTarget.querySelectorAll('text').forEach(label => {
+                label.style.transformBox = 'fill-box';
+                label.style.transformOrigin = 'center';
+                label.style.transform = `rotate(-${currentRot}deg)`;
+            });
+
+            dragTarget.setPointerCapture(e.pointerId);
+        }
+
+        window.addEventListener('pointermove', (e) => {
+            if (!dragTarget) return;
+            const board = document.getElementById('proof-board').getBoundingClientRect();
+
+            let newX = e.clientX - board.left - offsetX;
+            let newY = e.clientY - board.top - offsetY;
+
+            newX = Math.max(-20, Math.min(newX, board.width - 80));
+            newY = Math.max(-20, Math.min(newY, board.height - 80));
+
+            dragTarget.style.left = `${newX}px`;
+        dragTarget.style.top = `${newY}px`;
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (!dragTarget) return;
+
+        const currentX = parseFloat(dragTarget.style.left) || 0;
+        const currentY = parseFloat(dragTarget.style.top) || 0;
+
+        let snapped = false;
+        // Increased snap radius to 75px so corner drops feel responsive
+        for (let pt of snapPoints) {
+            if (!pt.filled && Math.hypot(currentX - pt.x, currentY - pt.y) < 75) {
+                dragTarget.style.left = `${pt.x}px`;
+                dragTarget.style.top = `${pt.y}px`;
+                dragTarget.style.transform = `rotate(${pt.rot}deg)`;
+                dragTarget.dataset.snapped = 'true';
+                dragTarget.dataset.rot = pt.rot;
+                pt.filled = true;
+                snapped = true;
+                break;
+            }
+        }
+
+        dragTarget.style.zIndex = snapped ? 1 : 10;
+        dragTarget = null;
+        checkProofComplete();
+        });
+
+
+        function checkProofComplete() {
+            if (snapPoints.every(pt => pt.filled)) {
+                document.getElementById('proof-work').classList.remove('hidden');
+            }
+        }
+
+        function checkProof() {
+            const t1 = document.getElementById('s2-t1').value.replace(/\s/g, '').toLowerCase();
+            const t2 = document.getElementById('s2-t2').value.replace(/\s/g, '').toLowerCase();
+            const t3 = document.getElementById('s2-t3').value.replace(/\s/g, '').toLowerCase();
+            const eq1 = document.getElementById('s2-eq1').value.replace(/\s/g, '').toLowerCase();
+            const eq2 = document.getElementById('s2-eq2').value.replace(/\s/g, '').toLowerCase();
+            const exp = document.getElementById('s2-exp').value.replace(/\s/g, '').toLowerCase();
+            const final = document.getElementById('s2-final').value.replace(/\s/g, '').toLowerCase();
+
+            const is2ab = t1 === '2ab' || t1 === '4(1/2ab)' || t1 === '4(ab/2)';
+            const isBigSq = t2 === '(a+b)^2' || t2 === 'a^2+2ab+b^2';
+            const isSmallSq = t3 === 'c^2';
+            const isEqCorrect = (eq1 === '(a+b)^2' && eq2 === 'c^2+2ab') || (eq1 === 'c^2+2ab' && eq2 === '(a+b)^2');
+            const isExpCorrect = exp === 'a^2+2ab+b^2';
+            const isFinalCorrect = final === 'a^2+b^2';
+
+            if (is2ab && isBigSq && isSmallSq && isEqCorrect && isExpCorrect && isFinalCorrect) {
+                document.getElementById('proof-work').classList.add('hidden');
+                document.getElementById('proof-banner').classList.remove('hidden');
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                stageData.stage2 = true;
+            } else {
+                alert("Double check your algebraic expressions. Remember to use ^ for exponents.");
+            }
+        }
+
+        // --- STAGE 3: EXAMPLES ---
+        function lockInputs(containerId) {
+            document.querySelectorAll(`#${containerId} input`).forEach(inp => inp.disabled = true);
+            const btn = document.querySelector(`#${containerId} button`);
+            if (btn) btn.classList.add('hidden');
+        }
+
+        function checkEx1Step(step) {
+            if (step === 1) {
+                const v1 = Number(document.getElementById('ex1-in1a').value);
+                const v2 = Number(document.getElementById('ex1-in1b').value);
+                    if (v1 === 9 && v2 === 16) {
+                        lockInputs('ex1-step1');
+                        document.getElementById('ex1-step2').classList.remove('hidden');
+                        document.getElementById('s3-ex1-badge').textContent = 'Step 2 of 3';
+                    } else {
+                        alert("Remember: 3² means 3 × 3, and 4² means 4 × 4.");
+                    }
+            } else if (step === 2) {
+                const v = Number(document.getElementById('ex1-in2').value);
+                if (v === 25) {
+                    lockInputs('ex1-step2');
+                    document.getElementById('ex1-step3').classList.remove('hidden');
+                    document.getElementById('s3-ex1-badge').textContent = 'Step 3 of 3';
+                } else {
+                    alert("Add 9 + 16.");
+                }
+            } else if (step === 3) {
+                const v = Number(document.getElementById('ex1-in3').value);
+                if (v === 5) {
+                    lockInputs('ex1-step3');
+                    document.getElementById('ex1-done').classList.remove('hidden');
+                    document.getElementById('s3-ex1-badge').textContent = 'Completed ✓';
+                    document.getElementById('s3-ex2').classList.remove('hidden');
+                } else {
+                    alert("What number times itself equals 25?");
+                }
+            }       
+        }
+
+        function checkEx2Step(step) {
+            if (step === 1) {
+                const v1 = Number(document.getElementById('ex2-in1a').value);
+                const v2 = Number(document.getElementById('ex2-in1b').value);
+                if (v1 === 25 && v2 === 169) {
+                    lockInputs('ex2-step1');
+                    document.getElementById('ex2-step2').classList.remove('hidden');
+                     document.getElementById('s3-ex2-badge').textContent = 'Step 2 of 3';
+                } else {
+                    alert("Calculate 5 × 5 and 13 × 13.");
+                }
+            } else if (step === 2) {
+                const v = Number(document.getElementById('ex2-in2').value);
+                if (v === 144) {
+                    lockInputs('ex2-step2');
+                    document.getElementById('ex2-step3').classList.remove('hidden');
+                    document.getElementById('s3-ex2-badge').textContent = 'Step 3 of 3';
+                } else {
+                    alert("Subtract 25 from 169.");
+                }
+            } else if (step === 3) {
+                const v = Number(document.getElementById('ex2-in3').value);
+                if (v === 12) {
+                    lockInputs('ex2-step3');
+                    document.getElementById('ex2-done').classList.remove('hidden');
+                    document.getElementById('s3-ex2-badge').textContent = 'Completed ✓';
+                    document.getElementById('s3-ex3').classList.remove('hidden');
+                } else {
+                    alert("What number times itself equals 144?");
+                }
+            }
+        }
+
+        function checkEx3() {
+        const ans = Number(document.getElementById('ex3-ans').value);
+        if (ans === 17) {
+            lockInputs('s3-ex3');
+            document.getElementById('ex3-done').classList.remove('hidden');
+            document.getElementById('s3-next-btn').classList.remove('hidden');
+            if (typeof stageData !== 'undefined') stageData.stage3 = true;
+                confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
+            } else {
+                alert("Not quite! Use a² + b² = c² with a = 8 and b = 15, then take the square root.");
+            }
+        }
+
+
+        // --- STAGE 4: PRACTICE ---
+        function checkStage4() {
+            const p1l = document.getElementById('p1-letter').value.trim().toLowerCase();
+            const p1v = parseInt(document.getElementById('p1-val').value);
+            const p2l = document.getElementById('p2-letter').value.trim().toLowerCase();
+            const p2v = parseInt(document.getElementById('p2-val').value);
+
+            if (p1l === 'c' && p1v === 10 && p2l === 'a' && p2v === 5) {
+                stageData.stage4 = true;
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+                setTimeout(() => advanceStage(5), 800);
+            } else {
+                alert("Not quite. Check your squares and square roots!");
+            }
+        }
+
+
+        // --- STAGE 5: CONVERSE ---
+        const builtTriangles = { 1: false, 2: false, 3: false };
+
+        function buildConverseTriangle(num, a, b, c) {
+        const svg = document.getElementById(`c${num}-svg`);
+    
+        // Place longest side 'c' flat along the bottom (x: 25 to 175, y: 108)
+        const baseLen = 150;
+        const scale = baseLen / c;
+        const ax = 25, ay = 108;
+        const bx = 175, by = 108;
+
+        // Law of Cosines to place the top vertex accurately for any side lengths (a, b, c)
+        const cosAngleA = (b * b + c * c - a * a) / (2 * b * c);
+        const sinAngleA = Math.sqrt(Math.max(0, 1 - cosAngleA * cosAngleA));
+
+        let cx = ax + b * scale * cosAngleA;
+        let cy = ay - b * scale * sinAngleA;
+
+        // Keep tall triangles neatly inside the viewBox
+        if (cy < 20) {
+            const shrink = (ay - 24) / (ay - cy);
+            cy = ay - (ay - cy) * shrink;
+        }
+
+        const sumSq = a * a + b * b;
+        const cSq = c * c;
+        let color = '#10b981'; // Right (emerald)
+        if (sumSq < cSq) color = '#f59e0b'; // Obtuse (amber)
+        if (sumSq > cSq) color = '#38bdf8'; // Acute (sky blue)
+
+        svg.innerHTML = `
+            <polygon points="${ax},${ay} ${bx},${by} ${cx.toFixed(1)},${cy.toFixed(1)}" 
+                 fill="${color}" fill-opacity="0.35" stroke="${color}" stroke-width="2.5" />
+            <text x="${((ax + cx) / 2 - 8).toFixed(1)}" y="${((ay + cy) / 2).toFixed(1)}" fill="#e2e8f0" font-size="11" font-family="monospace">${b}</text>
+            <text x="${((bx + cx) / 2 + 8).toFixed(1)}" y="${((by + cy) / 2).toFixed(1)}" fill="#e2e8f0" font-size="11" font-family="monospace">${a}</text>
+            <text x="100" y="124" fill="#fef08a" font-size="11" font-family="monospace" text-anchor="middle">c = ${c}</text>
+        `;
+
+        builtTriangles[num] = true;
+        }
+
+        function checkStage5Discovery() {
+            if (!builtTriangles[1] || !builtTriangles[2] || !builtTriangles[3]) {
+                alert("Click 'Form Triangle' on all 3 triangles first so you can visually compare their angles!");
+                return;
+            }
+
+            const c1ls = parseInt(document.getElementById('c1-ls').value);
+            const c1rs = parseInt(document.getElementById('c1-rs').value);
+            const c1type = document.getElementById('c1-type').value;
+
+            const c2ls = parseInt(document.getElementById('c2-ls').value);
+            const c2rs = parseInt(document.getElementById('c2-rs').value);
+            const c2type = document.getElementById('c2-type').value;
+
+            const c3ls = parseInt(document.getElementById('c3-ls').value);
+            const c3rs = parseInt(document.getElementById('c3-rs').value);
+            const c3type = document.getElementById('c3-type').value;
+
+            const t1Ok = c1ls === 169 && c1rs === 169 && c1type === 'right';
+            const t2Ok = c2ls === 41 && c2rs === 49 && c2type === 'obtuse';
+            const t3Ok = c3ls === 85 && c3rs === 64 && c3type === 'acute';
+
+            if (t1Ok && t2Ok && t3Ok) {
+                document.getElementById('s5-check-discovery-btn').classList.add('hidden');
+                document.getElementById('s5-rule-box').classList.remove('hidden');
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+            } else {
+                alert("Double check your squares and classifications:\n• Triangle 1: 5² + 12² vs 13²\n• Triangle 2: 4² + 5² vs 7²\n• Triangle 3: 6² + 7² vs 8²");
+            }
+        }
+
+        async function verifyConverseRuleWithAI() {
+            const rule = document.getElementById('s5-rule-input').value.trim();
+            const feedback = document.getElementById('s5-ai-feedback');
+            const btn = document.getElementById('s5-verify-rule-btn');
+
+            if (rule.length < 15) {
+                alert("Please write a full rule covering all 3 cases (Right, Acute, and Obtuse).");
+                return;
+            }
+
+            feedback.classList.remove('hidden');
+            feedback.className = 'p-3 rounded-lg text-sm bg-slate-800 border border-slate-600 text-slate-300';
+            feedback.innerHTML = `<strong>🤖 Axiom AI:</strong> Reviewing your rule...`;
+            btn.disabled = true;
+
+            const localCheck = () => {
+                const t = rule.toLowerCase();
+                const hasRight = t.includes('right') && (t.includes('equal') || t.includes('='));
+                const hasObtuse = t.includes('obtuse') && (t.includes('less') || t.includes('smaller') || t.includes('<') || t.includes('greater') || t.includes('bigger') || t.includes('>'));
+                const hasAcute = t.includes('acute') && (t.includes('greater') || t.includes('bigger') || t.includes('more') || t.includes('>') || t.includes('less') || t.includes('<'));
+                return hasRight && hasObtuse && hasAcute;
+            };
+
+            let passed = localCheck(); // local check is authoritative so it never gets stuck
+            let aiMessage = passed
+                ? 'Spot on! You accurately covered Right (=), Obtuse (<), and Acute (>). Independent practice is now unlocked below!'
+                : 'Almost there! Make sure your rule clearly states all 3 cases (Right, Obtuse, and Acute) and compares a² + b² to c² for each.';
+
+            try {
+                const response = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_message: `A student wrote this rule for the Converse of the Pythagorean Theorem: "${rule}". Check if they correctly cover all 3 cases (a^2 + b^2 = c^2 is Right, a^2 + b^2 < c^2 is Obtuse, and a^2 + b^2 > c^2 is Acute). Start your reply with "PASS:" if all 3 are right, or "RETRY:" with a short hint if something is missing.`,
+                        problem_text: "Converse of the Pythagorean Theorem rule verification",
+                        correct_answer: "a^2 + b^2 = c^2 Right, a^2 + b^2 < c^2 Obtuse, a^2 + b^2 > c^2 Acute"
+                    })
+                });
+                const data = await response.json();
+                const reply = (data.reply || data.response || data.message || '').trim();
+
+                if (/^PASS\b/i.test(reply)) {
+                    passed = true;
+                    aiMessage = reply.replace(/^PASS:\s*/i, '');
+                } else if (/^RETRY\b/i.test(reply)) {
+                    // Only override to fail if the local check also failed
+                    if (!localCheck()) {
+                        passed = false;
+                        aiMessage = reply.replace(/^RETRY:\s*/i, '');
+                    }
+                }
+                // if reply is generic ("Ask me anything..."), ignore it and keep localCheck result
+            } catch (e) {
+                // keep localCheck result on network failure
+            }
+
+            btn.disabled = false;
+
+            if (passed) {
+                feedback.className = 'p-3 rounded-lg text-sm bg-emerald-900/50 border border-emerald-500 text-emerald-200 animate-pop';
+                feedback.innerHTML = `<strong>🤖 Axiom AI:</strong> ${aiMessage}`;
+                document.getElementById('s5-rule-input').disabled = true;
+                btn.classList.add('hidden');
+                document.getElementById('s5-practice').classList.remove('hidden');
+                confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
+            } else {
+                feedback.className = 'p-3 rounded-lg text-sm bg-amber-900/50 border border-amber-500 text-amber-200 animate-pop';
+                feedback.innerHTML = `<strong>🤖 Axiom AI:</strong> ${aiMessage}`;
+            }
+        }   
+
+
+        function checkStage5Practice() {
+            const p1 = document.getElementById('s5-p1').value;
+            const p2 = document.getElementById('s5-p2').value;
+            const p3 = document.getElementById('s5-p3').value;
+
+            if (p1 === 'acute' && p2 === 'obtuse' && p3 === 'right') {
+                if (typeof stageData !== 'undefined') stageData.stage5 = true;
+                confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => { advanceStage(6); }, 1000);
+            } else {
+                alert("Check your practice classifications!\nCompare a² + b² to c² for each set of sides.");
+            }
+        }
+
+        // --- STAGE 6: 45-45-90 ---
+        function lockS6Row(rowId) {
+            document.querySelectorAll(`#${rowId} input`).forEach(inp => inp.disabled = true);
+            const btn = document.querySelector(`#${rowId} button`);
+            if (btn) btn.classList.add('hidden');
+        }
+
+        function checkS6Ex1(step) {
+            if (step === 1) {
+                const a = Number(document.getElementById('s6-e1-1a').value);
+                const b = Number(document.getElementById('s6-e1-1b').value);
+                const c = Number(document.getElementById('s6-e1-1c').value);
+                if (a === 25 && b === 25 && c === 50) {
+                    lockS6Row('s6-e1-s1');
+                    document.getElementById('s6-e1-s2').classList.remove('hidden');
+                    document.getElementById('s6-ex1-badge').textContent = 'Step 2 of 4';
+                } else {
+                    alert("5² = 25, so 25 + 25 = 50.");
+                }
+            } else if (step === 2) {
+                const val = Number(document.getElementById('s6-e1-2').value);
+                if (val === 50) {
+                    lockS6Row('s6-e1-s2');
+                    document.getElementById('s6-e1-s3').classList.remove('hidden');
+                    document.getElementById('s6-ex1-badge').textContent = 'Step 3 of 4';
+                } else {
+                    alert("Since c² = 50, taking the square root gives c = √50.");
+                }
+            } else if (step === 3) {
+                const a = Number(document.getElementById('s6-e1-3a').value);
+                const b = Number(document.getElementById('s6-e1-3b').value);
+                if (a === 25 && b === 2) {
+                    lockS6Row('s6-e1-s3');
+                    document.getElementById('s6-e1-s4').classList.remove('hidden');
+                    document.getElementById('s6-ex1-badge').textContent = 'Step 4 of 4';
+                } else {
+                    alert("Put the perfect square first and 2 second: 25 × 2 = 50.");
+                }
+            } else if (step === 4) {
+                const outNum = Number(document.getElementById('s6-e1-4a').value);
+                const inNum = Number(document.getElementById('s6-e1-4b').value);
+                if (outNum === 5 && inNum === 2) {
+                    lockS6Row('s6-e1-s4');
+                    document.getElementById('s6-e1-done').classList.remove('hidden');
+                    document.getElementById('s6-ex1-badge').textContent = 'Completed ✓';
+                    document.getElementById('s6-ex2').classList.remove('hidden');
+                } else {
+                    alert("Take the square root of 25 (which is 5) outside, and leave 2 inside!");
+                }
+            }
+        }
+
+        function checkS6Ex2(step) {
+            if (step === 1) {
+                const a = Number(document.getElementById('s6-e2-1a').value);
+                const b = Number(document.getElementById('s6-e2-1b').value);
+                const c = Number(document.getElementById('s6-e2-1c').value);
+                if (a === 9 && b === 9 && c === 18) {
+                    lockS6Row('s6-e2-s1');
+                    document.getElementById('s6-e2-s2').classList.remove('hidden');
+                    document.getElementById('s6-ex2-badge').textContent = 'Step 2 of 4';
+                } else {
+                    alert("3² = 9, so 9 + 9 = 18.");
+                }
+            } else if (step === 2) {
+            const val = Number(document.getElementById('s6-e2-2').value);
+                if (val === 18) {
+                    lockS6Row('s6-e2-s2');
+                    document.getElementById('s6-e2-s3').classList.remove('hidden');
+                    document.getElementById('s6-ex2-badge').textContent = 'Step 3 of 4';
+                } else {
+                    alert("Since c² = 18, c = √18.");
+            }
+            } else if (step === 3) {
+            const a = Number(document.getElementById('s6-e2-3a').value);
+            const b = Number(document.getElementById('s6-e2-3b').value);
+                if (a === 9 && b === 2) {
+                    lockS6Row('s6-e2-s3');
+                    document.getElementById('s6-e2-s4').classList.remove('hidden');
+                    document.getElementById('s6-ex2-badge').textContent = 'Step 4 of 4';
+                } else {
+                    alert("What perfect square times 2 equals 18? (9 × 2)");
+                }
+            } else if (step === 4) {
+            const outNum = Number(document.getElementById('s6-e2-4a').value);
+            const inNum = Number(document.getElementById('s6-e2-4b').value);
+                if (outNum === 3 && inNum === 2) {
+                    lockS6Row('s6-e2-s4');
+                    document.getElementById('s6-e2-done').classList.remove('hidden');
+                    document.getElementById('s6-ex2-badge').textContent = 'Completed ✓';
+                    document.getElementById('s6-ex3').classList.remove('hidden');
+                } else {
+                    alert("Take √9 = 3 outside, and leave 2 inside!");
+                }
+            }
+        }
+
+        function checkS6Ex3() {
+            const s1a = Number(document.getElementById('s6-e3-1a').value);
+            const s1b = Number(document.getElementById('s6-e3-1b').value);
+            const s2 = Number(document.getElementById('s6-e3-2').value);
+            const s3 = Number(document.getElementById('s6-e3-3').value);
+            const s4a = Number(document.getElementById('s6-e3-4a').value);
+            const s4b = Number(document.getElementById('s6-e3-4b').value);
+            const s5a = Number(document.getElementById('s6-e3-5a').value);
+            const s5b = Number(document.getElementById('s6-e3-5b').value);
+
+            if (s1a === 36 && s1b === 36 && s2 === 72 && s3 === 72 && s4a === 36 && s4b === 2 && s5a === 6 && s5b === 2) {
+                document.querySelectorAll('#s6-ex3 input').forEach(inp => inp.disabled = true);
+                document.getElementById('s6-e3-btn').classList.add('hidden');
+                document.getElementById('s6-e3-done').classList.remove('hidden');
+                document.getElementById('s6-practice').classList.remove('hidden');
+                confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
+            } else {
+                alert("Check each step carefully:\n1) 6² + 6²\n2) Sum = c²\n3) c = √72\n4) √(perfect square × 2)\n5) Simplified radical");
+            }
+        }
+
+        function insertRoot(inputId) {
+            const inp = document.getElementById(inputId);
+            inp.value += '√2';
+            inp.focus();
+        }
+
+        function normalizeRoot(str) {
+            return str.replace(/\s/g, '').toLowerCase()
+                .replace('sqrt(2)', '√2').replace('sqrt2', '√2')
+                .replace('sqrt(3)', '√3').replace('sqrt3', '√3');
+        }
+
+        function checkStage6Practice() {
+            const p1 = normalizeRoot(document.getElementById('s6-p1').value);
+            const p2 = normalizeRoot(document.getElementById('s6-p2').value);
+            const p3 = normalizeRoot(document.getElementById('s6-p3').value);
+
+            if (p1 === '7√2' && p2 === '10√2' && p3 === '12√2') {
+                if (typeof stageData !== 'undefined') stageData.stage6 = true;
+                confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+
+                const ruleBox = document.getElementById('s6-rule-box');
+                if (ruleBox) {
+                    ruleBox.classList.remove('hidden');
+                    ruleBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } else {
+                alert("Not quite! Remember: for any 45-45-90 triangle, Hypotenuse = Leg × √2.");
+            }
+        }
+
+        // --- STAGE 7: 30-60-90 ---//
+        function drawS7Height() {
+            document.getElementById('s7-svg-height').classList.remove('hidden');
+            document.getElementById('s7-draw-step').classList.add('hidden');
+            document.getElementById('s7-bisect-step').classList.remove('hidden');
+        }
+
+        function checkS7Bisect(isCorrect) {
+            if (isCorrect) {
+                document.getElementById('s7-bisect-step').classList.add('hidden');
+                document.getElementById('s7-svg-base').classList.add('hidden');
+                document.getElementById('s7-svg-split').classList.remove('hidden');
+                document.getElementById('s7-base-step').classList.remove('hidden');
+            } else {
+                alert("Look at the symmetry of an equilateral triangle—dropping a height straight down splits the base right down the middle!");
+            }
+        }
+
+        function checkS7Base() {
+            const ans = parseInt(document.getElementById('s7-base').value);
+            if (ans === 3) {
+                document.getElementById('s7-base-step').classList.add('hidden');
+                document.getElementById('s7-ex1').classList.remove('hidden');
+            } else {
+                alert("Not quite. The whole base is 6, and the height cuts it in half (6 ÷ 2).");
+            }
+        }
+
+        function lockS7Row(rowId) {
+            document.querySelectorAll(`#${rowId} input`).forEach(inp => inp.disabled = true);
+            const btn = document.querySelector(`#${rowId} button`);
+            if (btn) btn.classList.add('hidden');
+        }
+
+        function checkS7Ex1(step) {
+            if (step === 1) {
+                const a = Number(document.getElementById('s7-e1-1a').value);
+                const b = Number(document.getElementById('s7-e1-1b').value);
+                if (a === 9 && b === 36) {
+                    lockS7Row('s7-e1-s1');
+                    document.getElementById('s7-e1-s2').classList.remove('hidden');
+                    document.getElementById('s7-ex1-badge').textContent = 'Step 2 of 4';
+                } else {
+                    alert("3² = 9 and 6² = 36.");
+                }
+            } else if (step === 2) {
+                const a = Number(document.getElementById('s7-e1-2a').value);
+                const b = Number(document.getElementById('s7-e1-2b').value);
+                if (a === 27 && b === 27) {
+                    lockS7Row('s7-e1-s2');
+                    document.getElementById('s7-e1-s3').classList.remove('hidden');
+                    document.getElementById('s7-ex1-badge').textContent = 'Step 3 of 4';
+                } else {
+                    alert("Subtract 9 from 36: 36 - 9 = 27, so h = √27.");
+                }
+            } else if (step === 3) {
+                const a = Number(document.getElementById('s7-e1-3a').value);
+                const b = Number(document.getElementById('s7-e1-3b').value);
+                if (a === 9 && b === 3) {
+                    lockS7Row('s7-e1-s3');
+                    document.getElementById('s7-e1-s4').classList.remove('hidden');
+                    document.getElementById('s7-ex1-badge').textContent = 'Step 4 of 4';
+                } else {
+                    alert("Put the perfect square first and 3 second: 9 × 3 = 27.");
+                }
+            } else if (step === 4) {
+                const outNum = Number(document.getElementById('s7-e1-4a').value);
+                const inNum = Number(document.getElementById('s7-e1-4b').value);
+                if (outNum === 3 && inNum === 3) {
+                    lockS7Row('s7-e1-s4');
+                    document.getElementById('s7-e1-done').classList.remove('hidden');
+                    document.getElementById('s7-ex1-badge').textContent = 'Completed ✓';
+                    document.getElementById('s7-ex2').classList.remove('hidden');
+                } else {
+                    alert("Take √9 = 3 outside, and leave 3 inside!");
+                }
+            }
+        }
+
+        function checkS7Ex2(step) {
+            if (step === 1) {
+                const a = Number(document.getElementById('s7-e2-1a').value);
+                const b = Number(document.getElementById('s7-e2-1b').value);
+                if (a === 25 && b === 100) {
+                    lockS7Row('s7-e2-s1');
+                    document.getElementById('s7-e2-s2').classList.remove('hidden');
+                    document.getElementById('s7-ex2-badge').textContent = 'Step 2 of 4';
+                } else {
+                    alert("5² = 25 and 10² = 100.");
+                }
+            } else if (step === 2) {
+                const a = Number(document.getElementById('s7-e2-2a').value);
+                const b = Number(document.getElementById('s7-e2-2b').value);
+                if (a === 75 && b === 75) {
+                    lockS7Row('s7-e2-s2');
+                    document.getElementById('s7-e2-s3').classList.remove('hidden');
+                    document.getElementById('s7-ex2-badge').textContent = 'Step 3 of 4';
+                } else {
+                    alert("100 - 25 = 75, so h = √75.");
+                }
+            } else if (step === 3) {
+                const a = Number(document.getElementById('s7-e2-3a').value);
+                const b = Number(document.getElementById('s7-e2-3b').value);
+                if (a === 25 && b === 3) {
+                    lockS7Row('s7-e2-s3');
+                    document.getElementById('s7-e2-s4').classList.remove('hidden');
+                    document.getElementById('s7-ex2-badge').textContent = 'Step 4 of 4';
+                } else {
+                    alert("What perfect square times 3 equals 75? (25 × 3)");
+                }
+            } else if (step === 4) {
+                const outNum = Number(document.getElementById('s7-e2-4a').value);
+                const inNum = Number(document.getElementById('s7-e2-4b').value);
+                if (outNum === 5 && inNum === 3) {
+                    lockS7Row('s7-e2-s4');
+                    document.getElementById('s7-e2-done').classList.remove('hidden');
+                    document.getElementById('s7-ex2-badge').textContent = 'Completed ✓';
+                    document.getElementById('s7-ex3').classList.remove('hidden');
+                } else {
+                    alert("Take √25 = 5 outside, and leave 3 inside!");
+                }
+            }
+        }
+
+        function checkS7Ex3() {
+            const s1a = Number(document.getElementById('s7-e3-1a').value);
+            const s1b = Number(document.getElementById('s7-e3-1b').value);
+            const s2 = Number(document.getElementById('s7-e3-2').value);
+            const s3 = Number(document.getElementById('s7-e3-3').value);
+            const s4a = Number(document.getElementById('s7-e3-4a').value);
+            const s4b = Number(document.getElementById('s7-e3-4b').value);
+            const s5a = Number(document.getElementById('s7-e3-5a').value);
+            const s5b = Number(document.getElementById('s7-e3-5b').value);
+
+            if (s1a === 16 && s1b === 64 && s2 === 48 && s3 === 48 && s4a === 16 && s4b === 3 && s5a === 4 && s5b === 3) {
+                document.querySelectorAll('#s7-ex3 input').forEach(inp => inp.disabled = true);
+                document.getElementById('s7-e3-btn').classList.add('hidden');
+                document.getElementById('s7-e3-done').classList.remove('hidden');
+                document.getElementById('s7-practice').classList.remove('hidden');
+                confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
+            } else {
+                alert("Check each step carefully:\n1) 4² and 8²\n2) Subtract to get h²\n3) h = √48\n4) √(perfect square × 3)\n5) Simplified radical");
+            }
+        }
+
+        function insertRoot3(inputId) {
+            const inp = document.getElementById(inputId);
+            inp.value += '√3';
+            inp.focus();
+        }
+
+        function normalizeRoot3(str) {
+            return str.replace(/\s/g, '').toLowerCase().replace('sqrt(3)', '√3').replace('sqrt3', '√3');
+        }
+
+        function checkStage7Practice() {
+            const p1 = normalizeRoot(document.getElementById('s7-p1').value);
+            const p2 = normalizeRoot(document.getElementById('s7-p2').value);
+            const p3raw = document.getElementById('s7-p3').value.trim();
+            const p3 = Number(p3raw);
+
+            if (p1 === '7√3' && p2 === '9√3' && p3 === 22) {
+                if (typeof stageData !== 'undefined') stageData.stage7 = true;
+                confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+
+                const ruleBox = document.getElementById('s7-rule-box');
+                if (ruleBox) {
+                    ruleBox.classList.remove('hidden');
+                    ruleBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } else {
+                alert("Check your 30-60-90 answers:\n• Long leg = Short Leg × √3\n• Hypotenuse = 2 × Short Leg");
+            }
+        }
+
+        // --- STAGE 8: CAPSTONE ---
+        async function checkRule() {
+            const input = document.getElementById('rule-input');
+            const resultBox = document.getElementById('rule-result');
+            const txt = (input.value || '').trim();
+
+            if (txt.length < 15) {
+                alert("Please write a full reflection on the Job Site Capstone (at least one complete sentence).");
+                return;
+            }
+
+            const low = txt.toLowerCase();
+            const mentionsKeyIdeas =
+                low.includes('pythag') || low.includes('theorem') || low.includes('converse') ||
+                low.includes('triangle') || low.includes('ladder') || low.includes('brace') ||
+                low.includes('truss') || low.includes('solar') || low.includes('fence') ||
+                low.includes('right angle') || low.includes('real');
+
+            if (!mentionsKeyIdeas) {
+                alert("Connect your reflection to the Pythagorean Theorem or one of the Job Site tasks (ladder, brace, roof truss, solar mount, or fence).");
+                return;
+            }
+
+            // Optional Axiom check, but local check is sufficient to unlock
+            resultBox.classList.remove('hidden');
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // --- STAGE 9: FINISH & PDF ---
+        function finishLab() {
+            const reflection = document.getElementById('reflection-input').value.trim();
+            if (reflection.length < 10) { alert("Please write a reflection."); return; }
+            stageData.stage7 = reflection;
+            
+            confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 } });
+            alert("Lab Complete! Click OK to download your 2-page PDF worksheet.");
+            generatePDF();
+        }
+
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const getVal = (id) => {
+                const el = document.getElementById(id);
+                return el ? (el.value || '').trim() : '';
+            };
+            
+            const sanitizeMath = (s) => (s || '')
+                .replace(/\\\(|\\\)|\\\[|\\\]|\$\$?/g, '')
+                .replace(/\\mathrm\{([^}]*)\}/gi, '$1')
+                .replace(/\\text\{([^}]*)\}/gi, '$1')
+                .replace(/\\times/gi, 'x')
+                .replace(/\\circ/gi, '°')
+                .replace(/\^\{?\\?circ\}?/g, '°')
+                .replace(/√\s*(\d+)/g, 'sqrt($1)')
+                .replace(/√/g, 'sqrt')
+                .replace(/×/g, 'x')
+                .replace(/÷/g, '/');
+
+            // --- Safe logo loader (no CORS crash on file://) ---
+            let y = 20
+            const logoDataUrl = await loadLogoForPdf();
+            if (logoDataUrl) {
+                try {
+                    doc.addImage(logoDataUrl, 'PNG', 15, 11, 36, 12);
+                } catch (e) {
+                    console.warn('Logo addImage failed:', e);
+                }
+            }
+
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(16);
+            doc.text("The Pythagoras Lab — Lab Report", 105, 22, { align: "center" });
+
+            doc.setFontSize(11);
+            doc.setFont("calibri", "normal");
+            const studentName = getVal('axiom-student-name');
+            doc.text(`Name: ${studentName || '____________________________'}`, 20, 36);
+            doc.text(`Date: ${new Date().toLocaleDateString()}`, 150, 36);
+            y = 52;
+
+            // --- Helper: write a titled reflection section with page breaks ---
+            const addSection = (title, text) => {
+                if (y > 250) { doc.addPage(); y = 25; }
+                doc.setFont("calibri", "bold");
+                doc.setFontSize(13);
+                doc.text(title, 20, y);
+                y += 8;
+
+                doc.setFont("calibri", "normal");
+                doc.setFontSize(11);
+                const clean = sanitizeMath(text) || '(Not entered)';
+                const lines = doc.splitTextToSize(clean, 170);
+                lines.forEach(line => {
+                    if (y > 270) { doc.addPage(); y = 25; }
+                    doc.text(line, 22, y);
+                    y += 6;
+                });
+                y += 5;
+            };
+
+            // 1) Stage 1 categories (if typed)
+            if (document.getElementById('s1-modal-input') && getVal('s1-modal-input')) {
+                addSection('Stage 1: Triangle Classification — Two Categories', getVal('s1-modal-input'));
+            }
+
+            // 2) Stage 5 Converse rule
+            if (document.getElementById('s5-rule-input')) {
+                addSection('Stage 5: Converse of the Pythagorean Theorem Rule', getVal('s5-rule-input'));
+            }
+
+            // 3) Stage 6 / 7 rules (only if those boxes exist)
+            if (document.getElementById('s6-rule-input')) {
+                addSection('Stage 6: 45°-45°-90° Shortcut Rule', getVal('s6-rule-input'));
+            }
+            if (document.getElementById('s7-rule-input')) {
+                addSection('Stage 7: 30°-60°-90° Shortcut Rules', getVal('s7-rule-input'));
+            }
+
+            // 4) Capstone completion + reflection
+            let capCount = '';
+            try {
+                if (typeof pythCapstoneSolved !== 'undefined' && pythCapstoneSolved && typeof pythCapstoneSolved.size === 'number') {
+                    capCount = `${pythCapstoneSolved.size} / 5 tasks completed`;
+                }
+            } catch (e) {}
+            if (capCount) {
+                if (y > 250) { doc.addPage(); y = 25; }
+                doc.setFont("calibri", "bold");
+                doc.setFontSize(12);
+                doc.text(`Capstone: The Axiom Job Site (${capCount})`, 20, y);
+                y += 8;
+            }
+            addSection('Capstone Reflection: The Axiom Job Site', getVal('rule-input'));
+
+            // 5) Final notes
+            addSection('Final Notes / Reflection', getVal('reflection-input'));
+
+            // ============================================================
+            // PAGE 2+: Practice Problems
+            // ============================================================
+            doc.addPage();
+            y = 25;
+            doc.setFont("calibri", "bold");
+            doc.setFontSize(16);
+            doc.text("Practice Problems (Show Your Work)", 105, y, { align: "center" });
+            y += 14;
+
+            const writeProblemList = (heading, items, startNum) => {
+                if (y > 250) { doc.addPage(); y = 25; }
+                doc.setFont("calibri", "bold");
+                doc.setFontSize(13);
+                doc.text(heading, 20, y);
+                y += 8;
+
+                items.forEach((text, idx) => {
+                    const num = startNum + idx;
+                    doc.setFont("calibri", "normal");
+                    doc.setFontSize(11);
+                    const lines = doc.splitTextToSize(sanitizeMath(`${num}. ${text}`), 170);
+                    // Estimate total height: question lines (6pt each) + answer line + spacing
+                    const blockHeight = (lines.length * 6) + 18;
+
+                    // Move the WHOLE problem (question + answer line) to next page if it won't fit
+                    if (y + blockHeight > 272) {
+                        doc.addPage();
+                        y = 25;
+                    }
+
+                    lines.forEach(line => {
+                        doc.text(line, 22, y);
+                        y += 6;
+                    });
+                    doc.text("Answer: ________________________________________________", 26, y);
+                    y += 12;
+                });
+                y += 4;
+            };
+
+            const regularProblems = [
+                "A right triangle has legs 9 cm and 12 cm. Find the hypotenuse.",
+                "A right triangle has hypotenuse 17 in and one leg 8 in. Find the other leg.",
+                "A triangle has sides 6, 8, and 11. Use the Converse of the Pythagorean Theorem to classify it as acute, right, or obtuse.",
+                "In a 45°-45°-90° triangle, each leg is 5 m. Find the exact length of the hypotenuse.",
+                "In a 30°-60°-90° triangle, the short leg is 4 ft. Find the exact lengths of the long leg and the hypotenuse.",
+                "A rectangular garden is 6 m by 8 m. What is the length of its diagonal path?"
+            ];
+
+            const capstoneProblems = [
+                "Job Site — Ladder Safety: A wall is 15 ft tall. Safety rules require the ladder's base to be 8 ft from the wall. How long must the ladder be?",
+                "Job Site — Roof Truss: A 45°-45°-90° roof corner has two equal legs of 10 ft. What is the exact diagonal rafter length?",
+                "Job Site — Solar Mount: A 30°-60°-90° support has a short leg of 6 ft. Find the exact height of the long vertical leg.",
+                "Job Site — Fence & Budget: A rectangular courtyard is 12 m by 16 m. You install a diagonal fence across it. Fencing costs $5 per meter. Find the diagonal length and the total cost."
+            ];
+
+            writeProblemList("Part A: Right Triangle & Special Triangle Practice", regularProblems, 1);
+            writeProblemList("Part B: Job-Site Capstone-Style Problems", capstoneProblems, 7);
+
+            // --- Footer + Page numbers on all pages ---
+            const totalPages = doc.internal.getNumberOfPages ? doc.internal.getNumberOfPages() : doc.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setFont("calibri", "normal");
+                doc.setFontSize(9);
+                doc.setTextColor(110);
+                doc.text("© 2026 Axiom AI Tutor. Built for IB MYP Educators.", 105, 287, { align: "center" });
+                doc.text(`Page ${i} of ${totalPages}`, 195, 287, { align: "right" });
+            }
+
+            doc.save("Pythagoras_Lab_Worksheet.pdf");
+        }
+
+        // --- NAVIGATION ---
+        function advanceStage(newStage) {
+            document.getElementById(`stage-${currentStage}`).classList.add('hidden');
+            document.getElementById(`dot-${currentStage}`).className = 'stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-emerald-600 text-white transition-colors';
+            
+            currentStage = newStage;
+            
+            const nextPanel = document.getElementById(`stage-${currentStage}`);
+            nextPanel.classList.remove('hidden');
+            document.getElementById(`dot-${currentStage}`).className = 'stage-dot w-8 h-8 rounded-full flex justify-center items-center text-xs font-bold bg-cyan-600 text-white transition-colors';
+            if (newStage === 8 && typeof initPythCapstone === 'function') initPythCapstone();
+        }
+
+        // --- AI CHAT LOGIC ---
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim(); if (!text) return;
+
+            const stream = document.getElementById('chat-stream');
+            const studentMsg = document.createElement('div'); studentMsg.className = 'chat-bubble student'; studentMsg.textContent = text;
+            stream.appendChild(studentMsg); input.value = ''; stream.scrollTop = stream.scrollHeight;
+
+            const typing = document.createElement('div'); typing.className = 'chat-bubble ai text-slate-400 animate-pulse'; typing.textContent = 'Axiom is thinking...';
+            stream.appendChild(typing);
+
+            try {
+                let contextStr = `The student is on Stage ${currentStage} of the Pythagoras Lab. `;
+                if (currentStage === 2) contextStr += `They are trying to prove a^2 + b^2 = c^2 algebraically.`;
+                if (currentStage === 5) contextStr += `They are testing the converse of the theorem.`;
+                
+                const promptWithContext = `${contextStr} They asked: "${text}"`;
+                
+                const response = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: promptWithContext, student_id: "pyth-student", problem_key: "pythagoras-lab", problem_text: contextStr })
+                });
+
+                const data = await response.json();
+                typing.remove();
+
+                const aiMsg = document.createElement('div'); aiMsg.className = 'chat-bubble ai';
+                aiMsg.innerHTML = `<span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>${data.reply}`;
+                stream.appendChild(aiMsg);
+                setTimeout(() => { stream.scrollTop = stream.scrollHeight; }, 100);
+            } catch (err) {
+                typing.remove(); alert("Failed to reach the AI Tutor. The server might be waking up.");
+            }
+        }
+        // ==================================================================
+        // ============ STAGE 8: REAL-LIFE JOB SITE CAPSTONE ================
+        // ==================================================================
+        const PYTH_CAPSTONE_TASKS = [
+            {
+                id: 1,
+                icon: 'building',
+                title: 'Task 1: The Ladder Safety Check',
+                story: 'You need to reach the top of a 12-ft wall. Safety regulations say the base of the ladder must sit 5 ft away from the wall.',
+                question: 'How long must the ladder be? (in ft)',
+                answerLabel: 'Ladder length (ft):',
+                pair: false,
+                check: (n) => !isNaN(n) && Math.abs(n - 13) < 0.01,
+                hint: 'Use a² + b² = c²: 5² + 12² = 25 + 144 = 169, and √169 = 13. It is a 5-12-13 triple!',
+                skill: 'Pythagorean Triples'
+            },
+            {
+                id: 2,
+                icon: 'frame',
+                title: 'Task 2: The Wall Frame Brace',
+                story: 'A rectangular wall frame is 8 ft wide and 6 ft tall. You install a diagonal brace from one bottom corner to the opposite top corner.',
+                question: 'How long is the diagonal brace? (in ft)',
+                answerLabel: 'Brace length (ft):',
+                pair: false,
+                check: (n) => !isNaN(n) && Math.abs(n - 10) < 0.01,
+                hint: '6² + 8² = 36 + 64 = 100, and √100 = 10. This is a 3-4-5 triangle scaled by 2!',
+                skill: 'Pythagorean Theorem'
+            },
+            {
+                id: 3,
+                icon: 'home',
+                title: 'Task 3: The 45°-45°-90° Roof Truss',
+                story: 'A square roof corner has two equal legs of 6 ft meeting at a 90° angle. You need a diagonal rafter connecting their ends.',
+                question: 'What is the exact diagonal length? (Use 6√2 or a decimal to 2 d.p.)',
+                answerLabel: 'Diagonal rafter length:',
+                pair: false,
+                check: (n) => !isNaN(n) && Math.abs(n - 6 * Math.sqrt(2)) < 0.05,
+                hint: 'In a 45°-45°-90° triangle, hypotenuse = leg × √2. Here: 6√2 ft ≈ 8.49 ft.',
+                skill: '45°-45°-90° Triangles'
+            },
+            {
+                id: 4,
+                icon: 'sun',
+                title: 'Task 4: The 30°-60°-90° Solar Mount',
+                story: 'A solar panel support forms a 30°-60°-90° triangle. The short leg (half the base) is 5 ft.',
+                question: 'What is the height of the long vertical leg? (Use 5√3 or a decimal to 2 d.p.)',
+                answerLabel: 'Vertical leg height:',
+                pair: false,
+                check: (n) => !isNaN(n) && Math.abs(n - 5 * Math.sqrt(3)) < 0.05,
+                hint: 'Long leg = short leg × √3 = 5√3 ft ≈ 8.66 ft.',
+                skill: '30°-60°-90° Triangles'
+            },
+            {
+                id: 5,
+                icon: 'fence',
+                title: 'Task 5: The Courtyard Fence & Budget',
+                story: 'A rectangular courtyard with a perfect 90° corner measures 9 m by 12 m. You want to run a diagonal fence across it. Fencing costs $4 per meter.',
+                question: 'Find BOTH the diagonal length and total cost. Enter as: length, cost (e.g. 15, 60)',
+                answerLabel: 'Length (m), Cost ($):',
+                pair: true,
+                check: () => false,
+                checkPair: (nums) => nums.length >= 2 && Math.abs(nums[0] - 15) < 0.01 && Math.abs(nums[1] - 60) < 0.01,
+                hint: 'Diagonal = √(9² + 12²) = √(81 + 144) = √225 = 15 m. Cost = 15 × $4 = $60. Enter: 15, 60',
+                skill: 'Multi-Step & Cost'
+            }
+        ];
+
+        let pythCapstoneSolved = new Set();
+
+        function parsePythCapNumber(str) {
+            if (!str) return NaN;
+            let s = String(str).trim().toLowerCase().replace(/\s+/g, '');
+            s = s.replace(/sqrt\(?(\d+(?:\.\d+)?)\)?/g, '√$1');
+            if (s.includes('√')) {
+                const parts = s.split('√');
+                const coef = parts[0] === '' ? 1 : parseFloat(parts[0]);
+                const rad = parseFloat(parts[1]);
+                if (!isNaN(coef) && !isNaN(rad)) return coef * Math.sqrt(rad);
+            }
+            const numMatch = s.match(/-?\d+(?:\.\d+)?/);
+            return numMatch ? parseFloat(numMatch[0]) : NaN;
+        }
+
+        function renderPythCapstoneTasks() {
+            const container = document.getElementById('pyth-cap-tasks-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            PYTH_CAPSTONE_TASKS.forEach(task => {
+                const solved = pythCapstoneSolved.has(task.id);
+                container.innerHTML += `
+                    <div id="pyth-cap-task-${task.id}" class="bg-slate-800/80 border ${solved ? 'border-emerald-500/50' : 'border-slate-700'} rounded-xl p-5 space-y-4 transition">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-lg ${solved ? 'bg-emerald-500/30 border-emerald-400 text-emerald-300' : 'bg-slate-900 border-slate-700 text-cyan-300'} border flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="${task.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="text-base font-bold text-white">${task.title}</h4>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${solved ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-900 text-slate-400 border border-slate-700'}">${solved ? '✓ Done' : task.skill}</span>
+                                </div>
+                                <p class="text-sm text-slate-300 mt-2 leading-relaxed">${task.story}</p>
+                                <p class="text-sm font-semibold text-amber-200 mt-1">${task.question}</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/60 rounded-lg p-3 flex flex-wrap items-center gap-3">
+                            <label class="text-xs font-bold text-slate-300">${task.answerLabel}</label>
+                            <input type="text" id="pyth-cap-input-${task.id}" ${solved ? 'disabled' : ''} value="${solved ? '✓ Solved' : ''}" class="flex-1 min-w-[200px] bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 font-mono text-base text-white focus:outline-none focus:border-cyan-400" placeholder="${task.pair ? 'value 1, value 2' : 'Enter answer...'}">
+                            <button type="button" onclick="checkPythCapstoneTask(${task.id})" ${solved ? 'disabled' : ''} class="${solved ? 'bg-emerald-700 text-emerald-200 cursor-not-allowed' : 'bg-cyan-600 hover:bg-cyan-500 text-white'} font-bold px-4 py-2 rounded-lg text-sm transition">${solved ? 'Solved ✓' : 'Check'}</button>
+                        </div>
+                        <p id="pyth-cap-fb-${task.id}" class="hidden text-sm font-medium"></p>
+                    </div>
+                `;
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function checkPythCapstoneTask(taskId) {
+            const task = PYTH_CAPSTONE_TASKS.find(t => t.id === taskId);
+            const input = document.getElementById(`pyth-cap-input-${taskId}`);
+            const fb = document.getElementById(`pyth-cap-fb-${taskId}`);
+            const val = input.value.trim();
+            if (!val) {
+                fb.classList.remove('hidden');
+                fb.className = 'text-sm font-bold text-amber-400';
+                fb.textContent = 'Please enter an answer.';
+                return;
+            }
+
+            let correct = false;
+            if (task.pair) {
+                const parts = val.split(/[,\s]+/).map(s => parsePythCapNumber(s)).filter(n => !isNaN(n));
+                correct = task.checkPair(parts);
+            } else {
+                const n = parsePythCapNumber(val);
+                correct = task.check(n);
+            }
+
+            fb.classList.remove('hidden');
+
+            if (correct) {
+                pythCapstoneSolved.add(taskId);
+                fb.className = 'text-sm font-bold text-emerald-400';
+                fb.textContent = `✅ Correct! ${task.hint}`;
+
+                const dot = document.getElementById(`pyth-cap-dot-${taskId}`);
+                if (dot) {
+                    dot.querySelector('div').className = 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-500 text-white border border-emerald-400 shadow-lg shadow-emerald-500/30';
+                }
+
+                const card = document.getElementById(`pyth-cap-task-${taskId}`);
+                if (card) {
+                    card.classList.remove('border-slate-700');
+                    card.classList.add('border-emerald-500/50');
+                    input.disabled = true;
+                    input.value = '✓ Solved';
+                    const btn = card.querySelector('button');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Solved ✓';
+                        btn.className = 'bg-emerald-700 text-emerald-200 cursor-not-allowed font-bold px-4 py-2 rounded-lg text-sm';
+                    }
+                }
+
+                const prog = document.getElementById('pyth-cap-progress-badge');
+                if (prog) prog.textContent = `${pythCapstoneSolved.size} / ${PYTH_CAPSTONE_TASKS.length} Tasks Complete`;
+
+                if (pythCapstoneSolved.size === PYTH_CAPSTONE_TASKS.length) {
+                    if (typeof confetti === 'function') {
+                        confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+                    }
+                    const banner = document.getElementById('pyth-cap-completion-banner');
+                    if (banner) {
+                        banner.classList.remove('hidden');
+                        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            } else {
+                fb.className = 'text-sm font-bold text-rose-400';
+                fb.textContent = `Not quite — Hint: ${task.hint}`;
+            }
+        }
+
+        function initPythCapstone() {
+            pythCapstoneSolved = new Set();
+            const banner = document.getElementById('pyth-cap-completion-banner');
+            if (banner) banner.classList.add('hidden');
+            const prog = document.getElementById('pyth-cap-progress-badge');
+            if (prog) prog.textContent = `0 / ${PYTH_CAPSTONE_TASKS.length} Tasks Complete`;
+
+            for (let i = 1; i <= 5; i++) {
+                const dot = document.getElementById(`pyth-cap-dot-${i}`);
+                if (dot) {
+                    dot.querySelector('div').className = 'w-10 h-10 rounded-full flex justify-center items-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400';
+                }
+            }
+            renderPythCapstoneTasks();
+        }
+
+        function finishPythCapstone() {
+            if (typeof stageData !== 'undefined') {
+                stageData.stage8Capstone = true;
+            }
+            advanceStage(9);
+        }
+
+        window.onload = () => { 
+            if (window.lucide) lucide.createIcons(); 
+            initStage1();
+            initStage2();
+        };
+
+        async function verifyS6RuleWithAI() {
+            const rule = document.getElementById('s6-rule-input').value.trim();
+            const fb = document.getElementById('s6-rule-feedback');
+            const btn = document.getElementById('s6-verify-rule-btn');
+
+            if (rule.length < 10) {
+                alert("Please write the 45-45-90 shortcut rule.");
+                return;
+            }
+
+            fb.classList.remove('hidden');
+            fb.className = 'p-3 rounded-lg text-sm bg-slate-800 border border-slate-600 text-slate-300';
+            fb.innerHTML = `<strong>🤖 Axiom AI:</strong> Reviewing your rule...`;
+            btn.disabled = true;
+
+            const localCheck = () => {
+                const t = rule.toLowerCase();
+                const hasLeg = t.includes('leg') || t.includes('side');
+                const hasSqrt2 = t.includes('√2') || t.includes('sqrt(2)') || t.includes('sqrt2') || t.includes('1.414');
+                const hasHyp = t.includes('hypotenuse') || t.includes('hyp') || t.includes('c =') || t.includes('longest');
+                return hasLeg && hasSqrt2 && hasHyp;
+            };
+
+            let passed = false;
+            let aiMessage = '';
+
+            try {
+                const res = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_message: `A student wrote this rule for 45-45-90 triangles: "${rule}". Check if it correctly states that the hypotenuse equals leg × √2. Start your reply with "PASS:" if correct or "RETRY:" with a short hint if missing.`,
+                        problem_text: "45-45-90 rule verification",
+                        correct_answer: "Hypotenuse = leg × √2"
+                    })
+                });
+                const data = await res.json();
+                aiMessage = (data.reply || data.response || data.message || '').trim();
+
+                if (/^PASS\b/i.test(aiMessage)) {
+                    passed = true;
+                    aiMessage = aiMessage.replace(/^PASS:\s*/i, '');
+                } else if (/^RETRY\b/i.test(aiMessage)) {
+                    passed = false;
+                    aiMessage = aiMessage.replace(/^RETRY:\s*/i, '');
+                } else if (localCheck()) {
+                    passed = true;
+                    aiMessage = 'Spot on! Hypotenuse = Leg × √2. Unlocking Stage 7...';
+                } else {
+                    passed = false;
+                    aiMessage = 'Almost there—mention that the hypotenuse equals the leg times √2.';
+                }
+            } catch (e) {
+                if (localCheck()) {
+                    passed = true;
+                    aiMessage = 'Spot on! Hypotenuse = Leg × √2. Unlocking Stage 7...';
+                } else {
+                    passed = false;
+                    aiMessage = 'Almost there—mention that the hypotenuse equals the leg times √2.';
+                }
+            }
+
+            btn.disabled = false;
+
+            if (passed) {
+                fb.className = 'p-3 rounded-lg text-sm bg-emerald-900/50 border border-emerald-500 text-emerald-200 animate-pop';
+                fb.innerHTML = `<strong>🤖 Axiom AI:</strong> ${aiMessage}`;
+                document.getElementById('s6-rule-input').disabled = true;
+                btn.classList.add('hidden');
+                confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
+                setTimeout(() => advanceStage(7), 1100);
+            } else {
+                fb.className = 'p-3 rounded-lg text-sm bg-amber-900/50 border border-amber-500 text-amber-200 animate-pop';
+                fb.innerHTML = `<strong>🤖 Axiom AI:</strong> ${aiMessage}`;
+            }
+        }
+
+        async function verifyS7RuleWithAI() {
+            const rule = document.getElementById('s7-rule-input').value.trim();
+            const fb = document.getElementById('s7-rule-feedback');
+            const btn = document.getElementById('s7-verify-rule-btn');
+
+            if (rule.length < 10) {
+                alert("Please write both 30-60-90 shortcut rules.");
+                return;
+            }
+
+            fb.classList.remove('hidden');
+            fb.className = 'p-3 rounded-lg text-sm bg-slate-800 border border-slate-600 text-slate-300';
+            fb.innerHTML = `<strong>🤖 Axiom AI:</strong> Reviewing your rules...`;
+            btn.disabled = true;
+
+            const localCheck = () => {
+                const t = rule.toLowerCase();
+                const hasShort = t.includes('short');
+                const hasHyp = (t.includes('hypotenuse') || t.includes('hyp')) && (t.includes('2') || t.includes('twice') || t.includes('double'));
+                const hasSqrt3 = (t.includes('√3') || t.includes('sqrt(3)') || t.includes('sqrt3') || t.includes('1.732')) && (t.includes('long') || t.includes('times') || t.includes('×'));
+                return hasShort && hasHyp && hasSqrt3;
+            };
+
+            let passed = false;
+            let aiMessage = '';
+
+            try {
+                const res = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_message: `A student wrote these 30-60-90 triangle rules: "${rule}". Check if both rules are correct: Hypotenuse = 2 × short leg, and Long leg = short leg × √3. Start your reply with "PASS:" if correct or "RETRY:" with a short hint if missing.`,
+                        problem_text: "30-60-90 rules verification",
+                        correct_answer: "Hypotenuse = 2 × short leg; Long leg = short leg × √3"
+                    })
+                });
+                const data = await res.json();
+                aiMessage = (data.reply || data.response || data.message || '').trim();
+
+                if (/^PASS\b/i.test(aiMessage)) {
+                    passed = true;
+                    aiMessage = aiMessage.replace(/^PASS:\s*/i, '');
+                } else if (/^RETRY\b/i.test(aiMessage)) {
+                    passed = false;
+                    aiMessage = aiMessage.replace(/^RETRY:\s*/i, '');
+                } else if (localCheck()) {
+                    passed = true;
+                    aiMessage = 'Excellent! Hypotenuse = 2 × short leg, and long leg = short leg × √3. Unlocking Stage 8...';
+                } else {
+                    passed = false;
+                    aiMessage = 'Almost there—state both rules: Hypotenuse = 2 × short leg, and long leg = short leg × √3.';
+                }
+            } catch (e) {
+                if (localCheck()) {
+                    passed = true;
+                    aiMessage = 'Excellent! Hypotenuse = 2 × short leg, and long leg = short leg × √3. Unlocking Stage 8...';
+                } else {
+                    passed = false;
+                    aiMessage = 'Almost there—state both rules: Hypotenuse = 2 × short leg, and long leg = short leg × √3.';
+                }
+            }
+
+            btn.disabled = false;
+
+            if (passed) {
+                fb.className = 'p-3 rounded-lg text-sm bg-emerald-900/50 border border-emerald-500 text-emerald-200 animate-pop';
+                fb.innerHTML = `<strong>🤖 Axiom AI:</strong> ${aiMessage}`;
+                document.getElementById('s7-rule-input').disabled = true;
+                btn.classList.add('hidden');
+                confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
+                setTimeout(() => advanceStage(8), 1100);
+            } else {
+                fb.className = 'p-3 rounded-lg text-sm bg-amber-900/50 border border-amber-500 text-amber-200 animate-pop';
+                fb.innerHTML = `<strong>🤖 Axiom AI:</strong> ${aiMessage}`;
+            }
+        }
+                   
+    </script>
+
+<!--AXIOMSAVE / RESUME ENGINE-->
+<script>
+(function () {
+  const LAB_KEY = 'axiom_pythagoras_lab_v1';
+  let autoTimer = null;
+  let debounceTimer = null;
+  let resumePending = false;
+
+  const extraHtmlIds = [
+    'chat-stream',
+    'stage-1',
+    'proof-banner',
+    's5-ai-feedback',
+    'rule-result',
+    'c1-svg', 'c2-svg', 'c3-svg',
+    's1-modal',
+    'pyth-cap-tasks-container',
+    'pyth-cap-completion-banner'
+  ];
+
+  function collectHtmlTargets() {
+    const set = new Set(extraHtmlIds);
+    document.querySelectorAll('[id$="-msg"], [id$="-done"], [id$="-badge"], [id$="-banner"]').forEach(el => {
+      if (el.id) set.add(el.id);
+    });
+    return Array.from(set);
+  }
+
+  function snapshot() {
+    const fields = {};
+    document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+      if (el.id === 'axiom-student-name') return;
+      fields[el.id] = { value: el.value, disabled: el.disabled, checked: el.checked };
+    });
+
+    const classes = {};
+    document.querySelectorAll('[id]').forEach(el => {
+      if (!el.id.startsWith('axiom-')) classes[el.id] = el.className;
+    });
+
+    const html = {};
+    collectHtmlTargets().forEach(id => {
+      const el = document.getElementById(id);
+      if (el) html[id] = el.innerHTML;
+    });
+
+    const triangles = ['t1', 't2', 't3', 't4'].map(id => {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      return {
+        id,
+        left: el.style.left,
+        top: el.style.top,
+        transform: el.style.transform,
+        snapped: el.dataset.snapped || '',
+        className: el.className
+      };
+    }).filter(Boolean);
+
+    const snapFilled = (typeof snapPoints !== 'undefined' && Array.isArray(snapPoints))
+      ? snapPoints.map(p => !!p.filled)
+      : [];
+
+    return {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      studentName: document.getElementById('axiom-student-name')?.value.trim() || '',
+      currentStage: (typeof currentStage !== 'undefined') ? currentStage : 1,
+      stageData: (typeof stageData !== 'undefined') ? JSON.parse(JSON.stringify(stageData)) : {},
+      builtTriangles: (typeof builtTriangles !== 'undefined') ? JSON.parse(JSON.stringify(builtTriangles)) : {},
+      pythCapstoneSolved: (typeof pythCapstoneSolved !== 'undefined' && pythCapstoneSolved instanceof Set)
+          ? Array.from(pythCapstoneSolved) : [], 
+      snapFilled,
+      triangles,
+      fields,
+      classes,
+      html
+    };
+  }
+
+  function restore(snap) {
+    if (!snap || snap.version !== 1) return;
+
+    if (typeof currentStage !== 'undefined' && snap.currentStage) currentStage = snap.currentStage;
+
+    if (typeof stageData !== 'undefined' && snap.stageData) {
+      Object.keys(stageData).forEach(k => { stageData[k] = snap.stageData[k]; });
+    }
+
+    if (typeof builtTriangles !== 'undefined' && snap.builtTriangles) {
+      Object.keys(builtTriangles).forEach(k => { builtTriangles[k] = snap.builtTriangles[k]; });
+    }
+
+    try {
+      if (Array.isArray(snap.pythCapstoneSolved) && typeof pythCapstoneSolved !== 'undefined' && pythCapstoneSolved instanceof Set) {
+        pythCapstoneSolved.clear();
+        snap.pythCapstoneSolved.forEach(id => pythCapstoneSolved.add(Number(id)));
+      }
+    } catch (e) {}
+
+    if (typeof snapPoints !== 'undefined' && Array.isArray(snapPoints) && Array.isArray(snap.snapFilled)) {
+      snapPoints.forEach((p, i) => { p.filled = !!snap.snapFilled[i]; });
+    }
+
+    if (Array.isArray(snap.triangles)) {
+      snap.triangles.forEach(t => {
+        const el = document.getElementById(t.id);
+        if (!el) return;
+        el.style.left = t.left;
+        el.style.top = t.top;
+        el.style.transform = t.transform;
+        el.dataset.snapped = t.snapped;
+        el.className = t.className;
+      });
+    }
+
+    if (snap.html) {
+      Object.entries(snap.html).forEach(([id, htmlStr]) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = htmlStr;
+      });
+    }
+
+    if (snap.fields) {
+      Object.entries(snap.fields).forEach(([id, f]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = f.value;
+        el.disabled = f.disabled;
+        if (f.checked !== undefined) el.checked = f.checked;
+      });
+    }
+
+    if (snap.classes) {
+      Object.entries(snap.classes).forEach(([id, cls]) => {
+        const el = document.getElementById(id);
+        if (el) el.className = cls;
+      });
+    }
+
+    const nameInput = document.getElementById('axiom-student-name');
+    if (nameInput && snap.studentName) nameInput.value = snap.studentName;
+
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function save(showNotice) {
+    try {
+      const data = snapshot();
+      localStorage.setItem(LAB_KEY, JSON.stringify(data));
+      if (showNotice && window.event && window.event.target) {
+        const btn = window.event.target;
+        const old = btn.textContent;
+        btn.textContent = '✅ Saved!';
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      }
+    } catch (e) {
+      console.error('Save failed:', e);
+    }
+  }
+
+  function initBanner() {
+    const raw = localStorage.getItem(LAB_KEY);
+    if (!raw) { resumePending = false; return; }
+
+    try {
+      const snap = JSON.parse(raw);
+      resumePending = true;
+      const banner = document.getElementById('axiom-resume-banner');
+      const nameEl = document.getElementById('axiom-resume-name');
+      const timeEl = document.getElementById('axiom-resume-time');
+      if (nameEl) nameEl.textContent = snap.studentName ? ` (${snap.studentName})` : '';
+      if (timeEl && snap.savedAt) timeEl.textContent = new Date(snap.savedAt).toLocaleString();
+      if (banner) banner.classList.remove('hidden');
+    } catch (e) {
+      resumePending = false;
+    }
+  }
+
+  window.axiomSaveLab = function (showNotice) { save(showNotice); };
+
+  window.axiomResumeLab = function () {
+    const raw = localStorage.getItem(LAB_KEY);
+    if (!raw) return;
+    try {
+      const snap = JSON.parse(raw);
+      restore(snap);
+      resumePending = false;
+      document.getElementById('axiom-resume-banner')?.classList.add('hidden');
+
+      const chat = document.getElementById('chat-stream');
+      if (chat) {
+        chat.innerHTML += `
+          <div class="chat-bubble ai animate-pop">
+            <span class="text-[10px] font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>
+            Welcome back! Your saved progress has been restored.
+          </div>
+        `;
+        chat.scrollTop = chat.scrollHeight;
+      }
+    } catch (e) {
+      console.error('Resume failed:', e);
+    }
+  };
+
+  window.axiomDiscardSavedLab = function () {
+    localStorage.removeItem(LAB_KEY);
+    location.reload();
+  };
+
+  window.axiomClearLab = function () {
+    if (confirm('Start fresh? This will erase saved progress for this lab.')) {
+      localStorage.removeItem(LAB_KEY);
+      location.reload();
+    }
+  };
+
+  function scheduleSave() {
+    if (resumePending) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => save(false), 500);
+  }
+
+  function startAutoSave() {
+    if (autoTimer) clearInterval(autoTimer);
+    autoTimer = setInterval(() => {
+      if (resumePending) return;
+      const hasActivity =
+        document.getElementById('axiom-student-name')?.value.trim() ||
+        (typeof currentStage !== 'undefined' && currentStage > 1) ||
+        (typeof stageData !== 'undefined' && Object.values(stageData).some(v => Array.isArray(v) ? v.length : v));
+
+      if (hasActivity) save(false);
+    }, 3000);
+
+    document.addEventListener('change', scheduleSave);
+    document.addEventListener('input', scheduleSave);
+  }
+
+  window.addEventListener('load', function () {
+    initBanner();
+    startAutoSave();
+  });
+})();
+</script>    
+</body>
+</html>

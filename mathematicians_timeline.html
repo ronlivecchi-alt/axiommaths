@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Axiom Mathematicians Timeline — c. 2000 BCE to Present</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        @keyframes popIn { 0% { opacity: 0; transform: translateY(8px) scale(0.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+        .animate-pop { animation: popIn 0.3s ease-out forwards; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .timeline-node { transition: all 0.2s ease; }
+        .timeline-node:hover { transform: translateY(-2px); }
+        .timeline-node.active { box-shadow: 0 0 0 2px #22d3ee, 0 0 18px rgba(34,211,238,0.35); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i data-lucide="landmark" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-tight text-white">Mathematicians Through Time</h1>
+                    <p class="text-[11px] text-slate-400">c. 2000 BCE → Present • Who invented the math you use?</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="tab-explore-btn" onclick="setMode('explore')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white transition">Timeline Explorer</button>
+                <button id="tab-game-btn" onclick="setMode('game')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">“Who Am I?” Game</button>
+                <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Portal
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- EXPLORE MODE -->
+    <main id="explore-mode" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- INTRO -->
+        <div class="bg-gradient-to-r from-indigo-950/70 via-slate-900 to-cyan-950/50 border border-cyan-500/30 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Culture & Identity</span>
+                <h2 class="text-lg font-bold text-white mt-1">Mathematics has no single birthplace — or face.</h2>
+                <p class="text-sm text-slate-300 mt-1 max-w-3xl leading-relaxed">
+                    Click any era or century node on the timeline to meet the mathematicians from that period, then click a card to open their story, contribution, and a “Try this / Did you know?” prompt.
+                </p>
+            </div>
+            <div class="flex gap-3 text-center shrink-0">
+                <div class="bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-2">
+                    <div id="stat-total" class="text-xl font-bold text-cyan-300">44</div>
+                    <div class="text-[10px] text-slate-400 uppercase">Mathematicians</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-2">
+                    <div id="stat-eras" class="text-xl font-bold text-emerald-300">6</div>
+                    <div class="text-[10px] text-slate-400 uppercase">Eras</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Topic:</span>
+                <button onclick="setTopicFilter('All')" data-topic="All" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-cyan-600 text-white transition">All</button>
+                <button onclick="setTopicFilter('Algebra')" data-topic="Algebra" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Algebra</button>
+                <button onclick="setTopicFilter('Geometry')" data-topic="Geometry" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Geometry</button>
+                <button onclick="setTopicFilter('Number Theory')" data-topic="Number Theory" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Number Theory</button>
+                <button onclick="setTopicFilter('Probability & Statistics')" data-topic="Probability & Statistics" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Probability &amp; Statistics</button>
+                <button onclick="setTopicFilter('Analysis')" data-topic="Analysis" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Analysis / Calculus</button>
+                <button onclick="setTopicFilter('Astronomy')" data-topic="Astronomy" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Astronomy</button>
+                <button onclick="setTopicFilter('Computing')" data-topic="Computing" class="topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Computing</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-800">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                    <input id="search-input" type="text" oninput="renderMathematicians()" placeholder="Search name, region, or contribution..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500">
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400 font-bold">Region:</span>
+                    <select id="region-filter" onchange="renderMathematicians()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500">
+                        <option value="All">All Regions</option>
+                        <option value="Egypt / Greece">Egypt / Greece</option>
+                        <option value="India">India</option>
+                        <option value="China">China</option>
+                        <option value="Japan / East Asia">Japan / East Asia</option>
+                        <option value="Persia / Middle East">Persia / Middle East</option>
+                        <option value="Europe">Europe</option>
+                        <option value="UK / Ireland">UK / Ireland</option>
+                        <option value="Russia / Eastern Europe">Russia / Eastern Europe</option>
+                        <option value="Americas">Americas</option>
+                        <option value="Global">Global / Multiple</option>
+                    </select>
+                </div>
+                <button onclick="resetFilters()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Reset</button>
+            </div>
+        </div>
+
+        <!-- HORIZONTAL TIMELINE -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-cyan-300 flex items-center gap-2">
+                    <i data-lucide="git-commit-horizontal" class="w-4 h-4"></i>
+                    Interactive Timeline — Click an Era or Century
+                </h3>
+                <span id="timeline-selection-label" class="text-xs font-mono text-slate-400">Selected: All Eras</span>
+            </div>
+
+            <div class="overflow-x-auto pb-2 no-scrollbar">
+                <div id="timeline-track" class="flex items-stretch gap-0 min-w-[980px] relative pt-2 pb-4 px-2"></div>
+            </div>
+
+            <!-- Century / Era quick chips -->
+            <div id="century-chips" class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800"></div>
+        </section>
+
+        <!-- RESULTS GRID -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 id="results-heading" class="text-sm font-bold text-white">Showing All Mathematicians</h3>
+                <span id="results-count" class="text-xs text-slate-400"></span>
+            </div>
+            <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- FOOTER CTA -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <h4 class="text-sm font-bold text-emerald-300">Want to use the math they invented?</h4>
+                <p class="text-xs text-slate-400 mt-1">Jump into an Axiom inquiry lab and try it live.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="Pythagoras_lab.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">Pythagoras Lab</a>
+                <a href="area_sa_volume_lab.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">Area / SA / Volume Lab</a>
+                <a href="probability_lab.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">Probability Lab</a>
+                <a href="soh_cah_toa_lab.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">SOH CAH TOA Lab</a>
+            </div>
+        </div>
+    </main>
+
+    <!-- WHO AM I GAME MODE -->
+    <main id="game-mode" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-8 space-y-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Mini-Game</span>
+                    <h2 class="text-lg font-bold text-white">Who Am I?</h2>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-slate-400">Score</div>
+                    <div id="game-score" class="text-lg font-bold text-emerald-400">0 / 0</div>
+                </div>
+            </div>
+
+            <div id="game-clue-box" class="bg-slate-950 border border-slate-800 rounded-xl p-5 space-y-3"></div>
+            <div id="game-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div id="game-feedback" class="hidden text-sm font-semibold p-3 rounded-xl"></div>
+
+            <div class="flex justify-between items-center pt-2">
+                <button onclick="loadGameRound()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl text-sm transition">Next Clue →</button>
+                <button onclick="setMode('explore')" class="text-xs text-slate-400 hover:text-white underline">Back to Timeline Explorer</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- MATHEMATICIAN MODAL -->
+    <div id="math-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-pop">
+            <div id="modal-header" class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-start justify-between gap-3">
+                <div class="flex items-center gap-4">
+                    <div id="modal-portrait" class="w-16 h-16 rounded-xl overflow-hidden border border-slate-700 bg-slate-800 flex items-center justify-center shrink-0"></div>
+                    <div>
+                        <span id="modal-era" class="text-[10px] font-bold uppercase tracking-wider text-cyan-400"></span>
+                        <h3 id="modal-name" class="text-lg font-bold text-white"></h3>
+                        <p id="modal-meta" class="text-xs text-slate-400"></p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <div id="modal-tags" class="flex flex-wrap gap-1.5"></div>
+                <p id="modal-bio" class="text-sm text-slate-200 leading-relaxed"></p>
+
+                <div class="bg-amber-950/40 border border-amber-500/40 rounded-xl p-4 space-y-1">
+                    <div class="text-xs font-bold text-amber-300 uppercase tracking-wide flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Try this / Did you know?
+                    </div>
+                    <p id="modal-didyouknow" class="text-sm text-amber-100 leading-relaxed"></p>
+                </div>
+
+                <div id="modal-axiom-box" class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-cyan-300">Ask Axiom about this mathematician</span>
+                        <button id="modal-ask-btn" onclick="askAxiomAboutCurrent()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                            <i data-lucide="bot" class="w-3.5 h-3.5"></i> Ask Axiom
+                        </button>
+                    </div>
+                    <p id="modal-axiom-response" class="text-xs text-slate-300 leading-relaxed hidden"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+
+        // ============================================================
+        // CURATED DATASET (40+ mathematicians across eras/regions)
+        // You can easily swap in your 40-name file here.
+        // image: "mathematicians/<id>.jpg" -> falls back to initials badge if missing
+        // ============================================================
+        const MATHEMATICIANS = [
+            // ANCIENT (c. 2000 BCE – 500 CE)
+            { id:"baudhayana", name:"Baudhayana", years:"c. 800–740 BCE", region:"India", era:"Ancient", century:"c. 800 BCE", topics:["Geometry","Number Theory"], bio:"An ancient Indian mathematician associated with the Sulba Sutras, texts that gave geometric rules for building altars. He stated a version of the Pythagorean theorem centuries before Pythagoras.", didYouKnow:"Try drawing a 3–4–5 right triangle with rope knots—Baudhayana's rules used rope geometry to make perfect right angles.", image:"mathematicians/baudhayana.jpg"},
+            { id:"thales", name:"Thales of Miletus", years:"c. 624–546 BCE", region:"Egypt / Greece", era:"Ancient", century:"c. 600 BCE", topics:["Geometry","Astronomy"], bio:"One of the first thinkers to seek natural explanations for geometric patterns instead of myths. He used similar triangles to measure the height of pyramids and distance to ships.", didYouKnow:"Try measuring a tall tree's height using its shadow and your own shadow—you're using Thales' similar-triangle idea.", image:"mathematicians/thales.jpg"},
+            { id:"pythagoras", name:"Pythagoras", years:"c. 570–495 BCE", region:"Egypt / Greece", era:"Ancient", century:"c. 500 BCE", topics:["Geometry","Number Theory"], bio:"Founder of a philosophical school that saw numbers as the key to understanding harmony and the cosmos. His name is attached to the relationship between the sides of a right triangle.", didYouKnow:"Check whether 5–12–13 or 8–15–17 forms a right triangle: does a² + b² = c²?", image:"mathematicians/pythagoras.png"},
+            { id:"theano", name:"Theano of Croton", years:"c. 546 BCE", region:"Egypt / Greece", era:"Ancient", century:"c. 500 BCE", topics:["Number Theory","Geometry"], bio:"A Pythagorean philosopher and mathematician, often credited with writing on the golden mean and proportions. She helped preserve and teach the Pythagorean school's mathematical ideas.", didYouKnow:"Look for golden-ratio proportions in architecture or art—ratios like 1 : 1.618.", image:"mathematicians/theano.jpg"},
+            { id:"euclid", name:"Euclid", years:"c. 300 BCE", region:"Egypt / Greece", era:"Ancient", century:"c. 300 BCE", topics:["Geometry","Number Theory"], bio:"Known as the 'Father of Geometry' for organizing geometry into a logical system of definitions, postulates, and proofs in The Elements. His work was used as a textbook for over 2,000 years.", didYouKnow:"Try proving why the angles of any triangle add to 180° using parallel lines—Euclid's proof still works.", image:"mathematicians/euclid.jpg"},
+            { id:"archimedes", name:"Archimedes", years:"c. 287–212 BCE", region:"Egypt / Greece", era:"Ancient", century:"c. 250 BCE", topics:["Geometry","Analysis"], bio:"A brilliant Greek mathematician and inventor who estimated π by trapping a circle between polygons. He also founded early ideas of limits and mechanical leverage.", didYouKnow:"Inscribe a hexagon inside a circle: its perimeter is less than the circle's, helping bound π between 3 and 3.2.", image:"mathematicians/archimedes.jpg"},
+            { id: "eratosthenes", name: "Eratosthenes", years: "c. 276–194 BCE", region: "Egypt / Greece", era: "Ancient", century: "c. 250 BCE", topics: ["Geometry", "Number Theory", "Astronomy"], bio: "A Greek mathematician, geographer, and astronomer in Alexandria who measured the circumference of the Earth using shadows and angles. He also created the Sieve of Eratosthenes, an algorithm for finding prime numbers.", didYouKnow: "Use Eratosthenes' sieve on numbers 1–30: cross out multiples of 2, 3, 5... the remaining numbers are prime!", image: "mathematicians/eratosthenes.jpg"},
+            { id: "pingala", name: "Pingala", years: "c. 300–200 BCE", region: "India", era: "Ancient", century: "c. 250 BCE", topics: ["Number Theory", "Computing", "Algebra"], bio: "An ancient Indian scholar who studied poetic meter and combinatorics, describing early binary-like patterns and the 'Meru-prastara' (an early Pascal's triangle). His work is among the earliest known roots of binary counting and combinatorics.", didYouKnow: "Write a short rhythm using Light (1) and Heavy (2) syllables—Pingala counted how many patterns exist for any length, just like binary strings.", image: "mathematicians/pingala.jpg"},
+            { id:"liuhui", name:"Liu Hui", years:"c. 225–295 CE", region:"China", era:"Ancient", century:"c. 260 CE", topics:["Geometry","Number Theory"], bio:"A Chinese mathematician who wrote an influential commentary on The Nine Chapters on the Mathematical Art. He developed the 'circle-cutting' method to approximate π with remarkable accuracy.", didYouKnow:"Cut a regular polygon with more and more sides—watch its perimeter approach the circumference of a circle.", image:"mathematicians/liuhui.jpg"},
+            { id:"hypatia", name:"Hypatia of Alexandria", years:"c. 355–415 CE", region:"Egypt / Greece", era:"Ancient", century:"c. 400 CE", topics:["Algebra","Geometry","Astronomy"], bio:"A renowned Alexandrian mathematician, astronomer, and teacher—one of the first women mathematicians whose life and work are well documented. She taught and edited texts on geometry and number theory.", didYouKnow:"Hypatia designed astrolabes and hydrometers—early scientific instruments still echoed in modern tools.", image:"mathematicians/hypatia.jpg"},
+            { id: "zuchongzhi", name: "Zu Chongzhi", years: "429–500 CE", region: "China", era: "Ancient", century: "5th c.", topics: ["Geometry", "Astronomy", "Number Theory"], bio: "A Chinese mathematician and astronomer who calculated π between 3.1415926 and 3.1415927—an accuracy that stood unmatched for nearly a thousand years. He also wrote works on astronomical cycles and calendar reform.", didYouKnow: "Check how close 355/113 is to π: 355 ÷ 113 ≈ 3.14159292. Zu Chongzhi called this fraction the 'close ratio'.",image: "mathematicians/zuchongzhi.jpg"},
+
+            // MEDIEVAL / ISLAMIC GOLDEN AGE / CLASSICAL (500–1500)
+            { id:"aryabhata", name:"Aryabhata", years:"476–550 CE", region:"India", era:"Classical & Islamic Golden Age", century:"6th c.", topics:["Algebra","Astronomy","Geometry"], bio:"An Indian mathematician and astronomer who wrote the Aryabhatiya, summarizing place-value arithmetic and trigonometric ideas. He gave an accurate approximation of π and explained eclipses.", didYouKnow:"Try working only in base 10 place value—Aryabhata helped popularize the system we use every day.", image:"mathematicians/aryabhata.jpg"},
+            { id:"brahmagupta", name:"Brahmagupta", years:"598–668 CE", region:"India", era:"Classical & Islamic Golden Age", century:"7th c.", topics:["Algebra","Number Theory","Astronomy"], bio:"An Indian mathematician who formalized rules for zero and negative numbers. He also worked on quadratic equations and cyclic quadrilaterals.", didYouKnow:"Try computing (−3) × (−4) using Brahmagupta's sign rules: negative × negative = positive.", image:"mathematicians/brahmagupta.jpg" },
+            { id:"alkhwarizmi", name:"Al-Khwarizmi", years:"c. 780–850", region:"Persia / Middle East", era:"Classical & Islamic Golden Age", century:"9th c.", topics:["Algebra","Number Theory","Astronomy"], bio:"A Persian mathematician at Baghdad's House of Wisdom, often called the 'Father of Algebra.' His book on restoring and balancing equations gave algebra its name, and his name inspired the word 'algorithm.'", didYouKnow:"The word 'algebra' comes from al-jabr, meaning 'restoring'—solving x² + 10x = 39 by completing the square.", image:"mathematicians/alkhwarizmi.png"},
+            { id:"alkaraji", name:"Al-Karaji", years:"c. 953–1029", region:"Persia / Middle East", era:"Classical & Islamic Golden Age", century:"10th–11th c.", topics:["Algebra","Number Theory"], bio:"A Persian mathematician who advanced algebra by developing systematic rules for polynomial arithmetic and algebraic proofs. He explored binomial coefficients and early inductive reasoning.", didYouKnow:"Expand (a + b)² and (a + b)³—Al-Karaji studied the patterns behind these expansions.", image:"mathematicians/alkaraji.jpg"},
+            { id:"omarkhayyam", name:"Omar Khayyam", years:"1048–1131", region:"Persia / Middle East", era:"Classical & Islamic Golden Age", century:"11th–12th c.", topics:["Algebra","Geometry","Astronomy"], bio:"A Persian mathematician, astronomer, and poet famous for his work on cubic equations using geometry. He also contributed to calendar reform and the binomial expansion.", didYouKnow:"To solve a cubic like x³ + x = 10, Khayyam found intersections of conic sections—parabola and circle.", image:"mathematicians/omarkhayyam.jpg"},
+            { id:"bhaskara", name:"Bhaskara II", years:"1114–1185", region:"India", era:"Classical & Islamic Golden Age", century:"12th c.", topics:["Algebra","Analysis","Astronomy"], bio:"An Indian mathematician whose Lilavati and Bijaganita explored quadratic equations, permutations, and early ideas of derivatives. He gave elegant solutions to equations including Pell-type problems.", didYouKnow:"Try Bhaskara's method for x² − 6x = 0, or explore derivatives to see how he anticipated calculus.", image:"mathematicians/bhaskara.jpg"},
+            { id: "altusi", name: "Nasir al-Din al-Tusi", years: "1201–1274", region: "Persia / Middle East", era: "Classical & Islamic Golden Age", century: "13th c.", topics: ["Geometry", "Astronomy", "Algebra"], bio: "A Persian polymath who helped establish trigonometry as a mathematical field independent of astronomy. He directed the Maragheh observatory and developed a famous geometric device called the Tusi couple.", didYouKnow: "Try sketching a circle rolling inside a larger circle whose radius is double—a point on the inner circle moves in a straight line (the Tusi couple).", image: "mathematicians/altusi.jpeg"},
+            { id:"fibonacci", name:"Fibonacci (Leonardo of Pisa)", years:"c. 1170–1250", region:"Europe", era:"Classical & Islamic Golden Age", century:"13th c.", topics:["Number Theory","Algebra"], bio:"An Italian mathematician who introduced Hindu–Arabic numerals to Europe in Liber Abaci. He is best known today for the Fibonacci sequence and its links to growth patterns.", didYouKnow:"Start with 1, 1 and add adjacent terms: 1, 1, 2, 3, 5, 8... Look for those numbers in pinecones and flower petals.", image:"mathematicians/fibonacci.jpg"},
+            { id:"qinjiushao", name:"Qin Jiushao", years:"c. 1202–1261", region:"China", era:"Classical & Islamic Golden Age", century:"13th c.", topics:["Algebra","Number Theory"], bio:"A Chinese mathematician who wrote the Mathematical Treatise in Nine Sections. He developed a method for solving simultaneous congruences now linked to the Chinese Remainder Theorem.", didYouKnow:"Try finding a number that leaves remainders 2, 3, and 2 when divided by 3, 5, and 7—Qin's method solves systems like this.", image:"mathematicians/qinjiushao.jpg"},
+            { id:"madhava", name:"Madhava of Sangamagrama", years:"c. 1340–1425", region:"India", era:"Classical & Islamic Golden Age", century:"14th–15th c.", topics:["Analysis","Geometry","Astronomy"], bio:"Founder of the Kerala School of astronomy and mathematics, known for infinite series for sine, cosine, and π centuries before European calculus. His work showed early notions of limits and series convergence.", didYouKnow:"See how adding terms of an infinite series gets closer and closer to π—that's Madhava's insight.", image:"mathematicians/madhava.jpg"},
+
+            // RENAISSANCE & SCIENTIFIC REVOLUTION (1500–1700)
+            { id: "leonardo", name: "Leonardo da Vinci", years: "1452–1519", region: "Europe", era: "Renaissance & Scientific Revolution", century: "15th–16th c.", topics: ["Geometry", "Number Theory"], bio: "An Italian artist, engineer, and mathematician who studied proportions, perspective, polyhedra, and the golden ratio. His notebooks explore geometry, mechanics, and patterns in nature.", didYouKnow: "Check the ratio of consecutive Fibonacci numbers (e.g., 8/5, 13/8)—Leonardo explored these proportions in art and anatomy.", image: "mathematicians/leonardo.jpg"},
+            { id:"tartaglia", name:"Niccolò Tartaglia", years:"c. 1500–1557", region:"Europe", era:"Renaissance & Scientific Revolution", century:"16th c.", topics:["Algebra","Geometry"], bio:"An Italian mathematician who found a general method for solving cubic equations. He also worked on ballistics and the geometry of fortifications.", didYouKnow:"Try solving a depressed cubic x³ + px = q—Tartaglia's formula opened the door to higher-degree algebra.", image:"mathematicians/tartaglia.jpg"},
+            { id:"cardano", name:"Gerolamo Cardano", years:"1501–1576", region:"Europe", era:"Renaissance & Scientific Revolution", century:"16th c.", topics:["Algebra","Probability"], bio:"An Italian physician and mathematician who published the cubic and quartic formulas and made early contributions to probability. He also introduced complex numbers cautiously while solving cubics.", didYouKnow:"Roll two dice: Cardano counted outcomes to reason about probabilities—an early step in probability theory.", image:"mathematicians/cardano.jpg"},
+            { id:"viete", name:"François Viète", years:"1540–1603", region:"Europe", era:"Renaissance & Scientific Revolution", century:"16th c.", topics:["Algebra","Geometry"], bio:"A French mathematician who introduced symbolic algebra using letters for unknowns and parameters. This notation let algebra become a general language for solving equations.", didYouKnow:"Write a general quadratic as ax² + bx + c = 0 instead of words—Viète's symbols made algebra universal.", image:"mathematicians/viete.jpg"},
+            { id:"napier", name:"John Napier", years:"1550–1617", region:"UK / Ireland", era:"Renaissance & Scientific Revolution", century:"16th–17th c.", topics:["Algebra","Computing","Astronomy"], bio:"A Scottish mathematician who invented logarithms, turning multiplication into addition for astronomers and navigators. He also popularized the decimal point and early calculating rods.", didYouKnow:"Use logarithms to turn 1000 × 100 into adding log values: 3 + 2 = 5 → 10⁵ = 100,000.", image:"mathematicians/napier.jpg"},
+            { id:"descartes", name:"René Descartes", years:"1596–1650", region:"Europe", era:"Renaissance & Scientific Revolution", century:"17th c.", topics:["Algebra","Geometry"], bio:"A French philosopher and mathematician who connected algebra and geometry through coordinate systems. His Cartesian plane lets equations describe shapes and shapes reveal equations.", didYouKnow:"Plot y = 2x + 1: every point on the line satisfies the equation—bridging algebra and geometry.", image:"mathematicians/descartes.jpg"},
+            { id:"fermat", name:"Pierre de Fermat", years:"1607–1665", region:"Europe", era:"Renaissance & Scientific Revolution", century:"17th c.", topics:["Number Theory","Probability","Analysis"], bio:"A French lawyer and mathematician who made major discoveries in number theory, probability, and early calculus. His 'Last Theorem' remained unproven for over 350 years.", didYouKnow:"Check small n for xⁿ + yⁿ = zⁿ—Fermat claimed no positive integer solutions exist for n > 2.", image:"mathematicians/fermat.jpg"},
+            { id:"pascal", name:"Blaise Pascal", years:"1623–1662", region:"Europe", era:"Renaissance & Scientific Revolution", century:"17th c.", topics:["Probability","Geometry"], bio:"A French mathematician and inventor who helped found probability theory with Fermat and studied Pascal's triangle. He also built early mechanical calculators and explored projective geometry.", didYouKnow:"Build Pascal's triangle: each entry is the sum of the two above—it hides binomial coefficients and probability patterns.", image:"mathematicians/pascal.jpg"},
+            { id: "wallis", name: "John Wallis", years: "1616–1703", region: "UK / Ireland",era: "Renaissance & Scientific Revolution", century: "17th c.", topics: ["Analysis", "Algebra", "Number Theory"], bio: "An English mathematician who helped develop early calculus and introduced the familiar ∞ symbol for infinity. He also made important contributions to algebra and cryptography.", didYouKnow: "Try writing negative and fractional exponents using Wallis's notation—like 2⁻¹ = 1/2—and see how patterns extend.", image: "mathematicians/wallis.jpg"},
+            
+            // 17th–18th (Enlightenment / Calculus)
+            { id:"newton", name:"Isaac Newton", years:"1643–1727", region:"UK / Ireland", era:"17th–18th Century", century:"17th–18th c.", topics:["Analysis","Geometry","Astronomy"], bio:"An English mathematician and physicist who developed calculus and laws of motion and gravitation. His work showed how mathematics can describe change and motion across the universe.", didYouKnow:"Think about a falling object: its speed changes continuously—calculus measures that rate of change.", image:"mathematicians/newton.jpg"},
+            { id:"leibniz", name:"Gottfried Wilhelm Leibniz", years:"1646–1716", region:"Europe", era:"17th–18th Century", century:"17th–18th c.", topics:["Analysis","Computing","Number Theory"], bio:"A German polymath who independently developed calculus and created the notation dy/dx and ∫ we still use. He also envisioned binary arithmetic and symbolic logic.", didYouKnow:"Try writing 13 in binary: 1101₂—Leibniz saw binary as a powerful counting system.", image:"mathematicians/leibniz.jpg"},
+            {id: "bernoulli", name: "Jacob & Johann Bernoulli", years: "1654–1705 / 1667–1748", region: "Europe", era: "17th–18th Century", century: "17th–18th c.", topics: ["Probability & Statistics", "Analysis", "Number Theory"], bio: "Swiss brothers who helped launch calculus and probability as modern fields. Jacob studied Bernoulli trials, the law of large numbers, and Bernoulli numbers, while Johann solved the famous brachistochrone (fastest curve) problem.", didYouKnow: "Flip a coin 10 times and track the fraction of heads—Jacob Bernoulli showed how that fraction approaches 50% as trials grow (the Law of Large Numbers).", image: "mathematicians/bernoulli.jpg"},
+            { id:"emilieduchatelet", name:"Émilie du Châtelet", years:"1706–1749", region:"Europe", era:"17th–18th Century", century:"18th c.", topics:["Analysis","Astronomy"], bio:"A French mathematician and physicist who translated and expanded Newton's Principia, adding her own analysis of energy. She helped make calculus and Newtonian physics accessible in France.", didYouKnow:"Compare kinetic energy ideas: du Châtelet argued energy depends on v², not just speed v.", image:"mathematicians/emilieduchatelet.jpg" },
+            { id:"euler", name:"Leonhard Euler", years:"1707–1783", region:"Europe", era:"17th–18th Century", century:"18th c.", topics:["Analysis","Number Theory","Geometry"], bio:"A prolific Swiss mathematician who shaped modern notation (e, i, π, f(x), Σ) and founded graph theory. He worked across calculus, number theory, mechanics, and topology.", didYouKnow:"Can you cross all seven bridges of Königsberg once? Euler proved it's impossible—launching graph theory.", image:"mathematicians/euler.png" },
+            { id:"agnesi", name:"Maria Gaetana Agnesi", years:"1718–1799", region:"Europe", era:"17th–18th Century", century:"18th c.", topics:["Analysis","Geometry"], bio:"An Italian mathematician who wrote the first comprehensive calculus textbook and studied the 'witch of Agnesi' curve. She was also a noted humanitarian and academic.", didYouKnow:"Sketch the curve y = a³ / (x² + a²)—the 'witch of Agnesi'—and watch it peak smoothly at x = 0.", image:"mathematicians/agnesi.jpg" },
+            { id: "banneker", name: "Benjamin Banneker", years: "1731–1806", region: "Americas", era: "17th–18th Century", century: "18th c.", topics: ["Astronomy", "Number Theory", "Algebra"], bio: "A self-taught African American mathematician, astronomer, and author who built an accurate wooden clock and published almanacs with calculated eclipse and tide predictions. His work challenged racial barriers in early American science.", didYouKnow: "Try tracking moon phases or making a simple sundial/clock gear calculation—Banneker calculated astronomical tables by hand.", image: "mathematicians/banneker.jpg"},
+            { id: "sekitakakazu", name: "Seki Takakazu", years: "1642–1708", region: "Japan / East Asia", era: "17th–18th Century", century: "17th–18th c.", topics: ["Algebra", "Analysis", "Geometry"], bio: "A Japanese mathematician of the wasan tradition who independently discovered determinants and early calculus-like methods for finding areas and roots. His work showed deep mathematical creativity in isolation from European texts.", didYouKnow: "Seki studied how signs and permutations behave in equations—try finding the area of a curved polygon using approximation steps.", image: "mathematicians/sekitakakazu.png"},
+
+            // 19th CENTURY
+            { id:"gauss", name:"Carl Friedrich Gauss", years:"1777–1855", region:"Europe", era:"19th Century", century:"19th c.", topics:["Number Theory","Geometry","Probability & Statistics"], bio:"A German mathematician known as the 'Prince of Mathematicians,' who advanced number theory, statistics, and non-Euclidean geometry. He proved the fundamental theorem of algebra and developed the normal distribution.", didYouKnow:"Add 1 + 2 + ... + 100 quickly: Gauss paired 1+100, 2+99... giving 50 × 101 = 5050.", image:"mathematicians/gauss.jpg"},
+            { id:"somerville", name:"Mary Somerville", years:"1780–1872", region:"UK / Ireland", era:"19th Century", century:"19th c.", topics:["Algebra","Astronomy","Analysis"], bio:"A Scottish science writer and mathematician who translated and explained advanced mathematics for wide audiences. She was one of the first women elected to honorary scientific societies.", didYouKnow:"Explore how variables and equations model planets—Somerville helped popularize mathematical astronomy.", image:"mathematicians/somerville.jpg"},
+            { id:"germain", name:"Sophie Germain", years:"1776–1831", region:"Europe", era:"19th Century", century:"19th c.", topics:["Number Theory","Geometry"], bio:"A French mathematician who made important contributions to number theory and the theory of elasticity. She corresponded with Gauss under a male pseudonym and developed results toward Fermat's Last Theorem.", didYouKnow:"Check primes p where 2p + 1 is also prime—Germain primes connect number theory to FLT.", image:"mathematicians/germain.jpg"},
+            { id:"lovelace", name:"Ada Lovelace", years:"1815–1852", region:"UK / Ireland", era:"19th Century", century:"19th c.", topics:["Computing","Algebra"], bio:"An English mathematician who wrote the first published algorithm intended for a machine (Babbage's Analytical Engine). She saw computing as more than arithmetic—capable of manipulating symbols and music.", didYouKnow:"Write a short step-by-step algorithm for generating Bernoulli numbers—Lovelace's famous 'Note G'.", image:"mathematicians/lovelace.png"},
+            { id:"nightingale", name:"Florence Nightingale", years:"1820–1910", region:"UK / Ireland", era:"19th Century", century:"19th c.", topics:["Probability & Statistics"], bio:"A nurse and statistician who used data visualization (polar area diagrams) to reveal causes of mortality and improve healthcare. Her statistical work changed public health policy.", didYouKnow:"Turn counts of causes of death into a pie-like polar chart—Nightingale showed numbers can save lives.", image:"mathematicians/nightingale.jpg"},
+            { id:"cantor", name:"Georg Cantor", years:"1845–1918", region:"Russia / Eastern Europe", era:"19th Century", century:"19th–20th c.", topics:["Number Theory","Analysis"], bio:"A mathematician who founded set theory and showed that infinite sets can have different sizes. He proved the real numbers are uncountable using his famous diagonal argument.", didYouKnow:"Try Cantor's diagonal: list decimals, then change the nth digit of each—you create a number not on the list.", image:"mathematicians/cantor.jpg"},
+            { id:"kovalevskaya", name:"Sofia Kovalevskaya", years:"1850–1891", region:"Russia / Eastern Europe", era:"19th Century", century:"19th c.", topics:["Analysis","Algebra"], bio:"A Russian mathematician who made major contributions to partial differential equations, mechanics, and analysis. She was one of the first women appointed to a full professorship in mathematics in Europe.", didYouKnow:"Look at a spinning rigid body—Kovalevskaya solved a famous case of rigid-body rotation.", image:"mathematicians/kovalevskaya.jpg"},
+            { id: "riemann", name: "Bernhard Riemann", years: "1826–1866", region: "Europe", era: "19th Century", century: "19th c.", topics: ["Analysis", "Geometry", "Number Theory"], bio: "A German mathematician who founded Riemannian geometry and transformed complex analysis and number theory. His famous Riemann Hypothesis about prime numbers is still one of math's greatest unsolved problems.", didYouKnow: "Look at how primes are spaced along the number line—Riemann showed their distribution is tied to the zeros of a special function.", image: "mathematicians/riemann.jpg"},
+
+            // 20th–21st CENTURY
+            { id:"ramanujan", name:"Srinivasa Ramanujan", years:"1887–1920", region:"India", era:"20th–21st Century", century:"20th c.", topics:["Number Theory","Analysis"], bio:"A self-taught Indian mathematician who produced extraordinary identities and series in number theory and analysis. His collaboration with G. H. Hardy led to deep results still studied today.", didYouKnow:"Explore his infinite series for 1/π—astonishingly accurate terms that seem almost magical.", image:"mathematicians/ramanujan.jpg"},
+            { id: "hardy", name: "G. H. Hardy", years: "1877–1947", region: "UK / Ireland", era: "20th–21st Century", century: "20th c.", topics: ["Number Theory", "Analysis"], bio: "An English mathematician who made major contributions to number theory and analysis, and who famously recognized Srinivasa Ramanujan's genius. He also wrote A Mathematician's Apology, reflecting on the beauty and purpose of mathematics.", didYouKnow: "Find two different ways to write 1729 as a sum of two cubes: 1³ + 12³ = 9³ + 10³ = 1729. This is the famous 'Hardy–Ramanujan taxi number'!", image: "mathematicians/hardy.png"},
+            { id:"noether", name:"Emmy Noether", years:"1882–1935", region:"Europe", era:"20th–21st Century", century:"20th c.", topics:["Algebra","Geometry"], bio:"A German mathematician who revolutionized abstract algebra and linked symmetry to conservation laws in physics (Noether's Theorem). She faced barriers as a woman but became one of the most influential mathematicians of the 20th century.", didYouKnow:"Look at a symmetric object (like a snowflake): Noether's theorem connects its symmetry to a conserved quantity.", image:"mathematicians/noether.jpg"},
+            { id: "escher", name: "M.C. Escher (Maurits Cornelis Escher)", years: "1898–1972", region: "Europe", era: "20th–21st Century", century: "20th c.", topics: ["Geometry"], bio: "A Dutch graphic artist famous for impossible buildings, endless staircases, and interlocking tessellations that fill a plane with no gaps or overlaps. Though not a formally trained mathematician, Escher explored symmetry, perspective, and infinity so clearly that mathematicians still study and celebrate his work today.", didYouKnow: "Try designing your own tessellation or trace Escher's 'Ascending and Descending' staircase—your eye follows a loop that seems to climb forever yet returns to the same height!",image: "mathematicians/escher.jpg"},
+            { id:"turing", name:"Alan Turing", years:"1912–1954", region:"UK / Ireland", era:"20th–21st Century", century:"20th c.", topics:["Computing","Algebra"], bio:"An English mathematician and logician who formalized computation (the Turing machine) and helped break the Enigma code in WWII. He is considered a founder of computer science and artificial intelligence.", didYouKnow:"Imagine a paper tape with symbols and simple rules—can it compute anything? Turing machines define what is computable.", image:"mathematicians/turing.jpeg"},
+            { id: "daubechies", name: "Ingrid Daubechies", years: "b. 1954", region: "Europe", era: "20th–21st Century", century: "20th–21st c.", topics: ["Analysis", "Computing"], bio: "A Belgian-American mathematician who developed compact wavelets, transforming image and signal compression (including JPEG 2000). She was the first woman president of the International Mathematical Union.", didYouKnow: "When you zoom into or compress a digital photo, wavelets help store the detail efficiently—Daubechies' math makes that possible.", image: "mathematicians/daubechies.jpg"},
+            { id:"johnson", name:"Katherine Johnson", years:"1918–2020", region:"Americas", era:"20th–21st Century", century:"20th c.", topics:["Astronomy","Computing","Geometry"], bio:"A NASA mathematician whose trajectory calculations were essential to U.S. crewed space missions, including Mercury and Apollo 11. She was a pioneer for women and African Americans in STEM.", didYouKnow:"Calculate orbital trajectories—Johnson checked the computer's numbers by hand to ensure astronauts came home safely.", image:"mathematicians/johnson.jpg"},
+            { id: "dorothyvaughan", name: "Dorothy Vaughan", years: "1910–2008", region: "Americas", era: "20th–21st Century", century: "20th c.", topics: ["Computing", "Algebra"], bio: "An African American mathematician and NASA pioneer who led the West Area Computers and became one of the first Black supervisors at NACA/NASA. She taught herself and her team FORTRAN to stay ahead as computers arrived.", didYouKnow: "Try writing a short step-by-step program (like calculating a trajectory table)—Vaughan helped transition human calculations to electronic computers.",image: "mathematicians/dorothyvaughan.jpg"},
+            { id: "annieeasley", name: "Annie Easley", years: "1933–2011", region: "Americas", era: "20th–21st Century", century: "20th c.", topics: ["Computing", "Astronomy"], bio: "An African American mathematician and computer scientist at NASA who wrote code for the Centaur rocket stage and energy-conversion systems. She was also an early advocate for equal employment opportunities.", didYouKnow: "Easley converted mathematical formulas into computer code before personal computers existed—using punch cards and mainframes.", image: "mathematicians/annieeasley.jpg"},
+            { id:"shakuntala", name:"Shakuntala Devi", years:"1929–2013", region:"India", era:"20th–21st Century", century:"20th c.", topics:["Number Theory","Computing"], bio:"An Indian mathematician and mental calculator known as the 'Human Computer,' celebrated for astonishing mental arithmetic and mathematical writing. She also wrote about puzzles and children's math.", didYouKnow:"Try squaring a two-digit number mentally by using (a + b)² patterns—practice like Devi's mental speed.", image:"mathematicians/shakuntala.jpg"},
+            { id:"mirzakhani", name:"Maryam Mirzakhani", years:"1977–2017", region:"Persia / Middle East", era:"20th–21st Century", century:"20th–21st c.", topics:["Geometry","Number Theory"], bio:"An Iranian mathematician and the first woman to receive the Fields Medal (2014) for her work in geometry and dynamical systems. Her work on curved surfaces inspired both mathematics and art.", didYouKnow:"Think about geodesics on a saddle-shaped surface—Mirzakhani studied how paths wind across curved spaces.", image:"mathematicians/mirzakhani.jpg"},
+            { id: "goldwasser", name: "Shafi Goldwasser", years: "b. 1958", region: "Persia / Middle East", era: "20th–21st Century", century: "20th–21st c.", topics: ["Computing", "Number Theory"], bio: "An Israeli-American computer scientist and mathematician who co-invented zero-knowledge proofs and modern probabilistic cryptography. She won the Turing Award for making secure internet communication mathematically rigorous.", didYouKnow: "A zero-knowledge proof lets you prove you know a password without revealing the password itself—Goldwasser helped invent that idea.", image: "mathematicians/goldwasser.jpg"},
+            { id:"villani", name:"Cédric Villani", years:"b. 1973", region:"Europe", era:"20th–21st Century", century:"21st c.", topics:["Analysis","Geometry"], bio:"A French mathematician who won the Fields Medal for work on partial differential equations and optimal transport. He is known for making high-level mathematics engaging for the public.", didYouKnow:"Think about moving sand from one pile to another with minimum effort—optimal transport math solves this.", image:"mathematicians/villani.jpg"},
+            { id:"tao", name:"Terence Tao", years:"b. 1975", region:"Global", era:"20th–21st Century", century:"21st c.", topics:["Analysis","Number Theory","Probability & Statistics"], bio:"An Australian-American mathematician and Fields Medalist known for breadth across analysis, number theory, and combinatorics. He is celebrated for collaborative problem-solving and sharing mathematics publicly.", didYouKnow:"Look for additive patterns in sets of numbers (like arithmetic progressions)—Tao's results reveal deep structure.", image:"mathematicians/tao.jpg"},
+            { id: "einstein", name: "Albert Einstein", years: "1879–1955", region: "Europe", era: "20th–21st Century", century: "20th c.", topics: ["Geometry", "Analysis", "Astronomy"], bio: "A physicist and mathematician whose work on relativity reshaped how we understand space, time, and gravity. He used non-Euclidean geometry and tensor calculus to model the universe.", didYouKnow: "Try imagining two observers moving at different speeds measuring the same beam of light—Einstein showed they still measure the same speed c.", image: "mathematicians/einstein.jpg"},
+            { id: "euphemia", name: "Euphemia Lofton Haynes", years: "1890–1980", region: "Americas", era: "20th–21st Century", century: "20th c.", topics: ["Algebra", "Probability & Statistics"], bio: "The first African American woman to earn a PhD in mathematics (Catholic University, 1943). She was a lifelong educator and civil-rights advocate who fought against segregated schooling.", didYouKnow: "She used statistics and data to argue for fairness in public education—math can be a powerful tool for justice.", image: "mathematicians/euphemia.jpg"},
+            { id: "calderon", name: "Alberto Pedro Calderón", years: "1920–1998", region: "Americas", era: "20th–21st Century", century: "20th c.", topics: ["Analysis"], bio: "An Argentine mathematician who co-founded the theory of singular integral operators, a cornerstone of modern harmonic analysis. His work has deep applications in partial differential equations and signal processing.", didYouKnow: "Calderón studied how singular ('spiky') functions behave under averaging—think of sharp edges in signals or waves.", image: "mathematicians/calderon.jpg"},
+            { id: "kolmogorov", name: "Andrey Kolmogorov", years: "1903–1987", region: "Russia / Eastern Europe", era: "20th–21st Century", century: "20th c.", topics: ["Probability & Statistics", "Analysis", "Computing"], bio: "A Russian mathematician who built the modern axiomatic foundation of probability and made major contributions to turbulence, logic, and algorithmic complexity. He helped turn probability from intuition into rigorous mathematics.", didYouKnow: "Think of probability rules like axioms: 0 ≤ P(A) ≤ 1 and P(A or B) = P(A) + P(B) − P(A and B)—Kolmogorov formalized this.", image: "mathematicians/kolmogorov.jpg"},
+            { id: "perelman", name: "Grigori Perelman", years: "b. 1966", region: "Russia / Eastern Europe", era: "20th–21st Century", century: "20th–21st c.", topics: ["Geometry", "Analysis"], bio: "A Russian mathematician who proved the Poincaré Conjecture using Ricci flow, solving a century-old topology problem. He famously declined both the Fields Medal and the $1 million Millennium Prize, preferring a quiet life in mathematics.", didYouKnow: "Imagine stretching and smoothing a lumpy balloon using heat-like flow until it becomes a sphere—that's the intuition behind Ricci flow.", image: "mathematicians/perelman.jpg"},
+        ];
+
+        const ERAS = [
+            { name:"Ancient", label:"c. 2000 BCE – 500 CE", span:"0–15%", color:"border-amber-500/60 bg-amber-950/30 text-amber-300" },
+            { name:"Classical & Islamic Golden Age", label:"500 – 1500 CE", span:"15–42%", color:"border-emerald-500/60 bg-emerald-950/30 text-emerald-300" },
+            { name:"Renaissance & Scientific Revolution", label:"1500 – 1700", span:"42–58%", color:"border-cyan-500/60 bg-cyan-950/30 text-cyan-300" },
+            { name:"17th–18th Century", label:"1700 – 1800", span:"58–72%", color:"border-indigo-500/60 bg-indigo-950/30 text-indigo-300" },
+            { name:"19th Century", label:"1800 – 1900", span:"72–84%", color:"border-purple-500/60 bg-purple-950/30 text-purple-300" },
+            { name:"20th–21st Century", label:"1900 – Present", span:"84–100%", color:"border-rose-500/60 bg-rose-950/30 text-rose-300" }
+        ];
+
+        let selectedEra = "All";
+        let selectedTopic = "All";
+        let currentMathematician = null;
+
+        // Game state
+        let gameScore = 0, gameTotal = 0, gameCurrent = null, gameLocked = false;
+
+        function setMode(mode) {
+            const explore = document.getElementById('explore-mode');
+            const game = document.getElementById('game-mode');
+            const b1 = document.getElementById('tab-explore-btn');
+            const b2 = document.getElementById('tab-game-btn');
+
+            if (mode === 'game') {
+                explore.classList.add('hidden');
+                game.classList.remove('hidden');
+                b2.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition";
+                b1.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition";
+                if (!gameCurrent) loadGameRound();
+            } else {
+                game.classList.add('hidden');
+                explore.classList.remove('hidden');
+                b1.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white transition";
+                b2.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition";
+            }
+        }
+
+        function setTopicFilter(topic) {
+            selectedTopic = topic;
+            document.querySelectorAll('.topic-pill').forEach(btn => {
+                if (btn.dataset.topic === topic) {
+                    btn.className = "topic-pill px-3 py-1 rounded-full text-xs font-bold bg-cyan-600 text-white transition";
+                } else {
+                    btn.className = "topic-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition";
+                }
+            });
+            renderMathematicians();
+        }
+
+        function resetFilters() {
+            selectedEra = "All";
+            selectedTopic = "All";
+            document.getElementById('search-input').value = "";
+            document.getElementById('region-filter').value = "All";
+            setTopicFilter("All");
+            buildTimeline();
+            renderMathematicians();
+        }
+
+        function buildTimeline() {
+            const track = document.getElementById('timeline-track');
+            const chips = document.getElementById('century-chips');
+
+            // Era blocks across the horizontal track
+            track.innerHTML = '';
+            ERAS.forEach((era, idx) => {
+                const count = MATHEMATICIANS.filter(m => m.era === era.name).length;
+                const isActive = selectedEra === era.name;
+                const block = document.createElement('button');
+                block.type = 'button';
+                block.onclick = () => selectEra(era.name);
+                block.className = `timeline-node flex-1 min-w-[150px] text-left p-3 rounded-xl border-2 mx-1 ${era.color} ${isActive ? 'active' : 'opacity-85 hover:opacity-100'}`;
+                block.innerHTML = `
+                    <div class="text-[10px] font-mono opacity-80">${era.label}</div>
+                    <div class="text-xs font-bold mt-1 leading-snug">${era.name}</div>
+                    <div class="text-[10px] mt-1 opacity-80">${count} mathematician${count === 1 ? '' : 's'}</div>
+                `;
+                track.appendChild(block);
+            });
+
+            // Century / era quick chips
+            chips.innerHTML = '';
+            const allChip = document.createElement('button');
+            allChip.type = 'button';
+            allChip.onclick = () => selectEra("All");
+            allChip.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${selectedEra === 'All' ? 'bg-cyan-600 text-white border-cyan-400' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-cyan-500'}`;
+            allChip.textContent = `All Eras (${MATHEMATICIANS.length})`;
+            chips.appendChild(allChip);
+
+            const centuries = [...new Set(MATHEMATICIANS.map(m => m.century))];
+            centuries.forEach(c => {
+                const count = MATHEMATICIANS.filter(m => m.century === c).length;
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.onclick = () => {
+                    // Find era of first match & set selection
+                    const sample = MATHEMATICIANS.find(m => m.century === c);
+                    selectedEra = sample ? sample.era : "All";
+                    buildTimeline();
+                    renderMathematicians(c);
+                };
+                chip.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-slate-950 text-slate-300 border-slate-700 hover:border-cyan-500`;
+                chip.textContent = `${c} (${count})`;
+                chips.appendChild(chip);
+            });
+
+            document.getElementById('timeline-selection-label').textContent =
+                selectedEra === 'All' ? 'Selected: All Eras' : `Selected Era: ${selectedEra}`;
+            document.getElementById('stat-total').textContent = MATHEMATICIANS.length;
+            document.getElementById('stat-eras').textContent = ERAS.length;
+        }
+
+        function selectEra(eraName) {
+            selectedEra = eraName;
+            buildTimeline();
+            renderMathematicians();
+        }
+
+        function getFiltered() {
+            const q = (document.getElementById('search-input')?.value || "").toLowerCase().trim();
+            const reg = document.getElementById('region-filter')?.value || "All";
+
+            return MATHEMATICIANS.filter(m => {
+                if (selectedEra !== "All" && m.era !== selectedEra) return false;
+                if (selectedTopic !== "All" && !m.topics.includes(selectedTopic)) return false;
+                if (reg !== "All" && m.region !== reg) return false;
+                if (q) {
+                    const hay = `${m.name} ${m.region} ${m.era} ${m.century} ${m.bio} ${m.topics.join(' ')}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function portraitHTML(m, sizeClass="w-14 h-14") {
+            const initials = m.name.split(' ').filter(Boolean).map(w => w[0]).slice(0,2).join('').toUpperCase();
+            return `
+                <div class="${sizeClass} rounded-xl bg-gradient-to-br from-cyan-600/30 to-indigo-600/30 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                    <img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <span style="display:none;" class="text-sm font-bold text-cyan-200">${initials}</span>
+                </div>
+            `;
+        }
+
+        function renderMathematicians(centuryOverride = null) {
+            const list = getFiltered().filter(m => !centuryOverride || m.century === centuryOverride);
+            const grid = document.getElementById('cards-grid');
+            const heading = document.getElementById('results-heading');
+            const countEl = document.getElementById('results-count');
+
+            heading.textContent = centuryOverride
+                ? `Mathematicians from ${centuryOverride}`
+                : (selectedEra === "All" ? "Showing All Mathematicians" : `Era: ${selectedEra}`);
+            countEl.textContent = `${list.length} shown`;
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-sm text-slate-400">No mathematicians match those filters. Try clicking Reset.</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(m => `
+                <button type="button" onclick="openMathematician('${m.id}')" class="text-left bg-slate-900 border border-slate-800 hover:border-cyan-500/60 rounded-2xl p-4 shadow-lg transition transform hover:-translate-y-0.5 space-y-3 group">
+                    <div class="flex items-center gap-3">
+                        ${portraitHTML(m, "w-14 h-14")}
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">${m.era}</div>
+                            <h4 class="font-bold text-white text-sm truncate group-hover:text-cyan-300">${m.name}</h4>
+                            <p class="text-[11px] text-slate-400">${m.years} • ${m.region}</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">${m.bio}</p>
+                    <div class="flex flex-wrap gap-1 pt-1">
+                        ${m.topics.map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700">${t}</span>`).join('')}
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function openMathematician(id) {
+            const m = MATHEMATICIANS.find(x => x.id === id);
+            if (!m) return;
+            currentMathematician = m;
+
+            document.getElementById('modal-portrait').innerHTML = `
+                <img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span style="display:none;" class="text-lg font-bold text-cyan-200">${m.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>
+            `;
+            document.getElementById('modal-era').textContent = `${m.era} • ${m.century}`;
+            document.getElementById('modal-name').textContent = m.name;
+            document.getElementById('modal-meta').textContent = `${m.years} • ${m.region}`;
+            document.getElementById('modal-tags').innerHTML = m.topics.map(t =>
+                `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${t}</span>`
+            ).join('');
+            document.getElementById('modal-bio').textContent = m.bio;
+            document.getElementById('modal-didyouknow').textContent = m.didYouKnow;
+
+            const resp = document.getElementById('modal-axiom-response');
+            resp.classList.add('hidden');
+            resp.textContent = '';
+
+            const modal = document.getElementById('math-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('math-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function askAxiomAboutCurrent() {
+            if (!currentMathematician) return;
+            const m = currentMathematician;
+            const btn = document.getElementById('modal-ask-btn');
+            const box = document.getElementById('modal-axiom-response');
+            btn.disabled = true;
+            btn.textContent = 'Asking Axiom...';
+            box.classList.remove('hidden');
+            box.textContent = 'Axiom is thinking about a great question for you...';
+
+            const prompt = `You are Axiom, a warm math tutor. The student is exploring the mathematician ${m.name} (${m.years}, ${m.region}), known for ${m.topics.join(', ')}. In 2-3 short student-friendly sentences, share one surprising fact and one inquiry question connecting ${m.name}'s work to something a middle-school student can explore.`;
+
+            let reply = null;
+            try {
+                const res = await fetch(BACKEND_URL + '/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_message: prompt, message: prompt, student_id: "timeline-explorer" })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    reply = data.reply || data.response || data.message || null;
+                }
+            } catch (e) {}
+
+            if (!reply) {
+                reply = `${m.name} worked on ${m.topics.join(' and ')}. Here's a question to think about: ${m.didYouKnow}`;
+            }
+            box.textContent = reply;
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="bot" class="w-3.5 h-3.5"></i> Ask Again`;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ================= “WHO AM I?” MINI-GAME =================
+        function loadGameRound() {
+            gameLocked = false;
+            const feedback = document.getElementById('game-feedback');
+            feedback.classList.add('hidden');
+            feedback.textContent = '';
+
+            // Pick random mathematician
+            gameCurrent = MATHEMATICIANS[Math.floor(Math.random() * MATHEMATICIANS.length)];
+            const clueBox = document.getElementById('game-clue-box');
+            clueBox.innerHTML = `
+                <div class="text-xs font-bold uppercase tracking-wider text-cyan-400">Clue</div>
+                <p class="text-sm text-slate-200 leading-relaxed">${gameCurrent.bio}</p>
+                <div class="text-xs text-amber-300 pt-1"><strong>Hint:</strong> ${gameCurrent.era} • ${gameCurrent.years} • ${gameCurrent.region}</div>
+                <div class="text-xs text-slate-400"><strong>Topics:</strong> ${gameCurrent.topics.join(', ')}</div>
+            `;
+
+            // Build 4 options (1 correct + 3 distractors)
+            const distractors = MATHEMATICIANS
+                .filter(x => x.id !== gameCurrent.id)
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 3);
+            const options = [gameCurrent, ...distractors].sort(() => Math.random() - 0.5);
+
+            const optsEl = document.getElementById('game-options');
+            optsEl.innerHTML = options.map(opt => `
+                <button type="button" onclick="answerGame('${opt.id}')" class="game-opt text-left bg-slate-950 hover:bg-slate-800 border border-slate-700 hover:border-cyan-500 rounded-xl p-3.5 text-sm font-semibold text-slate-200 transition">
+                    ${opt.name}
+                    <span class="block text-[11px] font-normal text-slate-400">${opt.years} • ${opt.region}</span>
+                </button>
+            `).join('');
+        }
+
+        function answerGame(choiceId) {
+            if (gameLocked || !gameCurrent) return;
+            gameLocked = true;
+            gameTotal++;
+            const feedback = document.getElementById('game-feedback');
+            feedback.classList.remove('hidden');
+
+            if (choiceId === gameCurrent.id) {
+                gameScore++;
+                feedback.className = "text-sm font-semibold p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-300";
+                feedback.textContent = `✓ Correct! It's ${gameCurrent.name}. ${gameCurrent.didYouKnow}`;
+            } else {
+                const picked = MATHEMATICIANS.find(x => x.id === choiceId);
+                feedback.className = "text-sm font-semibold p-3 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-300";
+                feedback.textContent = `Not quite — that was ${picked?.name}. The answer is ${gameCurrent.name}. ${gameCurrent.didYouKnow}`;
+            }
+            document.getElementById('game-score').textContent = `${gameScore} / ${gameTotal}`;
+        }
+
+        // Boot
+        window.addEventListener('load', () => {
+            buildTimeline();
+            renderMathematicians();
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

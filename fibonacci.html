@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fibonacci & Golden Ratio Studio</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --card: #0f172a;
+    --accent: #f59e0b; --accent-hover: #d97706;
+    --text: #f8fafc; --muted: #94a3b8; --success: #10b981;
+    --border: #334155; --border-soft: #475569;
+    --canvas-bg: #090d16; --input-bg: #1e293b;
+  }
+  body.light {
+    --bg: #f1f5f9; --panel: #e2e8f0; --card: #ffffff;
+    --accent: #d97706; --accent-hover: #b45309;
+    --text: #0f172a; --muted: #64748b; --success: #059669;
+    --border: #cbd5e1; --border-soft: #94a3b8;
+    --canvas-bg: #ffffff; --input-bg: #ffffff;
+  }
+
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 20px;
+    transition: background 0.25s, color 0.25s;
+  }
+  header { text-align: center; margin-bottom: 16px; }
+  h1 { margin: 0 0 6px; font-size: 1.8rem; color: var(--accent); }
+  p.subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+  .theme-btn {
+    position: fixed; top: 16px; right: 16px;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border-soft); border-radius: 50%;
+    width: 40px; height: 40px; cursor: pointer;
+    font-size: 1.15rem; z-index: 100; transition: transform 0.2s;
+  }
+  .theme-btn:hover { transform: scale(1.1); }
+
+  .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+  .tab-btn {
+    background: var(--panel); color: var(--text);
+    border: 2px solid transparent; padding: 10px 20px;
+    border-radius: 8px; cursor: pointer; font-weight: 600;
+    font-size: 1rem; transition: 0.2s;
+  }
+  .tab-btn.active { border-color: var(--accent); background: var(--input-bg); color: var(--accent); }
+
+  .workspace {
+    display: flex; flex-wrap: wrap; gap: 20px;
+    background: var(--panel); padding: 20px; border-radius: 14px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    max-width: 980px; width: 100%;
+    justify-content: center;
+    align-items: flex-start; /* ← keeps canvas from stretching */
+  }
+
+  /* ==== CANVAS: square, responsive, never distorted ==== */
+  .workspace > canvas {
+    display: block;
+    flex: 0 0 auto;
+    align-self: flex-start;             /* ← the actual distortion fix */
+    width: min(480px, calc(100vw - 60px), calc(100vh - 260px));
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-width: 100%;
+    background: var(--canvas-bg);
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .controls {
+    flex: 1; min-width: 300px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  .card {
+    background: var(--card); padding: 14px;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .card h3 {
+    margin: 0 0 8px; font-size: 1rem; color: var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .mini-btn {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border-soft);
+    padding: 3px 8px; border-radius: 5px;
+    font-size: 0.72rem; cursor: pointer;
+  }
+  .mini-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+  label.checkbox-label {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--text); cursor: pointer; font-size: 0.88rem;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  input[type="color"] { width: 100%; height: 34px; border: none; border-radius: 6px; cursor: pointer; background: none; }
+  select {
+    background: var(--input-bg); color: var(--text);
+    border: 1px solid var(--border-soft);
+    padding: 8px; border-radius: 6px; width: 100%; cursor: pointer;
+  }
+  strong.val { color: var(--text); }
+
+  .btn {
+    background: var(--accent); color: #0f172a; border: none;
+    padding: 10px 14px; border-radius: 8px; font-weight: 700;
+    cursor: pointer; transition: 0.2s; width: 100%; margin-top: 6px;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn.secondary { background: var(--border); color: var(--text); }
+  .btn.secondary:hover { background: var(--border-soft); }
+
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  .row .btn { margin-top: 0; }
+
+  /* missions */
+  .mission-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px; border-radius: 6px; background: var(--input-bg);
+    margin-bottom: 6px; font-size: 0.86rem;
+    border-left: 3px solid var(--border-soft); transition: 0.3s;
+  }
+  .mission-item.done {
+    border-left-color: var(--success);
+    background: rgba(16, 185, 129, 0.14);
+  }
+  .mission-reward {
+    display: block; font-size: 0.78rem;
+    color: var(--accent); margin-top: 2px;
+  }
+
+  /* hints */
+  .hint {
+    display: inline-block; width: 16px; height: 16px; line-height: 16px;
+    text-align: center; border-radius: 50%;
+    background: var(--border); color: var(--muted);
+    font-size: 11px; cursor: help; position: relative;
+    vertical-align: middle; margin-left: 4px; font-weight: normal;
+  }
+  .hint::after {
+    content: attr(data-hint);
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: #f8fafc; padding: 6px 10px; border-radius: 6px;
+    font-size: 0.75rem; width: max-content; max-width: 220px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    border: 1px solid #475569; z-index: 10; line-height: 1.4; text-align: left;
+    font-weight: normal; white-space: normal;
+  }
+  .hint:hover::after { opacity: 1; }
+  body.light .hint::after { background: #1e293b; color: #f8fafc; border-color: #94a3b8; }
+
+  /* stamps */
+  .badge-grid, .preset-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .preset-grid { gap: 6px; }
+  .stamp-btn, .preset-btn {
+    background: var(--input-bg); color: var(--text);
+    border: 1px solid var(--border-soft);
+    padding: 8px; border-radius: 6px; cursor: pointer;
+    text-align: center; transition: 0.2s;
+  }
+  .stamp-btn { font-size: 0.84rem; }
+  .preset-btn { font-size: 0.78rem; padding: 9px 6px; }
+  .stamp-btn.selected { border-color: var(--accent); background: var(--border); font-weight: bold; }
+  .stamp-btn.locked { opacity: 0.45; cursor: not-allowed; }
+  .stamp-btn.span-2, .preset-btn.span-2 { grid-column: span 2; }
+  .preset-btn:hover { border-color: var(--accent); background: var(--border); transform: translateY(-1px); }
+
+  /* rainbow */
+  .rainbow-box {
+    margin-top: 8px; padding: 8px; border-radius: 6px;
+    background: var(--input-bg); border: 1px dashed var(--border-soft);
+    font-size: 0.85rem;
+  }
+  .rainbow-box.unlocked { border-style: solid; border-color: var(--success); }
+
+  @keyframes pop { 0%{transform:scale(1);} 50%{transform:scale(1.12);} 100%{transform:scale(1);} }
+  .just-unlocked { animation: pop 0.6s ease; }
+
+  #confetti-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 9999; }
+  .confetti-piece {
+    position: absolute; width: 10px; height: 14px;
+    border-radius: 2px; animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(720deg); opacity: 0.9; }
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 720px) {
+    body { padding: 12px; }
+    h1 { font-size: 1.35rem; }
+    p.subtitle { font-size: 0.82rem; }
+    .tabs { flex-direction: column; width: 100%; }
+    .tab-btn { width: 100%; font-size: 0.9rem; }
+    .workspace { flex-direction: column; padding: 12px; gap: 14px; }
+    .controls { min-width: 0; }
+    .theme-btn { top: 10px; right: 10px; width: 34px; height: 34px; font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="confetti-layer"></div>
+
+<header>
+  <h1>🌻 Golden Ratio & Fibonacci Studio</h1>
+  <p class="subtitle">Complete the 3 Nature Lab missions to unlock every stamp and effect in the Art Sandbox!</p>
+</header>
+
+<button id="themeToggle" class="theme-btn" onclick="toggleTheme()" title="Toggle light / dark mode">🌙</button>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab-lab" onclick="switchTab('lab')">1. Sunflower Nature Lab (<span id="missionCounter">0/3</span>)</button>
+  <button class="tab-btn" id="tab-studio" onclick="switchTab('studio')">2. Golden Art & Logo Sandbox</button>
+</div>
+
+<!-- ==================== TAB 1 ==================== -->
+<div class="workspace" id="view-lab">
+  <canvas id="sunflowerCanvas" width="480" height="480"></canvas>
+  <div class="controls">
+
+    <div class="card">
+      <h3>
+        <span>🏆 Student Missions</span>
+        <button class="mini-btn" onclick="resetProgress()" title="Reset missions &amp; unlocks">↺ Reset</button>
+      </h3>
+
+      <div class="mission-item" id="m1-box">
+        <span id="m1-icon">⬜</span>
+        <div>
+          <strong>Mission 1: The Broken Flower
+            <span class="hint" data-hint="Try whole-number angles like 120° or 144° — the seeds form spokes and stars.">?</span>
+          </strong><br>
+          Set angle to <strong>120° or 144°</strong> to see whole-number gaps.
+          <span class="mission-reward">Reward: ⭐ Fibonacci Star Stamp</span>
+        </div>
+      </div>
+
+      <div class="mission-item" id="m2-box">
+        <span id="m2-icon">⬜</span>
+        <div>
+          <strong>Mission 2: Hunt for the Golden Angle
+            <span class="hint" data-hint="The golden angle is 137.5° — nature's favourite packing angle.">?</span>
+          </strong><br>
+          Tune the slider to <strong>137.5°</strong> to pack seeds tightly.
+          <span class="mission-reward">Reward: 🌻 Sunflower &amp; 🐚 Nautilus Stamps</span>
+        </div>
+      </div>
+
+      <div class="mission-item" id="m3-box">
+        <span id="m3-icon">⬜</span>
+        <div>
+          <strong>Mission 3: Spiral X-Ray Count
+            <span class="hint" data-hint="At 137.5°, choose 21 or 34 arms in the X-Ray dropdown to reveal the Fibonacci parastichies.">?</span>
+          </strong><br>
+          At 137.5°, highlight <strong>21 or 34</strong> Fibonacci spiral arms.
+          <span class="mission-reward">Reward: 🌈 Golden Rainbow Color Mode</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🌱 Seed Growth Angle</h3>
+      <label>Divergence Angle: <strong class="val" id="angleDisplay">130.0°</strong></label>
+      <input type="range" id="angleSlider" min="115" max="150" step="0.1" value="130.0">
+
+      <label style="margin-top:10px;">Seed Density: <strong class="val" id="densityVal">450</strong> seeds</label>
+      <input type="range" id="seedDensity" min="150" max="900" step="50" value="450">
+
+      <div class="row">
+        <button class="btn secondary" onclick="setAngle(120)">120° Spokes</button>
+        <button class="btn secondary" onclick="setAngle(144)">144° Star</button>
+      </div>
+      <button class="btn secondary" id="spinBtn" onclick="toggleSpin()">🎬 Animate Angle</button>
+    </div>
+
+    <div class="card">
+      <h3>🔍 Fibonacci Spiral X-Ray</h3>
+      <label>Highlight Spiral Arms (Fibonacci numbers):</label>
+      <select id="spiralCount">
+        <option value="0">None (Natural View)</option>
+        <option value="13">13 Arms</option>
+        <option value="21">21 Arms</option>
+        <option value="34">34 Arms</option>
+        <option value="55">55 Arms</option>
+        <option value="89">89 Arms</option>
+        <option value="144">144 Arms</option>
+      </select>
+
+      <label style="margin-top:10px;">Mission Precision:</label>
+      <select id="toleranceSelect">
+        <option value="1.0">Easy (±1.0°)</option>
+        <option value="0.35" selected>Normal (±0.35°)</option>
+        <option value="0.1">Strict (±0.1°)</option>
+      </select>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==================== TAB 2 ==================== -->
+<div class="workspace hidden" id="view-studio">
+  <canvas id="artCanvas" width="480" height="480"></canvas>
+  <div class="controls">
+
+    <!-- NEW: PRESETS -->
+    <div class="card">
+      <h3>🎨 Preset Artworks
+        <span class="hint" data-hint="Load a ready-made composition, then drag stamps around, tweak styles, and save your own version!">?</span>
+      </h3>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="loadPreset('goldenBloom')">🌻 Golden Bloom</button>
+        <button class="preset-btn" onclick="loadPreset('fibonacciSquares')">🔲 Fibonacci Squares</button>
+        <button class="preset-btn" onclick="loadPreset('nautilusWave')">🐚 Nautilus Wave</button>
+        <button class="preset-btn" onclick="loadPreset('starMandala')">✨ Star Mandala</button>
+        <button class="preset-btn" onclick="loadPreset('phiGrid')">📐 Phi Grid</button>
+        <button class="preset-btn" onclick="loadPreset('triangleWheel')">🔺 Triangle Wheel</button>
+        <button class="preset-btn span-2" onclick="loadPreset('pentagramGlory')">✴ Pentagram Glory</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📐 Golden Ratio Guides</h3>
+      <label class="checkbox-label">
+        <input type="checkbox" id="showGrid" checked onchange="renderArt()">
+        Show Golden Spiral &amp; Snap Points
+      </label>
+      <label class="checkbox-label" style="margin-top:6px;">
+        <input type="checkbox" id="snapToGolden" checked>
+        Magnetic Snap to Golden Points
+      </label>
+    </div>
+
+    <div class="card">
+      <h3>🎨 Stamps &amp; Shapes</h3>
+      <div class="badge-grid" id="stampSelector">
+        <button class="stamp-btn selected" data-type="circle" onclick="selectStamp(this)">⚪ Circle</button>
+        <button class="stamp-btn" data-type="square" onclick="selectStamp(this)">🟧 Phi Rectangle</button>
+        <button class="stamp-btn locked" id="stamp-star" data-type="star" onclick="selectStamp(this)">🔒 Mission 1</button>
+        <button class="stamp-btn locked" id="stamp-sunflower" data-type="sunflower" onclick="selectStamp(this)">🔒 Mission 2</button>
+        <button class="stamp-btn locked span-2" id="stamp-spiral" data-type="spiral" onclick="selectStamp(this)">🔒 Mission 2: Nautilus Spiral</button>
+        <button class="stamp-btn" data-type="triangle" onclick="selectStamp(this)">🔺 Golden Triangle</button>
+        <button class="stamp-btn" data-type="pentagram" onclick="selectStamp(this)">✴ Pentagram</button>
+        <button class="stamp-btn span-2" data-type="fibsquares" onclick="selectStamp(this)">🔲 Fibonacci Squares Spiral</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🖌️ Style &amp; Size</h3>
+      <label>Stamp Size: <strong class="val" id="sizeVal">45</strong>px</label>
+      <input type="range" id="sizeSlider" min="15" max="130" value="45"
+             oninput="document.getElementById('sizeVal').textContent=this.value">
+
+      <label style="margin-top:8px;">Rotation: <strong class="val" id="rotVal">0</strong>°</label>
+      <input type="range" id="rotationSlider" min="0" max="360" value="0"
+             oninput="document.getElementById('rotVal').textContent=this.value">
+
+      <label style="margin-top:8px;">Solid Color:</label>
+      <input type="color" id="colorPicker" value="#f59e0b">
+
+      <div class="rainbow-box" id="rainbowBox">
+        <label class="checkbox-label" id="rainbowLabel" style="cursor:not-allowed;">
+          <input type="checkbox" id="rainbowMode" disabled>
+          <span id="rainbowText">🔒 Complete Mission 3 for Golden Rainbow Mode</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn secondary" onclick="undoArt()">↩ Undo</button>
+      <button class="btn secondary" onclick="clearArt()">🗑️ Clear</button>
+    </div>
+    <div class="row">
+      <button class="btn secondary" onclick="saveArtwork()">💾 Save JSON</button>
+      <button class="btn secondary" onclick="document.getElementById('loadFile').click()">📂 Load JSON</button>
+    </div>
+    <input type="file" id="loadFile" accept=".json,application/json" style="display:none"
+           onchange="loadArtwork(this.files[0])">
+    <button class="btn" onclick="downloadArt()">💾 Download PNG (2×)</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   SHARED STATE
+   ========================================================= */
+const missions = { m1: false, m2: false, m3: false };
+const PHI = (1 + Math.sqrt(5)) / 2;
+const GOLDEN_ANGLE = 137.5;
+const STORAGE_KEY = 'fibonacci-studio-v1';
+let rainbowHue = 35;
+
+/* =========================================================
+   PERSISTENCE
+   ========================================================= */
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      missions, placedItems,
+      theme: document.body.classList.contains('light') ? 'light' : 'dark',
+      seedDensity: parseInt(document.getElementById('seedDensity').value, 10),
+      tolerance: parseFloat(document.getElementById('toleranceSelect').value),
+      rainbowHue
+    }));
+  } catch (e) {}
+}
+
+function restore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.missions) Object.assign(missions, data.missions);
+    if (Array.isArray(data.placedItems)) placedItems = data.placedItems;
+    if (data.theme === 'light') {
+      document.body.classList.add('light');
+      document.getElementById('themeToggle').textContent = '☀️';
+    }
+    if (data.seedDensity) document.getElementById('seedDensity').value = data.seedDensity;
+    if (data.tolerance) document.getElementById('toleranceSelect').value = data.tolerance;
+    if (typeof data.rainbowHue === 'number') rainbowHue = data.rainbowHue;
+  } catch (e) {}
+}
+
+/* =========================================================
+   TABS + THEME
+   ========================================================= */
+function switchTab(tab) {
+  document.getElementById('tab-lab').classList.toggle('active', tab === 'lab');
+  document.getElementById('tab-studio').classList.toggle('active', tab === 'studio');
+  document.getElementById('view-lab').classList.toggle('hidden', tab !== 'lab');
+  document.getElementById('view-studio').classList.toggle('hidden', tab !== 'studio');
+  if (tab === 'studio') renderArt();
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  document.getElementById('themeToggle').textContent =
+    document.body.classList.contains('light') ? '☀️' : '🌙';
+  renderArt();
+  persist();
+}
+
+/* =========================================================
+   CONFETTI + PULSE
+   ========================================================= */
+function celebrate(count = 70) {
+  const layer = document.getElementById('confetti-layer');
+  const colors = ['#f59e0b','#10b981','#38bdf8','#ef4444','#a855f7','#f472b6','#facc15'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.top = '-20px';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+    p.style.animationDelay = (Math.random() * 0.35) + 's';
+    p.style.transform = `rotate(${Math.random() * 360}deg)`;
+    layer.appendChild(p);
+    setTimeout(() => p.remove(), 3800);
+  }
+}
+
+function pulse(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('just-unlocked');
+  void el.offsetWidth;
+  el.classList.add('just-unlocked');
+  setTimeout(() => el.classList.remove('just-unlocked'), 700);
+}
+
+/* =========================================================
+   MISSION UI
+   ========================================================= */
+function updateMissionUI() {
+  const count = Object.values(missions).filter(Boolean).length;
+  document.getElementById('missionCounter').textContent = count + '/3';
+
+  document.getElementById('m1-box').classList.toggle('done', missions.m1);
+  document.getElementById('m1-icon').textContent = missions.m1 ? '✅' : '⬜';
+  const starBtn = document.getElementById('stamp-star');
+  starBtn.classList.toggle('locked', !missions.m1);
+  starBtn.textContent = missions.m1 ? '⭐ Fibonacci Star' : '🔒 Mission 1';
+
+  document.getElementById('m2-box').classList.toggle('done', missions.m2);
+  document.getElementById('m2-icon').textContent = missions.m2 ? '✅' : '⬜';
+  const sfBtn = document.getElementById('stamp-sunflower');
+  sfBtn.classList.toggle('locked', !missions.m2);
+  sfBtn.textContent = missions.m2 ? '🌻 Sunflower' : '🔒 Mission 2';
+  const spBtn = document.getElementById('stamp-spiral');
+  spBtn.classList.toggle('locked', !missions.m2);
+  spBtn.textContent = missions.m2 ? '🐚 Nautilus Spiral' : '🔒 Mission 2: Nautilus Spiral';
+
+  document.getElementById('m3-box').classList.toggle('done', missions.m3);
+  document.getElementById('m3-icon').textContent = missions.m3 ? '✅' : '⬜';
+  const rbBox = document.getElementById('rainbowBox');
+  const rbCheck = document.getElementById('rainbowMode');
+  const rbLabel = document.getElementById('rainbowLabel');
+  const rbText = document.getElementById('rainbowText');
+  rbBox.classList.toggle('unlocked', missions.m3);
+  rbCheck.disabled = !missions.m3;
+  if (!missions.m3) rbCheck.checked = false;
+  rbLabel.style.cursor = missions.m3 ? 'pointer' : 'not-allowed';
+  rbText.textContent = missions.m3
+    ? '🌈 Golden Angle Rainbow Mode'
+    : '🔒 Complete Mission 3 for Golden Rainbow Mode';
+}
+
+function resetProgress() {
+  if (!confirm('Reset all missions and unlocked stamps?')) return;
+  missions.m1 = missions.m2 = missions.m3 = false;
+  selectedStamp = 'circle';
+  document.querySelectorAll('.stamp-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector('.stamp-btn[data-type="circle"]').classList.add('selected');
+  updateMissionUI();
+  persist();
+}
+
+/* =========================================================
+   TAB 1 — SUNFLOWER LAB
+   ========================================================= */
+const sfCanvas = document.getElementById('sunflowerCanvas');
+const sfCtx = sfCanvas.getContext('2d');
+const angleSlider = document.getElementById('angleSlider');
+const spiralSelect = document.getElementById('spiralCount');
+const seedDensity = document.getElementById('seedDensity');
+const densityVal = document.getElementById('densityVal');
+const toleranceSelect = document.getElementById('toleranceSelect');
+
+let spinId = null;
+let spinDir = 1;
+
+function setAngle(val) { angleSlider.value = val; drawSunflower(); }
+
+function toggleSpin() {
+  const btn = document.getElementById('spinBtn');
+  if (spinId) {
+    cancelAnimationFrame(spinId);
+    spinId = null;
+    btn.textContent = '🎬 Animate Angle';
+    drawSunflower();
+    return;
+  }
+  btn.textContent = '⏸ Stop Animation';
+  const step = () => {
+    let v = parseFloat(angleSlider.value) + spinDir * 0.15;
+    if (v >= 150) { v = 150; spinDir = -1; }
+    if (v <= 115) { v = 115; spinDir = 1; }
+    angleSlider.value = v;
+    drawSunflower(true);
+    spinId = requestAnimationFrame(step);
+  };
+  spinId = requestAnimationFrame(step);
+}
+
+function drawSunflower(skipMissions = false) {
+  const angleDeg = parseFloat(angleSlider.value);
+  document.getElementById('angleDisplay').textContent = angleDeg.toFixed(1) + '°';
+
+  const density = parseInt(seedDensity.value, 10);
+  densityVal.textContent = density;
+  const tol = parseFloat(toleranceSelect.value);
+  const armMod = parseInt(spiralSelect.value, 10);
+
+  sfCtx.clearRect(0, 0, sfCanvas.width, sfCanvas.height);
+
+  const cx = sfCanvas.width / 2;
+  const cy = sfCanvas.height / 2;
+  const c = 10.2;
+
+  for (let n = 0; n < density; n++) {
+    const r = c * Math.sqrt(n);
+    const theta = n * (angleDeg * Math.PI / 180);
+    const x = cx + r * Math.cos(theta);
+    const y = cy + r * Math.sin(theta);
+
+    sfCtx.beginPath();
+    sfCtx.arc(x, y, 4.2, 0, Math.PI * 2);
+
+    if (armMod > 0) {
+      const armIdx = n % armMod;
+      const hue = (armIdx / armMod) * 360;
+      sfCtx.fillStyle = `hsl(${hue}, 85%, 60%)`;
+    } else {
+      const hue = 35 + (n / density) * 20;
+      sfCtx.fillStyle = `hsl(${hue}, 90%, 55%)`;
+    }
+    sfCtx.fill();
+  }
+
+  if (skipMissions) return;
+
+  const beforeM1 = missions.m1, beforeM2 = missions.m2, beforeM3 = missions.m3;
+  const isGolden = Math.abs(angleDeg - GOLDEN_ANGLE) <= tol;
+
+  if (Math.abs(angleDeg - 120) <= tol || Math.abs(angleDeg - 144) <= tol) missions.m1 = true;
+  if (isGolden) missions.m2 = true;
+  if (isGolden && (armMod === 21 || armMod === 34)) missions.m3 = true;
+
+  const newlyUnlocked = (missions.m1 && !beforeM1) ||
+                        (missions.m2 && !beforeM2) ||
+                        (missions.m3 && !beforeM3);
+
+  if (newlyUnlocked) {
+    celebrate();
+    if (missions.m1 && !beforeM1) pulse('stamp-star');
+    if (missions.m2 && !beforeM2) pulse('stamp-sunflower');
+    if (missions.m3 && !beforeM3) pulse('rainbowBox');
+    persist();
+  }
+
+  updateMissionUI();
+}
+
+angleSlider.addEventListener('input', () => drawSunflower());
+spiralSelect.addEventListener('change', () => drawSunflower());
+seedDensity.addEventListener('input', () => drawSunflower());
+toleranceSelect.addEventListener('change', () => { drawSunflower(); persist(); });
+
+/* =========================================================
+   TAB 2 — GOLDEN ART STUDIO
+   ========================================================= */
+const artCanvas = document.getElementById('artCanvas');
+const artCtx = artCanvas.getContext('2d');
+
+let selectedStamp = 'circle';
+let placedItems = [];
+let dragState = null;
+
+const goldenPoints = [
+  { x: 480 / PHI,         y: 480 / PHI },
+  { x: 480 - (480 / PHI), y: 480 / PHI },
+  { x: 480 / PHI,         y: 480 - (480 / PHI) },
+  { x: 480 - (480 / PHI), y: 480 - (480 / PHI) },
+  { x: 240,               y: 240 }
+];
+
+function selectStamp(btn) {
+  if (btn.classList.contains('locked')) {
+    alert('Complete the matching mission in Tab 1 (Sunflower Nature Lab) to unlock this stamp!');
+    return;
+  }
+  document.querySelectorAll('.stamp-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedStamp = btn.dataset.type;
+}
+
+function nextColor() {
+  if (document.getElementById('rainbowMode').checked) {
+    rainbowHue = (rainbowHue + GOLDEN_ANGLE) % 360;
+    return `hsl(${rainbowHue}, 85%, 60%)`;
+  }
+  return document.getElementById('colorPicker').value;
+}
+
+/* =========================================================
+   PRESET ARTWORKS  ← NEW
+   ========================================================= */
+const PRESETS = {
+  goldenBloom() {
+    const items = [
+      { type:'sunflower', x:240, y:240, size:160, rotation:0, color:'#fbbf24' }
+    ];
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2 * Math.PI / 8 - Math.PI / 2;
+      const r = 190;
+      items.push({
+        type:'star',
+        x: 240 + Math.cos(a) * r,
+        y: 240 + Math.sin(a) * r,
+        size: 30, rotation: i * 45,
+        color: `hsl(${(35 + i * 40) % 360}, 85%, 60%)`
+      });
+    }
+    return items;
+  },
+
+  fibonacciSquares() {
+    return [
+      { type:'fibsquares', x:240, y:240, size:300, rotation:0, color:'#f59e0b' }
+    ];
+  },
+
+  nautilusWave() {
+    const centers = [
+      { x: 140, y: 240, size: 260, rotation:   0, color:'#38bdf8' },
+      { x: 340, y: 300, size: 140, rotation: 120, color:'#f59e0b' },
+      { x: 340, y: 180, size:  90, rotation: 240, color:'#10b981' }
+    ];
+    return centers.map(c => ({ type:'spiral', ...c }));
+  },
+
+  starMandala() {
+    const items = [];
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2 * Math.PI / 12 - Math.PI / 2;
+      const r = 160;
+      items.push({
+        type:'star',
+        x: 240 + Math.cos(a) * r,
+        y: 240 + Math.sin(a) * r,
+        size: 50, rotation: i * 30,
+        color: `hsl(${(i * 30) % 360}, 85%, 60%)`
+      });
+    }
+    items.push({ type:'star', x:240, y:240, size:120, rotation:0, color:'#fbbf24' });
+    return items;
+  },
+
+  phiGrid() {
+    const pts = [
+      { x: 480/PHI,          y: 480/PHI },
+      { x: 480 - 480/PHI,    y: 480/PHI },
+      { x: 480/PHI,          y: 480 - 480/PHI },
+      { x: 480 - 480/PHI,    y: 480 - 480/PHI },
+      { x: 240,              y: 240 }
+    ];
+    const colors = ['#f59e0b','#38bdf8','#10b981','#a855f7','#fbbf24'];
+    return pts.map((p, i) => ({
+      type:'square', x:p.x, y:p.y, size: 40 + i * 8,
+      rotation: i * 15, color: colors[i]
+    }));
+  },
+
+  triangleWheel() {
+    const items = [];
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2 * Math.PI / 6 - Math.PI / 2;
+      const r = 130;
+      items.push({
+        type:'triangle',
+        x: 240 + Math.cos(a) * r,
+        y: 240 + Math.sin(a) * r,
+        size: 80, rotation: i * 60,
+        color: `hsl(${(i * 60 + 30) % 360}, 85%, 60%)`
+      });
+    }
+    items.push({ type:'pentagram', x:240, y:240, size:140, rotation:0, color:'#f59e0b' });
+    return items;
+  },
+
+  pentagramGlory() {
+    return [
+      { type:'pentagram', x:240, y:240, size:400, rotation: 0, color:'#f59e0b' },
+      { type:'pentagram', x:240, y:240, size:280, rotation:36, color:'#38bdf8' },
+      { type:'pentagram', x:240, y:240, size:180, rotation:72, color:'#10b981' },
+      { type:'pentagram', x:240, y:240, size:100, rotation:18, color:'#a855f7' }
+    ];
+  }
+};
+
+function loadPreset(name) {
+  const gen = PRESETS[name];
+  if (!gen) return;
+  if (placedItems.length && !confirm('Replace the current artwork with this preset?')) return;
+  placedItems = gen();
+  dragState = null;
+  renderArt();
+  persist();
+  celebrate(30);
+}
+
+/* =========================================================
+   GUIDE DRAWING
+   ========================================================= */
+function drawGoldenGuides(ctx, W, H) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+  ctx.lineWidth = 1.2;
+
+  const cx = W / 2, cy = H / 2;
+  const maxT = Math.PI * 6;
+  const maxR = Math.min(W, H) / 2 * 0.95;
+
+  ctx.beginPath();
+  for (let t = 0; t <= maxT; t += 0.02) {
+    const r = maxR * Math.pow(PHI, (t - maxT) / (Math.PI / 2));
+    const x = cx + r * Math.cos(t);
+    const y = cy + r * Math.sin(t);
+    if (t === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+  goldenPoints.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+/* =========================================================
+   SHAPE PAINTERS
+   ========================================================= */
+function paintCircle(ctx, s, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(0, 0, s / 2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5; ctx.stroke();
+}
+
+function paintPhiRect(ctx, s, color) {
+  const w = s * PHI, h = s;
+  ctx.fillStyle = color;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5; ctx.strokeRect(-w / 2, -h / 2, w, h);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + h, -h / 2); ctx.lineTo(-w / 2 + h, h / 2);
+  ctx.stroke();
+}
+
+function paintStar(ctx, s, color) {
+  const r = s / 2;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = (i % 2 === 0) ? r : r * 0.4;
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath(); ctx.fill();
+}
+
+function paintSunflower(ctx, s, color) {
+  const r = s / 2, seeds = 80;
+  for (let i = 0; i < seeds; i++) {
+    const rr = r * Math.sqrt(i / seeds);
+    const a = i * GOLDEN_ANGLE * Math.PI / 180;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, Math.max(1.2, r * 0.06), 0, Math.PI * 2);
+    ctx.fillStyle = i === 0 ? '#78350f' : color;
+    ctx.fill();
+  }
+}
+
+function paintSpiral(ctx, s, color) {
+  const r0 = s / 2;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, s * 0.06);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let t = 0; t <= Math.PI * 4; t += 0.05) {
+    const r = r0 * Math.exp(-0.2 * t);
+    const x = r * Math.cos(t), y = r * Math.sin(t);
+    if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function paintGoldenTriangle(ctx, s, color) {
+  const leg = s, base = s / PHI;
+  const h = Math.sqrt(leg * leg - (base / 2) * (base / 2));
+  ctx.beginPath();
+  ctx.moveTo(0, -h * 2 / 3);
+  ctx.lineTo(-base / 2, h / 3);
+  ctx.lineTo(base / 2, h / 3);
+  ctx.closePath();
+  ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5; ctx.stroke();
+}
+
+function paintPentagram(ctx, s, color) {
+  const r = s / 2;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, s * 0.05);
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * 4 * Math.PI / 5;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(2, s * 0.06), 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+}
+
+function paintFibSquares(ctx, s, color) {
+  const fib = [1, 1, 2, 3, 5, 8, 13, 21];
+  let minX = 0, minY = 0, maxX = 1, maxY = 1;
+  const squares = [{ x: 0, y: 0, size: 1 }];
+  const dirs = ['right', 'up', 'left', 'down'];
+  let dirIdx = 0;
+
+  for (let i = 1; i < fib.length; i++) {
+    const size = fib[i];
+    const d = dirs[dirIdx % 4];
+    let sq;
+    if (d === 'right')      { sq = { x: maxX, y: maxY - size, size }; maxX += size; }
+    else if (d === 'up')    { sq = { x: minX, y: maxY, size };        maxY += size; }
+    else if (d === 'left')  { sq = { x: minX - size, y: minY, size }; minX -= size; }
+    else                    { sq = { x: maxX - size, y: minY - size, size }; minY -= size; }
+    squares.push(sq);
+    dirIdx++;
+  }
+
+  const w = maxX - minX, h = maxY - minY;
+  const scale = s / Math.max(w, h);
+  const ccx = (minX + maxX) / 2, ccy = (minY + maxY) / 2;
+
+  ctx.save();
+  ctx.translate(-ccx * scale, -ccy * scale);
+  squares.forEach((sq, i) => {
+    const x = sq.x * scale, y = sq.y * scale, sz = sq.size * scale;
+    ctx.globalAlpha = i % 2 === 0 ? 0.92 : 0.55;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, sz, sz);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, sz, sz);
+  });
+  ctx.restore();
+}
+
+function paintItem(ctx, item) {
+  ctx.save();
+  ctx.translate(item.x, item.y);
+  if (item.rotation) ctx.rotate(item.rotation * Math.PI / 180);
+  switch (item.type) {
+    case 'circle':     paintCircle(ctx, item.size, item.color);        break;
+    case 'square':     paintPhiRect(ctx, item.size, item.color);       break;
+    case 'star':       paintStar(ctx, item.size, item.color);          break;
+    case 'sunflower':  paintSunflower(ctx, item.size, item.color);     break;
+    case 'spiral':     paintSpiral(ctx, item.size, item.color);        break;
+    case 'triangle':   paintGoldenTriangle(ctx, item.size, item.color);break;
+    case 'pentagram':  paintPentagram(ctx, item.size, item.color);     break;
+    case 'fibsquares': paintFibSquares(ctx, item.size, item.color);    break;
+  }
+  ctx.restore();
+}
+
+function renderArt() {
+  artCtx.clearRect(0, 0, artCanvas.width, artCanvas.height);
+  if (document.getElementById('showGrid').checked) {
+    drawGoldenGuides(artCtx, artCanvas.width, artCanvas.height);
+  }
+  placedItems.forEach(item => paintItem(artCtx, item));
+}
+
+/* =========================================================
+   PLACEMENT + DRAGGING
+   ========================================================= */
+function canvasPoint(e) {
+  const rect = artCanvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (artCanvas.width / rect.width),
+    y: (e.clientY - rect.top)  * (artCanvas.height / rect.height)
+  };
+}
+
+function hitTest(x, y) {
+  for (let i = placedItems.length - 1; i >= 0; i--) {
+    const it = placedItems[i];
+    if (Math.hypot(x - it.x, y - it.y) <= it.size * 0.6) return i;
+  }
+  return -1;
+}
+
+function snapPoint(x, y) {
+  if (!document.getElementById('snapToGolden').checked) return { x, y };
+  for (const pt of goldenPoints) {
+    if (Math.hypot(x - pt.x, y - pt.y) < 25) return { x: pt.x, y: pt.y };
+  }
+  return { x, y };
+}
+
+function placeStamp(x, y) {
+  const snapped = snapPoint(x, y);
+  placedItems.push({
+    type: selectedStamp,
+    x: snapped.x, y: snapped.y,
+    size: parseFloat(document.getElementById('sizeSlider').value),
+    rotation: parseFloat(document.getElementById('rotationSlider').value) || 0,
+    color: nextColor()
+  });
+  renderArt();
+  persist();
+}
+
+artCanvas.addEventListener('pointerdown', (e) => {
+  const { x, y } = canvasPoint(e);
+  const idx = hitTest(x, y);
+  if (idx >= 0) {
+    const it = placedItems[idx];
+    dragState = { index: idx, offsetX: it.x - x, offsetY: it.y - y };
+    artCanvas.setPointerCapture(e.pointerId);
+    artCanvas.style.cursor = 'grabbing';
+  } else {
+    placeStamp(x, y);
+  }
+});
+
+artCanvas.addEventListener('pointermove', (e) => {
+  const { x, y } = canvasPoint(e);
+  if (dragState) {
+    const it = placedItems[dragState.index];
+    it.x = x + dragState.offsetX;
+    it.y = y + dragState.offsetY;
+    renderArt();
+    return;
+  }
+  artCanvas.style.cursor = hitTest(x, y) >= 0 ? 'grab' : 'crosshair';
+});
+
+function endDrag(e) {
+  if (!dragState) return;
+  const it = placedItems[dragState.index];
+  const snapped = snapPoint(it.x, it.y);
+  it.x = snapped.x; it.y = snapped.y;
+  dragState = null;
+  artCanvas.style.cursor = 'crosshair';
+  renderArt();
+  persist();
+  if (e && e.pointerId != null && artCanvas.hasPointerCapture(e.pointerId)) {
+    artCanvas.releasePointerCapture(e.pointerId);
+  }
+}
+artCanvas.addEventListener('pointerup', endDrag);
+artCanvas.addEventListener('pointercancel', endDrag);
+
+/* =========================================================
+   TOOLBAR
+   ========================================================= */
+function undoArt() { placedItems.pop(); dragState = null; renderArt(); persist(); }
+
+function clearArt() {
+  if (placedItems.length && !confirm('Clear all stamps?')) return;
+  placedItems = []; dragState = null;
+  renderArt(); persist();
+}
+
+function downloadArt() {
+  const scale = 2;
+  const W = artCanvas.width, H = artCanvas.height;
+  const temp = document.createElement('canvas');
+  temp.width = W * scale; temp.height = H * scale;
+  const tctx = temp.getContext('2d');
+  tctx.scale(scale, scale);
+
+  tctx.fillStyle = document.body.classList.contains('light') ? '#ffffff' : '#090d16';
+  tctx.fillRect(0, 0, W, H);
+
+  if (document.getElementById('showGrid').checked) drawGoldenGuides(tctx, W, H);
+  placedItems.forEach(item => paintItem(tctx, item));
+
+  const link = document.createElement('a');
+  link.download = 'golden-art-2x.png';
+  link.href = temp.toDataURL('image/png');
+  link.click();
+}
+
+function saveArtwork() {
+  const data = { version: 1, savedAt: new Date().toISOString(), items: placedItems };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = 'golden-art.json';
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function loadArtwork(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data.items)) throw new Error('No items array');
+      placedItems = data.items;
+      renderArt(); persist();
+    } catch (err) {
+      alert('That file does not look like a saved Golden Art project.');
+    }
+  };
+  reader.readAsText(file);
+  document.getElementById('loadFile').value = '';
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+restore();
+updateMissionUI();
+drawSunflower();
+renderArt();
+</script>
+</body>
+</html>

@@ -1,0 +1,2807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fractions, Mixed Numbers, and Decimals Lab | Axiom AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <style>
+    @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-pop { animation: popIn 0.25s ease-out forwards; }
+    .chat-bubble { padding: 0.85rem 1.05rem; border-radius: 1rem; font-size: 0.95rem; line-height: 1.5; max-width: 92%; }
+    .chat-bubble.ai { background: #1e293b; border: 1px solid #334155; color: #f1f5f9; align-self: flex-start; border-bottom-left-radius: 0.2rem; }
+    .chat-bubble.user { background: #0891b2; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 0.2rem; }
+
+    /* Proper Stacked Math Fractions */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 0.2em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .frac .num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 0.3em 0.12em;
+      min-width: 1.5em;
+      text-align: center;
+    }
+    .frac .den {
+      padding: 0.12em 0.3em 0;
+      min-width: 1.5em;
+      text-align: center;
+    }
+    .frac-input {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.25em;
+    }
+    .frac-input input {
+      width: 4.2rem;
+      text-align: center;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 0.45rem;
+      color: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.25rem;
+      padding: 0.2rem 0.25rem;
+    }
+    .frac-input .bar {
+      width: 3.8rem;
+      height: 2px;
+      background: #94a3b8;
+      margin: 0.22rem 0;
+    }
+
+    .pizza-slice { cursor: pointer; transition: transform 0.2s, opacity 0.2s; transform-origin: 100px 100px; }
+    .pizza-slice:hover { opacity: 0.85; }
+    .pizza-slice.eaten { opacity: 0.15; transform: scale(0.92); }
+    .chip { cursor: grab; user-select: none; transition: transform 0.15s, opacity 0.2s, box-shadow 0.2s; }
+    .chip:active { cursor: grabbing; transform: scale(0.95); }
+    .chip.selected { box-shadow: 0 0 0 3px #22d3ee; }
+    .chip.dragged-out { opacity: 0.2; pointer-events: none; }
+    .dropzone { border: 2px dashed #475569; border-radius: 0.75rem; transition: all 0.2s; }
+    .dropzone:hover { border-color: #22d3ee; background: rgba(34,211,238,0.06); }
+    .dropzone.filled { border-color: #10b981; background: rgba(16,185,129,0.08); }
+
+    @media print {
+      @page { margin: 0.6in; }
+      header, aside, .no-print { display: none !important; }
+      #stage-1, #stage-2, #stage-3, #stage-4, #stage-5 { display: none !important; }
+      #stage-6 { display: block !important; background: white !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+      #print-worksheet { display: block !important; background: white !important; color: black !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+      #print-worksheet * { color: black !important; border-color: #cbd5e1 !important; }
+      #print-worksheet li, #print-worksheet .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+      #print-worksheet h3 { break-after: avoid; page-break-after: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col text-base">
+
+  <header class="no-print bg-slate-900 border-b border-slate-800 px-4 md:px-6 py-3 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🧪</span>
+        <div>
+          <h1 class="font-extrabold text-lg md:text-xl text-white leading-tight">Rational Numbers Discovery Lab</h1>
+          <p class="text-xs text-cyan-400 font-semibold">Fractions, Mixed Numbers, Decimals & Real-Life Review • Powered by Axiom AI</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="nav-btn-1" onclick="goToStage(1)" class="px-3 py-1.5 rounded-lg text-sm font-bold bg-cyan-600 text-white transition">1. Fractions</button>
+        <button id="nav-btn-2" onclick="goToStage(2)" disabled class="px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">2. Mixed & Improper</button>
+        <button id="nav-btn-3" onclick="goToStage(3)" disabled class="px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">3. Operations</button>
+        <button id="nav-btn-4" onclick="goToStage(4)" disabled class="px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">4. Decimals</button>
+        <button id="nav-btn-5" onclick="goToStage(5)" disabled class="px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">5. Real-Life Review</button>
+        <button id="nav-btn-6" onclick="goToStage(6)" disabled class="px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition">6. Worksheet</button>
+      </div>
+    </div>
+  </header>
+
+    <!-- TOP BAR: Student Name + Save/Fresh Buttons -->
+  <div class="no-print max-w-7xl w-full mx-auto px-4 md:px-6 pt-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-base">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <label for="student-name" class="font-bold text-cyan-300">Student Name:</label>
+          <input type="text" id="student-name" placeholder="Enter your full name..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-base focus:outline-none focus:border-cyan-500" />
+        </div>
+        <button type="button" onclick="saveLabProgress(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-sm transition">💾 Save Progress</button>
+        <button type="button" onclick="clearLabProgress()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3.5 py-1.5 rounded-lg text-sm transition">Start Fresh</button>
+      </div>
+      <span class="text-sm text-slate-400">Complete each visual, verify all practice problems, and pass Axiom's reflection check to unlock the next stage.</span>
+    </div>
+  </div>
+
+  <!-- RESUME BANNER (hidden unless saved progress exists) -->
+  <div id="resume-banner" class="hidden no-print max-w-7xl w-full mx-auto px-4 md:px-6 pt-4">
+    <div class="bg-emerald-950/80 border border-emerald-500/50 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-sm text-emerald-100">
+        <strong>Welcome back<span id="resume-name"></span>!</strong> You have saved lab progress from <span id="resume-time"></span>.
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="resumeSavedLab()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm transition">Resume Session</button>
+        <button type="button" onclick="discardSavedLab()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold px-4 py-1.5 rounded-lg text-sm transition">Start Fresh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN LAB GRID (must be direct child of body, NOT inside the top bar) -->
+  <div class="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 md:p-6">    
+    <main class="lg:col-span-8 space-y-6">
+
+      <!-- ==================== STAGE 1 ==================== -->
+      <section id="stage-1" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-sm font-bold uppercase tracking-wider text-cyan-400">Stage 1 of 6</span>
+            <h2 class="text-2xl font-bold text-white">Fractions, Negatives & Ratios</h2>
+          </div>
+          <span class="px-3 py-1 rounded-full text-sm font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Numerator / Denominator</span>
+        </div>
+
+        <p class="text-base text-slate-300 leading-relaxed">
+          The <strong class="text-emerald-300">Numerator</strong> (top) counts how many parts we have. The <strong class="text-cyan-300">Denominator</strong> (bottom) tells how many equal parts make 1 whole. A <strong class="text-rose-400">negative sign (−)</strong> represents removal, loss, or debt.
+        </p>
+
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          <div class="md:col-span-5 text-center">
+            <svg id="pizza-svg" viewBox="0 0 200 200" class="w-48 h-48 mx-auto"></svg>
+            <p class="text-sm text-slate-300 mt-2">Click slices to eat <strong class="text-amber-300">3 pieces</strong> (<span id="slices-eaten-count" class="text-white font-bold text-base">0</span>/8 eaten)</p>
+          </div>
+          <div class="md:col-span-7 space-y-3 text-base">
+            <p class="font-bold text-lg text-amber-300">🍕 Interactive Visual: The Pizza Slice</p>
+            <div class="flex items-center justify-between bg-slate-900/80 p-3 rounded-lg border border-slate-700 gap-3">
+              <span>1. Fraction of pizza <strong>left</strong>:</span>
+              <div class="frac-input">
+                <input type="number" id="p1-left-n" placeholder="top">
+                <div class="bar"></div>
+                <input type="number" id="p1-left-d" placeholder="bot">
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/80 p-3 rounded-lg border border-slate-700 gap-3">
+              <span>2. Fraction <strong>eaten</strong> (negative change):</span>
+              <div class="frac-input">
+                <input type="number" id="p1-eat-n" placeholder="-top">
+                <div class="bar"></div>
+                <input type="number" id="p1-eat-d" placeholder="bot">
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/80 p-3 rounded-lg border border-slate-700 gap-3">
+              <span>3. Pieces <strong>eaten compared to left</strong>:</span>
+              <div class="frac-input">
+                <input type="number" id="p1-rat-n" placeholder="eat">
+                <div class="bar"></div>
+                <input type="number" id="p1-rat-d" placeholder="left">
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <div class="space-x-2">
+                <button type="button" onclick="checkPizza()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-lg transition">Check Pizza</button>
+                <button type="button" onclick="resetPizza()" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-lg transition">Reset</button>
+              </div>
+              <span id="pizza-msg" class="font-semibold text-sm"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="s1-guided-wrap" class="space-y-3 text-base transition-opacity duration-700">
+          <p class="font-bold text-cyan-300 text-lg">Guided Practice (3 problems)</p>
+          <div id="s1-guided-grid" class="grid grid-cols-1 gap-3"></div>
+          <div class="flex items-center justify-between pt-2">
+            <p id="s1-guided-fb" class="text-base font-medium"></p>
+            <button type="button" onclick="verifyStage1Part('guided')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-base">Verify Guided (3)</button>
+          </div>
+        </div>
+
+        <div id="s1-independent-wrap" class="hidden opacity-0 pointer-events-none space-y-3 text-base transition-opacity duration-700">
+          <p class="font-bold text-emerald-300 text-lg">Independent Practice (5 problems)</p>
+          <div id="s1-independent-grid" class="grid grid-cols-1 gap-3"></div>
+          <div class="flex items-center justify-between pt-2">
+            <p id="s1-independent-fb" class="text-base font-medium"></p>
+            <button type="button" onclick="verifyStage1Part('independent')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-base">Verify Independent (5)</button>
+          </div>
+        </div>
+
+        <div id="s1-rule-card" class="hidden bg-gradient-to-br from-slate-800 to-slate-900 border border-cyan-500/40 rounded-xl p-5 space-y-3 animate-pop">
+          <div class="text-cyan-300 font-bold text-base">🤖 Axiom Reflection Check: Numerator, Denominator & Negatives</div>
+          <p class="text-base text-slate-300">In your own words, what do the <strong>numerator</strong> and <strong>denominator</strong> tell us, and what does a <strong>negative sign</strong> change about a fraction?</p>
+          <textarea id="s1-rule-input" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-base text-white focus:outline-none focus:border-cyan-500" placeholder="Type your reflection here..."></textarea>
+          <div class="flex items-center justify-between">
+            <span id="s1-rule-fb" class="text-sm font-semibold"></span>
+            <button type="button" onclick="submitStageRule(1, 'Numerator, Denominator & Negatives')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">Submit to Axiom & Unlock Stage 2</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 2 ==================== -->
+      <section id="stage-2" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-sm font-bold uppercase tracking-wider text-cyan-400">Stage 2 of 6</span>
+            <h2 class="text-2xl font-bold text-white">Mixed Numbers & Improper Fractions</h2>
+          </div>
+          <span class="px-3 py-1 rounded-full text-sm font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Whole + Fraction</span>
+        </div>
+
+        <p class="text-base text-slate-300 leading-relaxed">
+          A <strong class="text-amber-300">mixed number</strong> combines a whole number with a proper fraction (like <span id="txt-2-1-2"></span>). An <strong class="text-cyan-300">improper fraction</strong> has a numerator greater than or equal to its denominator (like <span id="txt-5-2"></span>).
+        </p>
+
+        <!-- FLOUR VISUAL -->
+        <div id="flour-wrap" class="transition-opacity duration-700 bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-4">
+          <p class="font-bold text-lg text-amber-300">🌾 Interactive Visual 1: The Flour Canister</p>
+          <p class="text-base text-slate-300">You are making 3 cakes and need <strong>7 <span class="inline-frac" data-frac="1/2"></span> cups</strong> of flour. Empty the canister using the 1-cup and <span class="inline-frac" data-frac="1/2"></span>-cup scoops to see how much flour you actually have. Write the amount as a mixed number, and decide if you have enough.</p>
+          <div class="flex items-center gap-6">
+            <div class="w-28 h-64 bg-slate-950 border-2 border-slate-600 rounded-b-2xl rounded-t-lg relative overflow-hidden flex-shrink-0">
+              <div id="flour-level" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-amber-600 to-amber-300 transition-all duration-500" style="height: 100%;"></div>
+            </div>
+            <div class="flex-1 space-y-3">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="scoop-whole" onclick="scoopFlour('whole')" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2 rounded-lg transition text-base">Scoop 1 cup</button>
+                <button type="button" id="scoop-half" onclick="scoopFlour('half')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-lg transition text-base">Scoop ½ cup</button>
+                <button type="button" onclick="resetFlour()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-lg transition text-base">Reset</button>
+              </div>
+              <div id="scoop-visuals" class="flex flex-wrap gap-1 min-h-[3rem] items-center"></div>
+              <p id="flour-msg" class="font-semibold text-base"></p>
+            </div>
+          </div>
+          <div id="mixed-input-area" class="hidden flex-col gap-3 bg-slate-900/80 p-4 rounded-lg border border-slate-700 text-base">
+            <p class="font-semibold text-slate-200">Write the total amount of flour in the canister as a mixed number, then decide if you have enough for 7 <span class="inline-frac" data-frac="1/2"></span> cups:</p>
+            <div class="flex flex-wrap items-center gap-3 font-mono text-2xl">
+              <input type="number" id="ans-whole" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-center text-white" placeholder="whole">
+              <div class="frac-input">
+                <input type="number" id="ans-num" placeholder="top">
+                <div class="bar"></div>
+                <input type="number" id="ans-den" placeholder="bot">
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label for="fl-enough" class="text-slate-300">Do you have enough flour for 7 <span class="inline-frac" data-frac="1/2"></span> cups?</label>
+              <select id="fl-enough" class="bg-slate-800 border border-slate-600 rounded px-3 py-1.5 text-white text-base">
+                <option value="">Choose...</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+              <button type="button" onclick="checkFlour()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg">Check Flour</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VANILLA VISUAL -->
+        <div id="vanilla-wrap" class="hidden opacity-0 transition-opacity duration-700 bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-4">
+          <p class="font-bold text-lg text-cyan-300">🧪 Interactive Visual 2: The Vanilla Bottle</p>
+          <p class="text-base text-slate-300">A frosting recipe needs <strong>1 <span class="inline-frac" data-frac="1/2"></span> tsp</strong> of vanilla. Empty the bottle using the <span class="inline-frac" data-frac="1/2"></span>-tsp scoop, count how many <span class="inline-frac" data-frac="1/2"></span> teaspoons you scooped, and write the total as an improper fraction. Then decide if you have enough.</p>
+          <div class="flex items-center gap-6">
+            <div class="w-20 h-64 bg-slate-950 border-2 border-slate-600 rounded-t-full rounded-b-2xl relative overflow-hidden flex-shrink-0">
+              <div id="vanilla-level" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cyan-700 to-cyan-400 transition-all duration-500" style="height: 100%;"></div>
+            </div>
+            <div class="flex-1 space-y-3">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="scoop-vanilla" onclick="scoopVanilla()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg transition text-base">Scoop ½ tsp</button>
+                <button type="button" onclick="resetVanilla()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-lg transition text-base">Reset</button>
+              </div>
+              <div id="vanilla-scoop-visuals" class="flex flex-wrap gap-1 min-h-[3rem] items-center"></div>
+              <p id="van-msg" class="font-semibold text-base"></p>
+            </div>
+          </div>
+          <div id="vanilla-input-area" class="hidden flex-col gap-3 bg-slate-900/80 p-4 rounded-lg border border-slate-700 text-base">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="font-semibold text-slate-200">Number of <span class="inline-frac" data-frac="1/2"></span> teaspoons scooped:</label>
+              <input type="number" id="van-count-input" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-center text-white font-mono text-xl" placeholder="count">
+            </div>
+            <div class="bg-slate-950 border border-emerald-500/40 rounded-lg p-3 space-y-2">
+              <p class="text-emerald-300 text-sm"><strong>Key idea:</strong> The number of <span class="inline-frac" data-frac="1/2"></span> teaspoons becomes the <strong>numerator</strong> of the improper fraction, and 2 is the denominator.</p>
+              <div class="frac-input">
+                <input type="number" id="van-n" placeholder="top">
+                <div class="bar"></div>
+                <input type="number" id="van-d" placeholder="bot">
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <label for="van-enough" class="text-slate-300 text-base">Do you have enough for a recipe needing 1 <span class="inline-frac" data-frac="1/2"></span> tsp?</label>
+                <select id="van-enough" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-white text-base">
+                  <option value="">Choose...</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+                <button type="button" onclick="checkVanilla()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-base">Check Vanilla</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STAGE 2 GUIDED -->
+        <div id="s2-guided-wrap" class="space-y-4 transition-opacity duration-700">
+          <p class="font-bold text-cyan-300 text-lg">Guided Practice (3 step-by-step cards)</p>
+          <div class="grid grid-cols-1 gap-4">
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3 text-base">
+              <h4 class="font-bold text-lg text-amber-300">Guided 1: Improper → Mixed (<span class="inline-frac" data-frac="11/4"></span>)</h4>
+              <p class="text-slate-300">Divide the numerator by the denominator.</p>
+              <div class="flex flex-wrap items-center gap-3 font-mono text-2xl">
+                <span class="px-2 py-1 bg-rose-500/20 text-rose-300 rounded">11</span>
+                <span>÷</span>
+                <span class="px-2 py-1 bg-cyan-500/20 text-cyan-300 rounded">4</span>
+                <span>=</span>
+                <input type="number" id="s2-g1-whole" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="whole">
+                <span>remainder</span>
+                <input type="number" id="s2-g1-rem" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="rem">
+              </div>
+              <div id="s2-g1-highlight" class="hidden bg-slate-900/80 border border-slate-700 rounded-lg p-3 space-y-1 font-mono text-base">
+                <div class="text-cyan-300">Denominator 4 × whole 2 = <strong>8</strong></div>
+                <div class="text-amber-300">Numerator 11 − 8 = <strong>3</strong></div>
+                <div class="text-emerald-300 font-bold">Mixed number: 2 <span class="inline-frac" data-frac="3/4"></span></div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="checkS2G1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg">Check Guided 1</button>
+                <span id="s2-g1-msg" class="font-semibold"></span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3 text-base">
+              <h4 class="font-bold text-lg text-amber-300">Guided 2: Mixed → Improper (2 <span class="inline-frac" data-frac="3/4"></span>)</h4>
+              <p class="text-slate-300">Multiply the denominator by the whole number, then add the numerator.</p>
+              <div class="flex flex-wrap items-center gap-3 font-mono text-2xl">
+                <span class="px-2 py-1 bg-cyan-500/20 text-cyan-300 rounded">4</span>
+                <span>×</span>
+                <span class="px-2 py-1 bg-cyan-500/20 text-cyan-300 rounded">2</span>
+                <span>=</span>
+                <input type="number" id="s2-g2-prod" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="product">
+                <span class="text-amber-300">+</span>
+                <span class="px-2 py-1 bg-amber-500/20 text-amber-300 rounded">3</span>
+                <span>=</span>
+                <input type="number" id="s2-g2-sum" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="sum">
+              </div>
+              <p class="text-sm text-slate-400">The denominator stays 4. The improper fraction is <span class="inline-frac" data-frac="sum/4"></span>.</p>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="checkS2G2()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg">Check Guided 2</button>
+                <span id="s2-g2-msg" class="font-semibold"></span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3 text-base">
+              <h4 class="font-bold text-lg text-amber-300">Guided 3: Prompt Challenge — <span class="inline-frac" data-frac="17/5"></span></h4>
+              <div id="s2-g3-prompts" class="min-h-[3rem] flex items-center"></div>
+              <div id="s2-g3-input-wrap" class="hidden space-y-3">
+                <p class="text-slate-300">The quotient is <strong>3</strong>. Now enter the new numerator and denominator for 3 ___ / ___:</p>
+                <div class="flex flex-wrap items-center gap-3 font-mono text-2xl">
+                  <span>New numerator:</span>
+                  <input type="number" id="s2-g3-num" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="num">
+                  <span>Denominator:</span>
+                  <input type="number" id="s2-g3-den" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="den">
+                </div>
+                <div class="flex items-center gap-3">
+                  <button type="button" onclick="checkS2G3()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg">Check Guided 3</button>
+                  <span id="s2-g3-msg" class="font-semibold"></span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- STAGE 2 INDEPENDENT -->
+        <div id="s2-independent-wrap" class="hidden opacity-0 pointer-events-none space-y-3 text-base transition-opacity duration-700">
+          <p class="font-bold text-emerald-300 text-lg">Independent Practice (5 problems)</p>
+          <div id="s2-independent-grid" class="grid grid-cols-1 gap-3"></div>
+          <div class="flex items-center justify-between pt-2">
+            <p id="s2-independent-fb" class="text-base font-medium"></p>
+            <button type="button" onclick="verifyStage2Independent()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-base">Verify Independent (5)</button>
+          </div>
+        </div>
+
+        <div id="s2-rule-card" class="hidden bg-gradient-to-br from-slate-800 to-slate-900 border border-cyan-500/40 rounded-xl p-5 space-y-3 animate-pop">
+          <div class="text-cyan-300 font-bold text-base">🤖 Axiom Reflection Check: Mixed Numbers to Improper Fractions</div>
+          <p class="text-base text-slate-300">Explain how you convert a <strong>mixed number</strong> (like 2 <span class="inline-frac" data-frac="1/2"></span> or 5 scoops of <span class="inline-frac" data-frac="1/2"></span>) into an <strong>improper fraction</strong>.</p>
+          <textarea id="s2-rule-input" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-base text-white focus:outline-none focus:border-cyan-500" placeholder="Type your reflection here..."></textarea>
+          <div class="flex items-center justify-between">
+            <span id="s2-rule-fb" class="text-sm font-semibold"></span>
+            <button type="button" onclick="submitStageRule(2, 'Mixed Numbers to Improper Fractions')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">Submit to Axiom & Unlock Stage 3</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 3 ==================== -->
+      <section id="stage-3" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-sm font-bold uppercase tracking-wider text-cyan-400">Stage 3 of 6</span>
+            <h2 class="text-2xl font-bold text-white">Fraction & Mixed Number Operations</h2>
+          </div>
+          <span class="px-3 py-1 rounded-full text-sm font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">No Common Denominators or Flipping!</span>
+        </div>
+
+        <div id="s3-examples-wrap" class="space-y-4 transition-opacity duration-700">
+          <div class="flex items-center justify-between">
+            <p class="font-bold text-cyan-300 text-lg">Example Stations (complete each to reveal the next)</p>
+            <span id="s3-ex-progress" class="text-sm font-bold text-amber-300">Example 1 of 4</span>
+          </div>
+
+          <!-- EX 1 (Full-width single screen) -->
+          <div id="s3-ex1" class="bg-slate-800/80 border border-slate-700 rounded-xl p-6 space-y-5 text-base">
+            <h3 class="font-bold text-xl text-emerald-300">Example 1: Add Unlike Denominators</h3>
+            <div class="flex items-center justify-center gap-4 text-4xl">
+              <span class="frac text-cyan-300"><span class="num">2</span><span class="den">3</span></span>
+              <span>+</span>
+              <span class="frac text-amber-300"><span class="num">1</span><span class="den">4</span></span>
+            </div>
+            <p class="text-slate-300 text-lg">Drag the numbers directly from the fractions into the matching boxes to build the cross-products.</p>
+
+            <div class="flex items-center justify-center gap-8 text-4xl font-mono py-2">
+              <div class="flex flex-col items-center">
+                <span id="ex1-n1" draggable="true" ondragstart="dragEx1Start(event,'n1')" onclick="selectEx1Token('n1')" class="chip bg-cyan-600 text-white px-4 py-1.5 rounded-lg">2</span>
+                <div class="w-14 h-0.5 bg-slate-400 my-1.5"></div>
+                <span id="ex1-d1" draggable="true" ondragstart="dragEx1Start(event,'d1')" onclick="selectEx1Token('d1')" class="chip bg-amber-500 text-slate-950 px-4 py-1.5 rounded-lg">3</span>
+              </div>
+              <span class="text-3xl">+</span>
+              <div class="flex flex-col items-center">
+                <span id="ex1-n2" draggable="true" ondragstart="dragEx1Start(event,'n2')" onclick="selectEx1Token('n2')" class="chip bg-cyan-600 text-white px-4 py-1.5 rounded-lg">1</span>
+                <div class="w-14 h-0.5 bg-slate-400 my-1.5"></div>
+                <span id="ex1-d2" draggable="true" ondragstart="dragEx1Start(event,'d2')" onclick="selectEx1Token('d2')" class="chip bg-amber-500 text-slate-950 px-4 py-1.5 rounded-lg">4</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div id="ex1-zone1" class="dropzone p-4" ondragover="allowDrop(event)" ondrop="dropEx1(event,'ex1-zone1')" onclick="clickEx1Zone('ex1-zone1')">
+                <div class="text-sm text-cyan-300 font-bold">Slot 1: n₁ × d₂</div>
+                <div id="ex1-expr1" class="font-mono text-2xl mt-1">Drop 2 numbers</div>
+                <input id="ex1-p1" type="number" disabled class="w-28 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-center text-white font-mono text-xl mt-2" placeholder="product">
+              </div>
+              <div id="ex1-zone2" class="dropzone p-4" ondragover="allowDrop(event)" ondrop="dropEx1(event,'ex1-zone2')" onclick="clickEx1Zone('ex1-zone2')">
+                <div class="text-sm text-amber-300 font-bold">Slot 2: d₁ × n₂</div>
+                <div id="ex1-expr2" class="font-mono text-2xl mt-1">Drop 2 numbers</div>
+                <input id="ex1-p2" type="number" disabled class="w-28 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-center text-white font-mono text-xl mt-2" placeholder="product">
+              </div>
+              <div id="ex1-zone3" class="dropzone p-4" ondragover="allowDrop(event)" ondrop="dropEx1(event,'ex1-zone3')" onclick="clickEx1Zone('ex1-zone3')">
+                <div class="text-sm text-slate-300 font-bold">Denominator: d₁ × d₂</div>
+                <div id="ex1-expr3" class="font-mono text-2xl mt-1">Drop 2 dens</div>
+                <input id="ex1-p3" type="number" disabled class="w-28 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-center text-white font-mono text-xl mt-2" placeholder="product">
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" onclick="checkEx1Products()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2.5 rounded-lg text-base">Check Cross-Products</button>
+            </div>
+
+            <div id="ex1-statement-wrap" class="hidden bg-slate-900/90 border border-emerald-500/40 rounded-xl p-5 space-y-4">
+              <p class="font-bold text-emerald-300 text-lg">Build the Fraction Addition Statement</p>
+              <p class="text-slate-300">Drag or click the products you found into the numerator addition slots and denominator:</p>
+
+              <div id="ex1-product-chips" class="flex flex-wrap gap-3 justify-center p-3 bg-slate-950 rounded-lg border border-slate-700">
+                <span draggable="true" ondragstart="dragEx1Prod(event,'8')" onclick="selectEx1Prod('8')" data-prod="8" class="chip bg-cyan-600 text-white font-mono text-2xl px-4 py-1 rounded-lg">8</span>
+                <span draggable="true" ondragstart="dragEx1Prod(event,'3')" onclick="selectEx1Prod('3')" data-prod="3" class="chip bg-amber-500 text-slate-950 font-mono text-2xl px-4 py-1 rounded-lg">3</span>
+                <span draggable="true" ondragstart="dragEx1Prod(event,'12')" onclick="selectEx1Prod('12')" data-prod="12" class="chip bg-emerald-600 text-white font-mono text-2xl px-4 py-1 rounded-lg">12</span>
+              </div>
+
+              <div class="flex flex-col items-center py-2">
+                <div class="flex items-center gap-3 text-3xl font-mono">
+                  <span class="text-slate-400">(</span>
+                  <div id="ex1-st-num1" ondragover="allowDrop(event)" ondrop="dropEx1Prod(event,'num1')" onclick="clickEx1ProdZone('num1')" class="dropzone w-20 h-14 flex items-center justify-center rounded-lg bg-slate-950 text-cyan-300 font-bold">?</div>
+                  <span>+</span>
+                  <div id="ex1-st-num2" ondragover="allowDrop(event)" ondrop="dropEx1Prod(event,'num2')" onclick="clickEx1ProdZone('num2')" class="dropzone w-20 h-14 flex items-center justify-center rounded-lg bg-slate-950 text-amber-300 font-bold">?</div>
+                  <span class="text-slate-400">)</span>
+                </div>
+                <div class="w-56 h-0.5 bg-slate-400 my-2"></div>
+                <div id="ex1-st-den" ondragover="allowDrop(event)" ondrop="dropEx1Prod(event,'den')" onclick="clickEx1ProdZone('den')" class="dropzone w-20 h-14 flex items-center justify-center rounded-lg bg-slate-950 text-emerald-300 font-bold text-3xl font-mono">?</div>
+              </div>
+
+              <p class="text-slate-300 text-center">Now combine the numerators in your final fraction:</p>
+              <div class="flex flex-wrap items-center justify-center gap-4 text-2xl">
+                <span>Final Answer:</span>
+                <div class="frac-input">
+                  <input id="ex1-num" type="number" placeholder="num">
+                  <div class="bar"></div>
+                  <input id="ex1-den" type="number" placeholder="den">
+                </div>
+                <button type="button" onclick="checkEx1()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-lg text-base">Check Example 1</button>
+              </div>
+            </div>
+
+            <p id="ex1-msg" class="font-semibold text-base text-lg"></p>
+          </div>
+
+          <!-- EX 2 (Full-width single screen, fixed coordinate box) -->
+          <div id="s3-ex2" class="hidden opacity-0 bg-slate-800/80 border border-slate-700 rounded-xl p-6 space-y-5 text-base">
+            <h3 class="font-bold text-xl text-cyan-300">Example 2: "No-Flip" Division</h3>
+            <div class="flex items-center justify-center gap-4 text-4xl">
+              <span class="frac"><span class="num">3</span><span class="den">5</span></span>
+              <span>÷</span>
+              <span class="frac"><span class="num">2</span><span class="den">7</span></span>
+            </div>
+            <p class="text-slate-300 text-lg">Use the Step buttons to reveal the diagonal multiplication arrows, then enter the products. Remember: numerator = first top × second bottom; denominator = first bottom × second top.</p>
+
+            <div class="relative w-[320px] h-[220px] mx-auto bg-slate-900 rounded-xl border border-slate-700">
+              <svg id="ex2-svg" viewBox="0 0 320 220" class="absolute inset-0 w-[320px] h-[220px] pointer-events-none"></svg>
+
+              <!-- Fraction 1: 3/5 -->
+              <div class="absolute left-[30px] top-[26px] w-[50px] flex flex-col items-center font-mono text-3xl">
+                <span>3</span>
+                <div class="w-10 h-0.5 bg-slate-400 my-1"></div>
+                <span>5</span>
+              </div>
+
+              <!-- Divide sign -->
+              <div class="absolute left-[103px] top-[44px] text-4xl font-mono">÷</div>
+
+              <!-- Fraction 2: 2/7 -->
+              <div class="absolute left-[140px] top-[26px] w-[50px] flex flex-col items-center font-mono text-3xl">
+                <span>2</span>
+                <div class="w-10 h-0.5 bg-slate-400 my-1"></div>
+                <span>7</span>
+              </div>
+
+              <!-- Equals sign -->
+              <div class="absolute left-[212px] top-[44px] text-4xl font-mono">=</div>
+
+              <!-- Answer fraction inputs -->
+              <div class="absolute left-[240px] top-[14px] w-[60px] flex flex-col items-center font-mono text-2xl">
+                <input id="ex2-top" type="number" disabled class="w-16 bg-slate-800 border border-slate-600 rounded text-center text-white text-xl py-1" placeholder="?">
+                <div class="w-14 h-0.5 bg-slate-400 my-1.5"></div>
+                <input id="ex2-bot" type="number" disabled class="w-16 bg-slate-800 border border-slate-600 rounded text-center text-white text-xl py-1" placeholder="?">
+              </div>
+
+              <div id="ex2-prompt" class="absolute bottom-2 left-2 right-2 text-center text-sm text-amber-300"></div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+              <button type="button" onclick="ex2Step1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2.5 rounded-lg">Step 1: Blue Arrows (Top)</button>
+              <button type="button" onclick="ex2Step2()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-lg">Step 2: Yellow Arrows (Bottom)</button>
+              <button type="button" onclick="checkEx2()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-lg">Check</button>
+            </div>
+            <p id="ex2-msg" class="font-semibold text-base text-lg text-center"></p>
+          </div>
+
+          <!-- EX 3 (Full-width single screen, hidden initially) -->
+          <div id="s3-ex3" class="hidden opacity-0 bg-slate-800/80 border border-slate-700 rounded-xl p-6 space-y-5 text-base">
+            <h3 class="font-bold text-xl text-amber-300">Example 3: Mixed Addition 2 <span class="frac inline-flex text-lg"><span class="num">3</span><span class="den">4</span></span> + 1 <span class="frac inline-flex text-lg"><span class="num">2</span><span class="den">3</span></span></h3>
+            <p class="text-slate-300 text-lg">Drag the whole numbers off the mixed numbers to set them aside. Then cross-multiply the fractions, build the fraction, convert it to a mixed number, and add its whole to the whole sum.</p>
+
+            <div class="flex items-center justify-center gap-5 text-4xl font-mono">
+              <div class="flex items-center gap-2">
+                <span id="ex3-chip-w1" draggable="true" ondragstart="dragEx3Start(event,'w1')" onclick="selectEx3Chip('w1')" class="chip bg-amber-600 text-white font-bold px-3 py-1 rounded-lg text-3xl">2</span>
+                <span class="frac text-2xl"><span class="num">3</span><span class="den">4</span></span>
+              </div>
+              <span>+</span>
+              <div class="flex items-center gap-2">
+                <span id="ex3-chip-w2" draggable="true" ondragstart="dragEx3Start(event,'w2')" onclick="selectEx3Chip('w2')" class="chip bg-amber-600 text-white font-bold px-3 py-1 rounded-lg text-3xl">1</span>
+                <span class="frac text-2xl"><span class="num">2</span><span class="den">3</span></span>
+              </div>
+            </div>
+
+            <div id="ex3-whole-zone" class="dropzone p-4" ondragover="allowDrop(event)" ondrop="dropEx3(event)" onclick="clickEx3Zone()">
+              <div class="text-sm text-amber-300 font-bold">Step 1: Whole numbers set aside</div>
+              <div id="ex3-whole-expr" class="font-mono text-2xl">Drop whole numbers here</div>
+              <div class="flex items-center gap-2 pt-2 text-2xl">
+                <span>Whole sum:</span>
+                <input id="ex3-whole-sum" type="number" disabled class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white font-mono" placeholder="sum">
+              </div>
+            </div>
+
+            <div class="space-y-2 bg-slate-900/70 p-4 rounded-lg border border-slate-700">
+              <p class="text-base font-bold text-cyan-300">Step 2: Cross-multiply the fractions (3/4 + 2/3)</p>
+              <div class="flex flex-wrap items-center gap-4 font-mono text-2xl">
+                <span>3×3 =</span><input id="ex3-p1" type="number" class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="9">
+                <span>4×2 =</span><input id="ex3-p2" type="number" class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="8">
+                <span>4×3 =</span><input id="ex3-p3" type="number" class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="12">
+              </div>
+              <button type="button" onclick="ex3CheckCross()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-lg text-base mt-2">Check Cross-Products</button>
+            </div>
+
+            <div id="ex3-build-wrap" class="hidden space-y-3 bg-slate-900/70 p-4 rounded-lg border border-amber-500/40">
+              <p class="text-base font-bold text-amber-300">Step 3: Build the Fraction Addition Statement</p>
+              <div class="flex flex-col items-center py-1">
+                <div class="flex items-center gap-3 text-3xl font-mono">
+                  <input id="ex3-st-n1" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded py-1 text-center text-cyan-300" placeholder="9">
+                  <span>+</span>
+                  <input id="ex3-st-n2" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded py-1 text-center text-amber-300" placeholder="8">
+                </div>
+                <div class="w-48 h-0.5 bg-slate-400 my-2"></div>
+                <input id="ex3-st-den" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded py-1 text-center text-emerald-300 text-3xl font-mono" placeholder="12">
+              </div>
+              <p class="text-slate-300 text-center">Add the numerators to get the combined fraction:</p>
+              <div class="flex flex-wrap items-center justify-center gap-3 font-mono text-2xl">
+                <span>Combined fraction:</span>
+                <div class="frac-input">
+                  <input id="ex3-sum" type="number" placeholder="17">
+                  <div class="bar"></div>
+                  <input id="ex3-comb-den" type="number" placeholder="12">
+                </div>
+              </div>
+              <div class="flex justify-center">
+                <button type="button" onclick="ex3CheckFraction()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-lg text-base">Check Fraction</button>
+              </div>
+            </div>
+
+            <div id="ex3-convert-wrap" class="hidden space-y-3 bg-slate-900/70 p-4 rounded-lg border border-emerald-500/40">
+              <p class="text-base font-bold text-emerald-300">Step 4: Convert the improper fraction 17/12 into a mixed number</p>
+              <p class="text-slate-300">Divide 17 ÷ 12 = 1 remainder 5. Write 1 5/12:</p>
+              <div class="flex flex-wrap items-center justify-center gap-3 font-mono text-2xl">
+                <input id="ex3-mix-w" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded py-1 text-center text-white" placeholder="whole">
+                <div class="frac-input">
+                  <input id="ex3-mix-n" type="number" placeholder="rem">
+                  <div class="bar"></div>
+                  <input id="ex3-mix-d" type="number" placeholder="den">
+                </div>
+              </div>
+              <div class="flex justify-center">
+                <button type="button" onclick="ex3CheckMixed()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-lg text-base">Check Mixed Number</button>
+              </div>
+            </div>
+
+            <div id="ex3-final-wrap" class="hidden space-y-3 bg-slate-900/70 p-4 rounded-lg border border-purple-500/40">
+              <p class="text-base font-bold text-purple-300">Step 5: Add the extra whole number from Step 4 to your whole-number sum</p>
+              <div class="flex flex-wrap items-center justify-center gap-3 font-mono text-2xl">
+                <span>Whole sum (3) + extra whole (1) =</span>
+                <input id="ex3-final-w" type="number" class="w-24 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="whole">
+                <div class="frac-input">
+                  <input id="ex3-final-n" type="number" placeholder="5">
+                  <div class="bar"></div>
+                  <input id="ex3-final-d" type="number" placeholder="12">
+                </div>
+              </div>
+              <div class="flex justify-center">
+                <button type="button" onclick="checkS3Ex3()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2 rounded-lg text-base">Check Final Answer</button>
+              </div>
+            </div>
+
+            <p id="ex3-msg" class="font-semibold text-base text-lg"></p>
+          </div>
+
+          <!-- EX 4 (Full-width single screen, side-by-side cancel visual) -->
+          <div id="s3-ex4" class="hidden opacity-0 bg-slate-800/80 border border-slate-700 rounded-xl p-6 space-y-5 text-base">
+            <h3 class="font-bold text-xl text-purple-300">Example 4: Mixed Multiplication</h3>
+            <div class="flex items-center justify-center gap-4 text-4xl">
+              <span class="inline-flex items-center gap-1 font-mono">1 <span class="frac"><span class="num">1</span><span class="den">2</span></span></span>
+              <span>×</span>
+              <span class="inline-flex items-center gap-1 font-mono">2 <span class="frac"><span class="num">2</span><span class="den">3</span></span></span>
+            </div>
+            <p class="text-slate-300 text-lg">First convert both mixed numbers to improper fractions side-by-side, cross-cancel the common 3s, then multiply.</p>
+            
+            <!-- Side-by-side conversion -->
+            <div class="flex flex-wrap items-center justify-center gap-8 font-mono text-2xl bg-slate-900/80 p-5 rounded-xl border border-slate-700">
+              <div class="flex items-center gap-3">
+                <span>1 <span class="frac text-xl"><span class="num">1</span><span class="den">2</span></span> =</span>
+                <div class="frac-input">
+                  <input id="ex4-a-n" type="number" placeholder="num">
+                  <div class="bar"></div>
+                  <input id="ex4-a-d" type="number" placeholder="den">
+                </div>
+              </div>
+              <div class="text-amber-400 font-bold text-3xl">×</div>
+              <div class="flex items-center gap-3">
+                <span>2 <span class="frac text-xl"><span class="num">2</span><span class="den">3</span></span> =</span>
+                <div class="frac-input">
+                  <input id="ex4-b-n" type="number" placeholder="num">
+                  <div class="bar"></div>
+                  <input id="ex4-b-d" type="number" placeholder="den">
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-center">
+              <button type="button" onclick="ex4Cancel()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-lg">Cross-Cancel Common 3s</button>
+            </div>
+
+            <!-- Visual Cancellation + New Fractions -->
+            <div id="ex4-cancel-area" class="hidden bg-slate-900 p-5 rounded-xl border border-amber-500/40 space-y-4">
+              <p class="font-bold text-amber-300 text-center">Cancel the common 3s diagonally:</p>
+              <div class="flex items-center justify-center gap-12 font-mono text-3xl">
+                <!-- Left fraction 3/2 with crossed-out 3 -> 1 -->
+                <div class="flex flex-col items-center relative">
+                  <div class="relative px-2">
+                    <span class="line-through decoration-rose-500 decoration-4 text-slate-400">3</span>
+                    <span class="absolute -right-5 -top-2 text-lg text-emerald-400 font-bold">1</span>
+                  </div>
+                  <div class="w-12 h-0.5 bg-slate-400 my-2"></div>
+                  <div>2</div>
+                </div>
+                <span class="text-2xl">×</span>
+                <!-- Right fraction 8/3 with crossed-out 3 -> 1 -->
+                <div class="flex flex-col items-center relative">
+                  <div>8</div>
+                  <div class="w-12 h-0.5 bg-slate-400 my-2"></div>
+                  <div class="relative px-2">
+                    <span class="line-through decoration-rose-500 decoration-4 text-slate-400">3</span>
+                    <span class="absolute -right-5 -bottom-2 text-lg text-emerald-400 font-bold">1</span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="text-sm text-slate-300 text-center">Now write the new fractions after cancelling and multiply:</p>
+              <div class="flex flex-wrap items-center justify-center gap-4 font-mono text-xl">
+                <div class="flex items-center gap-2">
+                  <span>New 1st fraction:</span>
+                  <div class="frac-input">
+                    <input id="ex4-c1-n" type="number" placeholder="1">
+                    <div class="bar"></div>
+                    <input id="ex4-c1-d" type="number" placeholder="2">
+                  </div>
+                </div>
+                <span>×</span>
+                <div class="flex items-center gap-2">
+                  <span>New 2nd fraction:</span>
+                  <div class="frac-input">
+                    <input id="ex4-c2-n" type="number" placeholder="8">
+                    <div class="bar"></div>
+                    <input id="ex4-c2-d" type="number" placeholder="1">
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-4 font-mono text-xl">
+                <span>Product:</span>
+                <div class="frac-input">
+                  <input id="ex4-num" type="number" placeholder="8">
+                  <div class="bar"></div>
+                  <input id="ex4-den" type="number" placeholder="2">
+                </div>
+                <span>Simplify to whole:</span>
+                <input id="ex4-simp" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="4">
+                <button type="button" onclick="checkEx4()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2 rounded-lg text-base">Check</button>
+              </div>
+            </div>
+
+            <p class="text-sm text-slate-400 text-center">Tip: After cancelling the 3s, <span class="frac inline-flex text-sm"><span class="num">1</span><span class="den">2</span></span> × <span class="frac inline-flex text-sm"><span class="num">8</span><span class="den">1</span></span> = <span class="frac inline-flex text-sm"><span class="num">8</span><span class="den">2</span></span> = <span class="frac inline-flex text-sm"><span class="num">4</span><span class="den">1</span></span> = 4.</p>
+            <p id="ex4-msg" class="font-semibold text-base text-lg text-center"></p>
+          </div>
+        </div>
+        <!-- STAGE 3 GUIDED -->
+        <div id="s3-guided-wrap" class="hidden opacity-0 space-y-4 transition-opacity duration-700">
+          <p class="font-bold text-cyan-300 text-lg">Guided Practice (3 problems)</p>
+          <div class="grid grid-cols-1 gap-4 text-base">
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-4">
+              <h4 class="font-bold text-lg text-amber-300">Guided 1: <span class="frac inline-flex text-base"><span class="num">1</span><span class="den">2</span></span> + <span class="frac inline-flex text-base"><span class="num">1</span><span class="den">3</span></span> step by step</h4>
+              
+              <div id="s3g1-step1" class="space-y-2">
+                <p class="text-sm text-cyan-300 font-bold">Step 1: Cross-multiply the parts</p>
+                <div class="flex flex-wrap items-center gap-3 font-mono text-xl">
+                  <span>1×3 =</span><input id="s3g1-ad" type="number" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white">
+                  <span>1×2 =</span><input id="s3g1-bc" type="number" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white">
+                  <span>2×3 =</span><input id="s3g1-bd" type="number" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white">
+                  <button type="button" onclick="checkS3G1Step1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg">Check Step 1</button>
+                </div>
+              </div>
+
+              <div id="s3g1-step2" class="hidden space-y-2 bg-slate-900/70 p-3 rounded-lg border border-slate-700">
+                <p class="text-sm text-cyan-300 font-bold">Step 2: Put the parts into a fraction addition statement</p>
+                <div class="flex flex-col items-center py-1">
+                  <div class="flex items-center gap-2 text-2xl font-mono">
+                    <input id="s3g1-st-n1" type="number" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-center text-cyan-300" placeholder="3">
+                    <span>+</span>
+                    <input id="s3g1-st-n2" type="number" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-center text-amber-300" placeholder="2">
+                  </div>
+                  <div class="w-40 h-0.5 bg-slate-400 my-1.5"></div>
+                  <input id="s3g1-st-den" type="number" class="w-16 bg-slate-800 border border-slate-600 rounded py-1 text-center text-emerald-300 text-2xl font-mono" placeholder="6">
+                </div>
+                <div class="flex justify-center">
+                  <button type="button" onclick="checkS3G1Step2()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg">Check Statement</button>
+                </div>
+              </div>
+
+              <div id="s3g1-step3" class="hidden space-y-2 bg-slate-900/70 p-3 rounded-lg border border-emerald-500/40">
+                <p class="text-sm text-emerald-300 font-bold">Step 3: Add the numerators and write the final fraction</p>
+                <div class="flex flex-wrap items-center justify-center gap-3 font-mono text-xl">
+                  <span>Final Answer:</span>
+                  <div class="frac-input">
+                    <input id="s3g1-num" type="number" placeholder="sum">
+                    <div class="bar"></div>
+                    <input id="s3g1-den" type="number" placeholder="den">
+                  </div>
+                  <button type="button" onclick="checkS3G1()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg">Check Final</button>
+                </div>
+              </div>
+              <p id="s3g1-msg" class="font-semibold"></p>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3">
+              <h4 class="font-bold text-lg text-amber-300">Guided 2: <span class="frac inline-flex text-base"><span class="num">3</span><span class="den">4</span></span> ÷ <span class="frac inline-flex text-base"><span class="num">2</span><span class="den">5</span></span> without flipping</h4>
+              <div class="flex flex-wrap items-center gap-3 font-mono text-xl">
+                <span>Top 3×5=</span><input id="s3g2-top" type="number" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white">
+                <span>Bottom 4×2=</span><input id="s3g2-bot" type="number" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white">
+                <span>Answer:</span><input id="s3g2-ans" type="text" class="w-32 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="15/8 or 1 7/8">
+                <button type="button" onclick="checkS3G2()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg text-base">Check</button>
+              </div>
+              <p id="s3g2-msg" class="font-semibold"></p>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 space-y-3">
+              <h4 class="font-bold text-lg text-amber-300">Guided 3: Prompt Challenge</h4>
+              <div id="s3g3-prompts" class="flex flex-wrap gap-2 text-sm"></div>
+              <div id="s3g3-input-wrap" class="flex flex-wrap items-center gap-3 font-mono text-xl pt-1">
+                <span>1 <span class="frac inline-flex text-base"><span class="num">1</span><span class="den">2</span></span> × 2 <span class="frac inline-flex text-base"><span class="num">1</span><span class="den">3</span></span> =</span>
+                <input id="s3g3-ans" type="text" class="w-32 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="3 1/2 or 7/2">
+                <button type="button" onclick="checkS3G3()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg text-base">Check</button>
+                <span id="s3g3-msg" class="font-semibold"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STAGE 3 INDEPENDENT -->
+        <div id="s3-independent-wrap" class="hidden opacity-0 pointer-events-none space-y-3 text-base transition-opacity duration-700">
+          <p class="font-bold text-emerald-300 text-lg">Independent Practice (5 problems)</p>
+          <div id="s3-independent-grid" class="grid grid-cols-1 gap-3"></div>
+          <div class="flex items-center justify-between pt-2">
+            <p id="s3-independent-fb" class="text-base font-medium"></p>
+            <button type="button" onclick="verifyStage3Independent()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-base">Verify Independent (5)</button>
+          </div>
+        </div>
+
+        <div id="s3-rule-card" class="hidden bg-gradient-to-br from-slate-800 to-slate-900 border border-cyan-500/40 rounded-xl p-5 space-y-3 animate-pop">
+          <div class="text-cyan-300 font-bold text-base">🤖 Axiom Reflection Check: Dividing Without Flipping</div>
+          <p class="text-base text-slate-300">Explain how the <strong>diagonal arrow method</strong> lets you divide two fractions <strong>without flipping</strong> the second fraction.</p>
+          <textarea id="s3-rule-input" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-base text-white focus:outline-none focus:border-cyan-500" placeholder="Type your reflection here..."></textarea>
+          <div class="flex items-center justify-between">
+            <span id="s3-rule-fb" class="text-sm font-semibold"></span>
+            <button type="button" onclick="submitStageRule(3, 'Dividing Fractions Without Flipping using Diagonal Arrows')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">Submit to Axiom & Unlock Stage 4</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 4 ==================== -->
+      <section id="stage-4" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-sm font-bold uppercase tracking-wider text-cyan-400">Stage 4 of 6</span>
+            <h2 class="text-2xl font-bold text-white">Decimals Lab & Fraction-Decimal Scale</h2>
+          </div>
+          <span class="px-3 py-1 rounded-full text-sm font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">Precision Lab Tools</span>
+        </div>
+
+        <div id="s4-examples-wrap" class="space-y-4 transition-opacity duration-700">
+          <p class="font-bold text-cyan-300 text-lg">Example Stations (complete one to reveal the next)</p>
+
+           <!-- EX 1 -->
+          <div id="s4-ex1" class="bg-slate-800/80 border border-slate-700 rounded-xl p-6 space-y-4 text-base">
+            <h3 class="font-bold text-xl text-rose-300">Example 1: Decimal Magnet — 12.4 + 3.85</h3>
+            <p class="text-slate-300">Why do decimals need to line up? Because ones must add to ones, tenths to tenths, and hundredths to hundredths. Place value must match!</p>
+            <button type="button" onclick="ex1Magnet()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-5 py-2.5 rounded-lg text-base">Magnetic Decimal</button>
+            <div id="ex1-board" class="hidden bg-slate-950 border border-slate-700 rounded-xl p-6 space-y-4">
+              <div class="text-center text-emerald-300 text-base font-bold">Keep the whole numbers together.</div>
+              <div class="text-center font-mono text-4xl leading-relaxed">
+                <div><span class="px-2 border border-emerald-400 rounded">12</span>.40</div>
+                <div>+ <span class="px-2 border border-emerald-400 rounded">3</span>.85</div>
+                <div class="border-t-2 border-slate-500 w-56 mx-auto my-2"></div>
+                <div class="flex items-end justify-center gap-2">
+                  <div class="flex flex-col items-center"><span id="ptr-tens" class="text-amber-300 text-sm"></span><input id="ex1-tens" maxlength="1" disabled oninput="ex1Digit('tens', this)" class="w-12 h-14 bg-slate-800 border border-slate-600 rounded text-center text-white text-3xl"></div>
+                  <div class="flex flex-col items-center"><span id="ptr-ones" class="text-amber-300 text-sm"></span><input id="ex1-ones" maxlength="1" disabled oninput="ex1Digit('ones', this)" class="w-12 h-14 bg-slate-800 border border-slate-600 rounded text-center text-white text-3xl"></div>
+                  <span class="text-3xl pb-2">.</span>
+                  <div class="flex flex-col items-center"><span id="ptr-tenths" class="text-amber-300 text-sm"></span><input id="ex1-tenths" maxlength="1" disabled oninput="ex1Digit('tenths', this)" class="w-12 h-14 bg-slate-800 border border-slate-600 rounded text-center text-white text-3xl"></div>
+                  <div class="flex flex-col items-center"><span id="ptr-hundredths" class="text-amber-300 text-sm"></span><input id="ex1-hundredths" maxlength="1" disabled oninput="ex1Digit('hundredths', this)" class="w-12 h-14 bg-slate-800 border border-slate-600 rounded text-center text-white text-3xl"></div>
+                </div>
+              </div>
+              <div class="flex justify-center pt-2">
+                <button type="button" id="ex1-check-btn" onclick="checkS4Ex1()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2 rounded-lg text-base">Check Sum</button>
+              </div>
+              <p id="ex1-msg" class="text-center font-semibold text-base min-h-[1.5rem]"></p>
+            </div>
+          </div>
+
+          <!-- EX 2 -->
+          <div id="s4-ex2" class="hidden opacity-0 transition-opacity duration-700 bg-slate-800/80 border border-slate-700 rounded-xl p-6 space-y-4 text-base">
+            <h3 class="font-bold text-xl text-cyan-300">Example 2: The Hopping Decimal — (-1.2) × 0.4</h3>
+            <p class="text-slate-300">Multiply ignoring decimals: 12 × 4 = 48. Then count the total decimal places in both factors and hop left that many times.</p>
+            <div class="text-center font-mono text-4xl">
+              <span class="text-cyan-300">-1.2</span> × <span class="text-amber-300">0.4</span> = <span id="ex2-raw">48</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-lg">
+              <label class="bg-slate-900 p-3 rounded-lg border border-slate-700">Decimal places in -1.2: <input id="ex2-d1" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white ml-2"></label>
+              <label class="bg-slate-900 p-3 rounded-lg border border-slate-700">Decimal places in 0.4: <input id="ex2-d2" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white ml-2"></label>
+              <label class="bg-slate-900 p-3 rounded-lg border border-slate-700">Total hops: <input id="ex2-total" type="number" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-center text-white ml-2"></label>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+              <button type="button" onclick="ex2Hop()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-lg">Hop Machine</button>
+              <div id="ex2-display" class="font-mono text-4xl text-amber-300">-48</div>
+            </div>
+            <p id="ex2-msg" class="font-semibold text-base"></p>
+          </div>
+
+          <!-- EX 3 -->
+          <div id="s4-ex3" class="hidden opacity-0 transition-opacity duration-700 bg-slate-800/80 border border-slate-700 rounded-xl p-6 space-y-4 text-base">
+            <h3 class="font-bold text-xl text-emerald-300">Example 3: Converter Scale — -<span class="inline-frac" data-frac="3/4"></span> as a Decimal</h3>
+            <p class="text-slate-300">A fraction is a division: top ÷ bottom. Divide 3 ÷ 4 = 0.75, then keep the negative sign.</p>
+            <div class="text-center font-mono text-4xl">-3 ÷ 4 = ?</div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <input id="s4-ex3-ans" type="text" class="w-36 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-center text-white font-mono text-2xl" placeholder="-0.75">
+              <button type="button" onclick="checkS4Ex3()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2 rounded-lg">Balance Scale</button>
+            </div>
+            <p id="s4-ex3-msg" class="text-center font-semibold text-base"></p>
+          </div>
+        </div>
+
+        <!-- STAGE 4 INTERACTIVE GUIDED -->
+        <div id="s4-guided-wrap" class="hidden opacity-0 pointer-events-none space-y-4 text-base transition-opacity duration-700">
+          <p class="font-bold text-cyan-300 text-lg">Interactive Guided Practice (3 Step-by-Step Problems)</p>
+          
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-3">
+            <h4 class="font-bold text-lg text-amber-300">Guided 1: Align & Add — -2.35 + 4.10</h4>
+            <p class="text-slate-300">First, decide how to line up the decimals and what sign the answer will have.</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="text-slate-200">1. Which number has the larger absolute value?</label>
+              <select id="s4g1-larger" class="bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-white text-base">
+                <option value="">Choose...</option>
+                <option value="2.35">|-2.35| = 2.35</option>
+                <option value="4.10">|4.10| = 4.10</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 font-mono text-xl">
+              <span>2. Subtract 4.10 − 2.35 =</span>
+              <input id="s4g1-diff" type="text" class="w-28 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="1.75">
+              <span>Answer with sign:</span>
+              <input id="s4g1-ans" type="text" class="w-28 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="+1.75">
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="checkS4G1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg">Check Guided 1</button>
+              <span id="s4g1-msg" class="font-semibold"></span>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-3">
+            <h4 class="font-bold text-lg text-cyan-300">Guided 2: Multiply Decimals — -0.6 × 2.5</h4>
+            <p class="text-slate-300">Follow the three steps: multiply whole numbers, count decimal places, then place the decimal & sign.</p>
+            <div class="flex flex-wrap items-center gap-3 font-mono text-xl">
+              <label>Step 1: 6 × 25 = <input id="s4g2-raw" type="number" class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white"></label>
+              <label>Step 2: Total d.p. = <input id="s4g2-dp" type="number" class="w-16 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white"></label>
+              <label>Step 3: Final product = <input id="s4g2-ans" type="text" class="w-28 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="-1.50"></label>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="checkS4G2()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg">Check Guided 2</button>
+              <span id="s4g2-msg" class="font-semibold"></span>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-3">
+            <h4 class="font-bold text-lg text-emerald-300">Guided 3: Divide Decimals — 3.6 ÷ 0.4</h4>
+            <p class="text-slate-300">Make the divisor a whole number by multiplying both numbers by 10 (shifting the decimal 1 place right).</p>
+            <div class="flex flex-wrap items-center gap-3 font-mono text-xl">
+              <label>Scaled: <input id="s4g3-a" type="text" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="36"></label>
+              <span>÷</span>
+              <label><input id="s4g3-b" type="text" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="4"></label>
+              <span>=</span>
+              <input id="s4g3-ans" type="text" class="w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-center text-white" placeholder="9">
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="checkS4G3()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg">Check Guided 3</button>
+              <span id="s4g3-msg" class="font-semibold"></span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <p id="s4-guided-fb" class="text-base font-medium"></p>
+            <button type="button" onclick="verifyStage4GuidedDone()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-base">Verify All 3 Guided</button>
+          </div>
+        </div>
+
+        <!-- STAGE 4 INDEPENDENT -->
+        <div id="s4-independent-wrap" class="hidden opacity-0 pointer-events-none space-y-3 text-base transition-opacity duration-700">
+          <p class="font-bold text-emerald-300 text-lg">Independent Practice (5 problems)</p>
+          <div id="s4-independent-grid" class="grid grid-cols-1 gap-3"></div>
+          <div class="flex items-center justify-between pt-2">
+            <p id="s4-independent-fb" class="text-base font-medium"></p>
+            <button type="button" onclick="verifyStage4Part('independent')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-xl transition text-base">Verify Independent (5)</button>
+          </div>
+        </div>
+
+        <div id="s4-rule-card" class="hidden bg-gradient-to-br from-slate-800 to-slate-900 border border-cyan-500/40 rounded-xl p-5 space-y-3 animate-pop">
+          <div class="text-cyan-300 font-bold text-base">🤖 Axiom Reflection Check: Decimal Alignment vs. Hopping</div>
+          <p class="text-base text-slate-300">How is <strong>lining up decimals</strong> for addition different from <strong>counting decimal places</strong> for multiplication?</p>
+          <textarea id="s4-rule-input" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-base text-white focus:outline-none focus:border-cyan-500" placeholder="Type your reflection here..."></textarea>
+          <div class="flex items-center justify-between">
+            <span id="s4-rule-fb" class="text-sm font-semibold"></span>
+            <button type="button" onclick="submitStageRule(4, 'Decimal Addition Alignment vs Multiplication Decimal Places')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">Submit to Axiom & Unlock Stage 5</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 5: REAL-LIFE CAPSTONE ==================== -->
+      <section id="stage-5" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-sm font-bold uppercase tracking-wider text-emerald-400">Stage 5 of 6 — Real-Life Capstone</span>
+            <h2 class="text-2xl font-bold text-white">The Axiom Bakery &amp; Science Lab Grand Opening</h2>
+          </div>
+          <span id="cap-progress-badge" class="px-3 py-1 rounded-full text-sm font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 / 5 Tasks Complete</span>
+        </div>
+
+        <!-- Scenario Intro Banner -->
+        <div class="bg-gradient-to-r from-amber-950/60 via-emerald-950/60 to-cyan-950/60 border border-emerald-500/40 rounded-2xl p-5 flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 flex-shrink-0 text-2xl">
+            🎂
+          </div>
+          <div>
+            <p class="text-lg font-bold text-white mb-1">Welcome, Manager!</p>
+            <p class="text-sm text-slate-200 leading-relaxed">
+              Today is the grand opening of the <strong class="text-emerald-300">Axiom Bakery &amp; Science Lab</strong> — a unique combination of a cozy bakery and a school chemistry lab. You have <strong>5 final preparation tasks</strong> to complete before opening the doors. Each task uses a different math skill from this lab (mixed numbers, fractions, decimals, and ratios). Complete all 5 to finish the capstone!
+            </p>
+          </div>
+        </div>
+
+        <!-- Task Progress Tracker -->
+        <div class="grid grid-cols-5 gap-2">
+          <div id="cap-task-dot-1" class="flex flex-col items-center gap-1">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">1</div>
+            <span class="text-[10px] text-slate-400 text-center leading-tight">Flour</span>
+          </div>
+          <div id="cap-task-dot-2" class="flex flex-col items-center gap-1">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">2</div>
+            <span class="text-[10px] text-slate-400 text-center leading-tight">Sugar</span>
+          </div>
+          <div id="cap-task-dot-3" class="flex flex-col items-center gap-1">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">3</div>
+            <span class="text-[10px] text-slate-400 text-center leading-tight">Frosting</span>
+          </div>
+          <div id="cap-task-dot-4" class="flex flex-col items-center gap-1">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">4</div>
+            <span class="text-[10px] text-slate-400 text-center leading-tight">Freezer</span>
+          </div>
+          <div id="cap-task-dot-5" class="flex flex-col items-center gap-1">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400">5</div>
+            <span class="text-[10px] text-slate-400 text-center leading-tight">Final Order</span>
+          </div>
+        </div>
+
+        <!-- Task Cards (injected by JS) -->
+        <div id="cap-tasks-container" class="space-y-4"></div>
+
+        <!-- Completion Banner -->
+        <div id="cap-completion-banner" class="hidden bg-gradient-to-br from-emerald-900/60 to-cyan-900/60 border border-emerald-500/60 rounded-2xl p-6 text-center space-y-4 animate-pop">
+          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/30 border-2 border-emerald-400 flex items-center justify-center text-3xl">
+            🎉
+          </div>
+          <h3 class="text-xl font-bold text-emerald-300">Grand Opening Ready!</h3>
+          <p class="text-sm text-slate-200">All 5 preparation tasks are complete. The Axiom Bakery &amp; Science Lab is ready to open its doors!</p>
+          <button type="button" onclick="finishCapstone()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-xl shadow transition text-base">
+            Continue to Final Reflection →
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 6: FINAL REFLECTION & WORKSHEET ==================== -->
+      <section id="stage-6" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 animate-pop">
+        <div class="no-print space-y-4">
+          <div class="border-b border-slate-800 pb-4">
+            <span class="text-sm font-bold uppercase tracking-wider text-emerald-400">Stage 6 of 6</span>
+            <h2 class="text-2xl font-bold text-white">Final Lab Reflection & Exit Worksheet</h2>
+          </div>
+          <div class="bg-gradient-to-br from-slate-800 to-slate-900 border border-emerald-500/40 rounded-xl p-5 space-y-3">
+            <div class="text-emerald-300 font-bold text-base">🤖 Final Axiom Takeaway</div>
+            <p class="text-base text-slate-300">Which lab visual helped you the most today, and what is <strong>one mistake to watch out for with negative numbers</strong>?</p>
+            <textarea id="s6-rule-input" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-base text-white focus:outline-none focus:border-emerald-500" placeholder="Type your final reflection..."></textarea>
+            <div class="flex items-center justify-between">
+              <span id="s6-rule-fb" class="text-sm font-semibold"></span>
+              <button type="button" onclick="submitStageRule(6, 'Final Lab Reflection on Visuals and Negative Numbers')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">Generate Printable Worksheet</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="print-worksheet" class="hidden bg-white text-slate-900 rounded-xl p-6 md:p-8 space-y-6 border border-slate-300">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
+            <div class="flex items-center gap-3">
+                <img src="logobanner.png" alt="Axiom" class="h-10 w-auto">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Rational Numbers Lab: Summary &amp; Exit Worksheet</h2>
+                    <p class="text-sm text-slate-700 mt-1"><strong>Name:</strong> <span id="ws-name">Student</span> &nbsp;|&nbsp; <strong>Date:</strong> <span id="ws-date"></span></p>
+                </div>
+            </div>
+            <button type="button" onclick="printRationalWorksheet()" class="no-print ...">Print</button>
+        </div>
+          <div class="space-y-2">
+            <h3 class="font-bold text-base text-slate-900 uppercase tracking-wide">Part 1: My Lab Checkpoint Log (Verified by Axiom AI)</h3>
+            <div class="bg-slate-50 border border-slate-300 rounded-lg p-4 space-y-2.5 text-sm">
+              <p><strong>1. Fractions & Negatives:</strong> <span id="ws-log-1" class="italic text-slate-800"></span></p>
+              <p><strong>2. Mixed & Improper Fractions:</strong> <span id="ws-log-2" class="italic text-slate-800"></span></p>
+              <p><strong>3. No-Flip Division Method:</strong> <span id="ws-log-3" class="italic text-slate-800"></span></p>
+              <p><strong>4. Decimal Operations:</strong> <span id="ws-log-4" class="italic text-slate-800"></span></p>
+              <p><strong>5. Real-Life Review Reflection:</strong> <span id="ws-log-5" class="italic text-slate-800"></span></p>
+              <p><strong>6. Final Lab Takeaway:</strong> <span id="ws-log-6" class="italic text-slate-800"></span></p>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <h3 class="font-bold text-base text-slate-900 uppercase tracking-wide">Part 2: Exit Ticket Practice (Complete by Hand — Show Your Work)</h3>
+            <ol class="list-decimal pl-5 space-y-4 text-sm font-medium">
+              <li class="avoid-break">A beaker holds <strong>7/10 L</strong> of solution. You pour out <strong>3/10 L</strong>.<br><span class="text-slate-700">Fraction left: ______________ &nbsp;&nbsp;|&nbsp;&nbsp; Ratio of poured out to left: ______________</span></li>
+              <li class="avoid-break">Convert <strong>−4 2/5</strong> into an improper fraction: ______________</li>
+              <li class="avoid-break">Convert <strong>19/4</strong> into a mixed number: ______________</li>
+              <li class="avoid-break"><strong>2/3 + (−1/4)</strong> = ______________ <em>(Use cross-multiply method; simplify if needed)</em></li>
+              <li class="avoid-break"><strong>2 3/4 + 1 2/3</strong> = ______________</li>
+              <li class="avoid-break"><strong>−3/5 × 2/7</strong> = ______________</li>
+              <li class="avoid-break"><strong>4/5 ÷ 2/3</strong> = ______________ <em>(Use the diagonal arrow method without flipping)</em></li>
+              <li class="avoid-break"><strong>−4.6 + 2.85</strong> = ______________</li>
+              <li class="avoid-break"><strong>−1.4 × (−0.3)</strong> = ______________</li>
+              <li class="avoid-break"><strong>3.6 ÷ 0.04</strong> = ______________</li>
+              <li class="avoid-break">Convert <strong>−3/4</strong> into a decimal: ______________</li>
+            </ol>
+            <p class="text-center text-xs text-slate-400 mt-8">© 2026 Axiom AI Tutor. Built for IB MYP Educators.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="no-print lg:col-span-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl flex flex-col h-[560px] lg:sticky lg:top-20">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h3 class="font-bold text-base text-white">Axiom AI Lab Assistant</h3>
+          </div>
+          <span class="text-xs font-mono text-cyan-400">Online</span>
+        </div>
+        <div id="chat-stream" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3">
+          <div class="chat-bubble ai"><span class="text-xs font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>Welcome to the Rational Numbers Lab! Work through each visual and practice set, and ask me anytime if you get stuck!</div>
+        </div>
+        <div class="p-3 border-t border-slate-800 flex gap-2">
+          <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendMessage()" placeholder="Ask Axiom for a hint..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
+          <button type="button" onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">Send</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    var BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+    let currentStage = 1;
+    let maxUnlockedStage = 1;
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    const labState = {
+      axiomLogs: { 1: "", 2: "", 3: "", 4: "", 5: "", 6: "" },
+      eatenSlices: new Set(),
+      s4GuidedDone: { g1: false, g2: false, g3: false }
+    };
+
+    // Helper to render stacked fractions in inline HTML
+    function fracHTML(n, d) {
+      return `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+    }
+    function mixedHTML(w, n, d) {
+      return `<span class="inline-flex items-center align-middle">${w}&nbsp;${fracHTML(n, d)}</span>`;
+    }
+
+    // Hydrate all inline-frac placeholders in HTML
+    document.querySelectorAll('.inline-frac').forEach(el => {
+      const val = el.getAttribute('data-frac') || '';
+      const parts = val.split('/');
+      if (parts.length === 2) {
+        el.innerHTML = fracHTML(parts[0], parts[1]);
+      }
+    });
+    const txt212 = document.getElementById('txt-2-1-2');
+    if (txt212) txt212.innerHTML = mixedHTML(2, 1, 2);
+    const txt52 = document.getElementById('txt-5-2');
+    if (txt52) txt52.innerHTML = fracHTML(5, 2);
+
+    function renderMathElement(el) {
+      if (!el || typeof renderMathInElement !== 'function') return;
+      try {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      } catch (e) {}
+    }
+
+    function goToStage(num) {
+        if (num > maxUnlockedStage) return;
+        for (let i = 1; i <= 6; i++) {
+            const sec = document.getElementById(`stage-${i}`);
+            const btn = document.getElementById(`nav-btn-${i}`);
+            if (sec) sec.classList.toggle('hidden', i !== num);
+            if (btn) {
+                if (i === num) btn.className = 'px-3 py-1.5 rounded-lg text-sm font-bold bg-cyan-600 text-white transition';
+                else if (i <= maxUnlockedStage) btn.className = 'px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 transition cursor-pointer';
+                else btn.className = 'px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-800 text-slate-500 cursor-not-allowed transition';
+            }
+        }
+        currentStage = num;
+        if (num === 2) setTimeout(startS2G3Prompts, 500);
+        if (num === 5) initStage5Capstone();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function unlockStage(num) {
+      if (num > maxUnlockedStage) {
+        maxUnlockedStage = num;
+        const btn = document.getElementById(`nav-btn-${num}`);
+        if (btn) { btn.disabled = false; btn.classList.remove('cursor-not-allowed', 'text-slate-500'); }
+      }
+      goToStage(num);
+    }
+
+    async function callAxiomBackend(promptText) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 14000);
+      try {
+        const res = await fetch(BACKEND_URL + '/api/chat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+          body: JSON.stringify({ 
+            user_message: promptText,
+            message: promptText,
+            prompt: promptText,
+            student_id: "rational-numbers-student" 
+          })
+        });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        return data.reply || data.response || data.message || null;
+      } catch (e) { clearTimeout(timeout); return null; }
+    }
+
+    function appendAxiomMessage(text) {
+      const s = document.getElementById('chat-stream');
+      if (!s) return;
+      const div = document.createElement('div');
+      div.className = 'chat-bubble ai animate-pop';
+      div.innerHTML = `<span class="text-xs font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>${text}`;
+      s.appendChild(div);
+      renderMathElement(div);
+      s.scrollTop = s.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const s = document.getElementById('chat-stream');
+      if (!input || !s) return;
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      const safe = msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const uDiv = document.createElement('div');
+      uDiv.className = 'chat-bubble user animate-pop';
+      uDiv.innerHTML = `<span class="text-xs font-bold text-slate-200 uppercase block mb-1">You</span>${safe}`;
+      s.appendChild(uDiv);
+      renderMathElement(uDiv);
+      const tid = 'typ-' + Date.now();
+      const tDiv = document.createElement('div');
+      tDiv.id = tid;
+      tDiv.className = 'chat-bubble ai animate-pulse';
+      tDiv.innerHTML = `<span class="text-xs font-bold text-cyan-400 uppercase block mb-1">Axiom AI</span>Thinking...`;
+      s.appendChild(tDiv);
+      s.scrollTop = s.scrollHeight;
+      const reply = await callAxiomBackend(`You are Axiom, a warm middle school math tutor helping a student on Stage ${currentStage} of a Rational Numbers Lab (fractions, mixed numbers, cross-multiply addition (ad+bc)/bd, no-flip diagonal division, and decimals). Student asks: ${msg}. Reply in 2-3 short supportive sentences with a helpful hint.`);
+      const el = document.getElementById(tid); if (el) el.remove();
+      appendAxiomMessage(reply || "Tip: For fraction addition use (ad + bc)/bd. For division without flipping, multiply diagonally: (first top × second bottom) over (first bottom × second top)!");
+    }
+
+    async function evaluateRuleWithAxiom(topic, studentText) {
+      const reply = await callAxiomBackend(`A student wrote this reflection for ${topic}: "${studentText}". Is it mathematically accurate and thoughtful? Start your reply with "PASS:" or "RETRY:" followed by 1-2 short encouraging sentences.`);
+      if (!reply) return null;
+      const t = reply.trim();
+      if (t.toUpperCase().startsWith('PASS:')) return { pass: true, feedback: t.replace(/^PASS:\s*/i, '') };
+      if (t.toUpperCase().startsWith('RETRY:')) return { pass: false, feedback: t.replace(/^RETRY:\s*/i, '') };
+      const ok = /\b(correct|spot on|great|exactly|well done|yes)\b/i.test(t) && !/\b(not quite|incorrect|missing|try again)\b/i.test(t);
+      return { pass: ok, feedback: t };
+    }
+
+    const fallbackKeywords = {
+      1: ["top", "bottom", "part", "whole", "total", "negative", "less", "remove", "owe", "loss", "minus"],
+      2: ["half", "halves", "5", "2", "whole", "same", "equal", "scoop", "teaspoon", "multiply", "add"],
+      3: ["diagonal", "arrow", "across", "top", "bottom", "numerator", "denominator", "multiply", "flip"],
+      4: ["line", "align", "stack", "count", "hop", "place", "decimal", "right", "left"],
+      5: ["bakery", "sugar", "freezer", "cups", "area", "decimal", "ratio", "negative", "subtract", "multiply", "divide"],
+      6: ["pizza", "flour", "vanilla", "arrow", "magnet", "hopper", "scale", "negative", "sign", "mistake", "watch"]
+    };
+
+    async function submitStageRule(stage, topic) {
+      const input = document.getElementById(`s${stage}-rule-input`);
+      const fb = document.getElementById(`s${stage}-rule-fb`);
+      if (!input || !fb) return;
+      const text = input.value.trim();
+      if (!text) { fb.textContent = "Please write your reflection first!"; fb.className = "text-sm font-semibold text-amber-400"; return; }
+      fb.textContent = "Axiom is reviewing your reflection...";
+      fb.className = "text-sm font-semibold text-cyan-300";
+      let result = await evaluateRuleWithAxiom(topic, text);
+      if (!result) {
+        const hits = fallbackKeywords[stage].filter(k => text.toLowerCase().includes(k));
+        result = (text.length >= 15 && hits.length >= 2) ? { pass: true, feedback: "Great explanation! You captured the key concept clearly." } : { pass: false, feedback: "Add a bit more math detail from this stage's visual before moving on." };
+      }
+      appendAxiomMessage(result.feedback);
+      if (result.pass) {
+        fb.textContent = "✅ Verified by Axiom!"; fb.className = "text-sm font-semibold text-emerald-400";
+        labState.axiomLogs[stage] = text;
+        if (stage < 6) setTimeout(() => unlockStage(stage + 1), 700);
+        else populateWorksheet();
+      } else {
+        fb.textContent = "⚠️ Check Axiom's hint in the chat panel and refine your answer."; fb.className = "text-sm font-semibold text-amber-400";
+      }
+    }
+
+    function fadeOut(el, cb) {
+      if (!el) return cb && cb();
+      el.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => { el.classList.add('hidden'); cb && cb(); }, 700);
+    }
+    function fadeIn(el) {
+      if (!el) return;
+      el.classList.remove('hidden');
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'pointer-events-none'));
+    }
+    function allowDrop(e) { e.preventDefault(); }
+
+    // ==================== STAGE 1 ====================
+    const problemBank = {
+      1: [
+        { tag: "Guided 1", q: `Denominator of −${fracHTML(5, 9)}:`, a: ["9"] },
+        { tag: "Guided 2", q: `Owe ${fracHTML(3, 4)} of a dollar (negative fraction):`, a: ["-3/4"] },
+        { tag: "Guided 3", q: `4 red & 5 blue marbles. Ratio red to blue:`, a: ["4/5"] },
+        { tag: "Indep. 1", q: `Numerator of −${fracHTML(7, 12)} (include sign):`, a: ["-7"] },
+        { tag: "Indep. 2", q: `Tank is ${fracHTML(2, 5)} full. Fraction empty:`, a: ["3/5"] },
+        { tag: "Indep. 3", q: `Ratio of empty to full in Problem 2:`, a: ["3/2"] },
+        { tag: "Indep. 4", q: `Water drop of ${fracHTML(5, 6)} in (negative fraction):`, a: ["-5/6"] },
+        { tag: "Indep. 5", q: `6 slices eaten of 10. Fraction left:`, a: ["4/10", "2/5"] }
+      ],
+      4: [
+        { tag: "Indep. 1", q: `−3.4 + 1.9 =`, a: ["-1.5"] },
+        { tag: "Indep. 2", q: `−1.2 × (−0.4) =`, a: ["0.48"] },
+        { tag: "Indep. 3", q: `4.5 ÷ 0.05 =`, a: ["90"] },
+        { tag: "Indep. 4", q: `Convert ${fracHTML(2, 5)} to decimal:`, a: ["0.4"] },
+        { tag: "Indep. 5", q: `Convert −1 ${fracHTML(1, 2)} to decimal:`, a: ["-1.5"] }
+      ]
+    };
+
+    function renderProblemList(containerId, list, prefix) {
+      const grid = document.getElementById(containerId);
+      if (!grid) return;
+      grid.innerHTML = '';
+      list.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-800/70 border border-slate-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        const isGuided = p.tag.startsWith('Guided');
+        card.innerHTML = `<div class="text-base md:text-lg text-slate-100 flex items-center flex-wrap gap-1"><span class="font-bold ${isGuided ? 'text-amber-300' : 'text-cyan-300'}">[${p.tag}]</span> <span class="ml-1">${p.q}</span></div>
+          <div class="flex items-center gap-2">
+            <input id="${prefix}-${idx}" type="text" class="w-32 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-center text-white font-mono text-lg" placeholder="answer">
+            <span id="${prefix}-st-${idx}" class="text-xl w-6"></span>
+          </div>`;
+        grid.appendChild(card);
+      });
+    }
+
+    function verifyList(list, prefix) {
+      let correct = 0;
+      list.forEach((p, idx) => {
+        const input = document.getElementById(`${prefix}-${idx}`);
+        const badge = document.getElementById(`${prefix}-st-${idx}`);
+        if (!input || !badge) return;
+        const val = input.value.trim().replace(/\s+/g, ' ');
+        if (p.a.includes(val)) { correct++; badge.textContent = '✅'; input.classList.remove('border-rose-500'); input.classList.add('border-emerald-500'); }
+        else { badge.textContent = '❌'; input.classList.remove('border-emerald-500'); input.classList.add('border-rose-500'); }
+      });
+      return correct;
+    }
+
+    function verifyStage1Part(part) {
+      const list = part === 'guided' ? problemBank[1].slice(0, 3) : problemBank[1].slice(3);
+      const prefix = part === 'guided' ? 's1-g' : 's1-i';
+      const fb = document.getElementById(part === 'guided' ? 's1-guided-fb' : 's1-independent-fb');
+      const correct = verifyList(list, prefix);
+      if (correct === list.length) {
+        fb.textContent = `✅ All ${list.length} verified!`;
+        fb.className = 'text-base font-bold text-emerald-400';
+        if (part === 'guided') {
+          fadeOut(document.getElementById('s1-guided-wrap'), () => fadeIn(document.getElementById('s1-independent-wrap')));
+        } else {
+          document.getElementById('s1-rule-card').classList.remove('hidden');
+        }
+      } else {
+        fb.textContent = `You got ${correct} of ${list.length} correct. Fix the red boxes and try again.`;
+        fb.className = 'text-base font-medium text-amber-400';
+      }
+    }
+
+    function renderPizza() {
+      const svg = document.getElementById('pizza-svg');
+      if (!svg) return;
+      svg.innerHTML = '';
+      const cx = 100, cy = 100, r = 85;
+      for (let i = 0; i < 8; i++) {
+        const a1 = (i * 45) * Math.PI / 180;
+        const a2 = ((i + 1) * 45) * Math.PI / 180;
+        const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`);
+        path.setAttribute('fill', '#f59e0b');
+        path.setAttribute('stroke', '#78350f');
+        path.setAttribute('stroke-width', '2');
+        path.classList.add('pizza-slice');
+        if (labState.eatenSlices.has(i)) path.classList.add('eaten');
+        path.onclick = () => {
+          if (labState.eatenSlices.has(i)) labState.eatenSlices.delete(i); else labState.eatenSlices.add(i);
+          document.getElementById('slices-eaten-count').textContent = labState.eatenSlices.size;
+          renderPizza();
+        };
+        svg.appendChild(path);
+      }
+    }
+    function resetPizza() {
+      labState.eatenSlices.clear();
+      document.getElementById('slices-eaten-count').textContent = '0';
+      document.getElementById('pizza-msg').textContent = '';
+      renderPizza();
+    }
+    function checkPizza() {
+      const lN = document.getElementById('p1-left-n').value.trim();
+      const lD = document.getElementById('p1-left-d').value.trim();
+      const eN = document.getElementById('p1-eat-n').value.trim();
+      const eD = document.getElementById('p1-eat-d').value.trim();
+      const rN = document.getElementById('p1-rat-n').value.trim();
+      const rD = document.getElementById('p1-rat-d').value.trim();
+      const msg = document.getElementById('pizza-msg');
+      if (labState.eatenSlices.size !== 3) { msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Eat exactly 3 slices on the pizza first!'; return; }
+      if (lN === '5' && lD === '8' && (eN === '-3' || eN === '3') && eD === '8' && rN === '3' && rD === '5') {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ Spot on! 5/8 left, -3/8 eaten, 3/5 ratio.';
+      } else {
+        msg.className = 'font-semibold text-rose-400'; msg.textContent = 'Check: 5/8 left, -3/8 eaten, 3/5 eaten-to-left.';
+      }
+    }
+
+    // ==================== STAGE 2 ====================
+    let flourHalvesA = 5, scoopsA = { whole: 0, half: 0 };
+    let vanillaHalves = 5, vanillaScoops = 0;
+    const s2GuidedState = { g1: false, g2: false, g3: false };
+    let s2G3Started = false;
+
+    function scoopFlour(type) {
+      if (type === 'whole' && flourHalvesA >= 2) { flourHalvesA -= 2; scoopsA.whole++; updateFlourUI(); }
+      else if (type === 'half' && flourHalvesA >= 1) { flourHalvesA -= 1; scoopsA.half++; updateFlourUI(); }
+    }
+    function updateFlourUI() {
+      const percent = (flourHalvesA / 5) * 100;
+      const level = document.getElementById('flour-level');
+      if (level) level.style.height = `${percent}%`;
+      const visuals = document.getElementById('scoop-visuals');
+      if (visuals) {
+        visuals.innerHTML = '';
+        for (let i = 0; i < scoopsA.whole; i++) visuals.innerHTML += `<div class="text-4xl animate-pop">🥄</div>`;
+        for (let i = 0; i < scoopsA.half; i++) visuals.innerHTML += `<div class="text-3xl animate-pop">🥄</div>`;
+      }
+      const wBtn = document.getElementById('scoop-whole');
+      const hBtn = document.getElementById('scoop-half');
+      if (wBtn) wBtn.disabled = flourHalvesA < 2;
+      if (hBtn) hBtn.disabled = flourHalvesA < 1;
+      if (flourHalvesA === 0) {
+        const area = document.getElementById('mixed-input-area');
+        if (area) { area.classList.remove('hidden'); area.classList.add('flex'); }
+      }
+    }
+    function resetFlour() {
+      flourHalvesA = 5; scoopsA = { whole: 0, half: 0 };
+      const area = document.getElementById('mixed-input-area');
+      if (area) { area.classList.add('hidden'); area.classList.remove('flex'); }
+      document.getElementById('flour-msg').textContent = '';
+      updateFlourUI();
+    }
+    function checkFlour() {
+      const w = Number(document.getElementById('ans-whole').value);
+      const n = Number(document.getElementById('ans-num').value);
+      const d = Number(document.getElementById('ans-den').value);
+      const enough = document.getElementById('fl-enough').value;
+      const msg = document.getElementById('flour-msg');
+      if (w === 2 && n === 1 && d === 2 && enough === 'no') {
+        if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ Correct! You scooped 2 ½ cups of flour, which is not enough for 7 ½ cups.';
+        fadeOut(document.getElementById('flour-wrap'), () => fadeIn(document.getElementById('vanilla-wrap')));
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Not quite. You took out 2 whole cups and 1 half cup (2 1/2). Compare 2 1/2 to 7 1/2: do you have enough?';
+      }
+    }
+    function scoopVanilla() {
+      if (vanillaHalves >= 1) { vanillaHalves -= 1; vanillaScoops++; updateVanillaUI(); }
+    }
+    
+    function updateVanillaUI() {
+      const percent = (vanillaHalves / 5) * 100;
+      const level = document.getElementById('vanilla-level');
+      if (level) level.style.height = `${percent}%`;
+      const visuals = document.getElementById('vanilla-scoop-visuals');
+      if (visuals) {
+        visuals.innerHTML = '';
+        for (let i = 0; i < vanillaScoops; i++) visuals.innerHTML += `<div class="text-3xl animate-pop">💧</div>`;
+      }
+      const vBtn = document.getElementById('scoop-vanilla');
+      if (vBtn) vBtn.disabled = vanillaHalves < 1;
+      if (vanillaHalves === 0) {
+        const area = document.getElementById('vanilla-input-area');
+        if (area) {
+          area.classList.remove('hidden');
+          area.classList.add('flex');
+          const cInp = document.getElementById('van-count-input');
+          if (cInp) {
+            cInp.focus();
+            cInp.classList.add('ring-2', 'ring-cyan-400');
+          }
+        }
+      }
+    }
+
+    function resetVanilla() {
+      vanillaHalves = 5; vanillaScoops = 0;
+      const area = document.getElementById('vanilla-input-area');
+      if (area) { area.classList.add('hidden'); area.classList.remove('flex'); }
+      document.getElementById('van-msg').textContent = '';
+      const cInp = document.getElementById('van-count-input');
+      if (cInp) cInp.classList.remove('ring-2', 'ring-cyan-400');
+      updateVanillaUI();
+    }
+
+    function checkVanilla() {
+      const count = Number(document.getElementById('van-count-input').value);
+      const n = Number(document.getElementById('van-n').value);
+      const d = Number(document.getElementById('van-d').value);
+      const enough = document.getElementById('van-enough').value;
+      const msg = document.getElementById('van-msg');
+
+      if (count !== 5) {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Type how many ½ teaspoons you scooped (count the 5 droplets 💧) in the "Number of ½ teaspoons scooped" box first!';
+        return;
+      }
+
+      if (n === 5 && d === 2 && enough === 'yes') {
+        if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ Correct! 5 scoops of ½ tsp = 5/2 tsp, which is enough for 1 ½ tsp.';
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Count is 5, so put 5 as the numerator over 2 (5/2) and compare to 1 ½ (3/2): Yes, you have enough.';
+      }
+    }
+
+    function checkS2G1() {
+      const w = Number(document.getElementById('s2-g1-whole').value);
+      const r = Number(document.getElementById('s2-g1-rem').value);
+      const msg = document.getElementById('s2-g1-msg');
+      if (w === 2 && r === 3) {
+        document.getElementById('s2-g1-highlight').classList.remove('hidden');
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ 11 ÷ 4 = 2 remainder 3, so 11/4 = 2 3/4.';
+        s2GuidedState.g1 = true; checkS2GuidedDone();
+      } else { msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Divide 11 by 4: how many whole 4s? What is left over?'; }
+    }
+    function checkS2G2() {
+      const prod = Number(document.getElementById('s2-g2-prod').value);
+      const sum = Number(document.getElementById('s2-g2-sum').value);
+      const msg = document.getElementById('s2-g2-msg');
+      if (prod === 8 && sum === 11) {
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ 4×2=8, then 8+3=11. So 2 3/4 = 11/4.';
+        s2GuidedState.g2 = true; checkS2GuidedDone();
+      } else { msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Multiply 4×2 first, then add the numerator 3.'; }
+    }
+    function checkS2G3() {
+      const n = Number(document.getElementById('s2-g3-num').value);
+      const d = Number(document.getElementById('s2-g3-den').value);
+      const msg = document.getElementById('s2-g3-msg');
+      if (n === 2 && d === 5) {
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ 17/5 = 3 2/5.';
+        s2GuidedState.g3 = true; checkS2GuidedDone();
+      } else { msg.className = 'font-semibold text-amber-400'; msg.textContent = '17 ÷ 5 = 3 remainder 2, so numerator 2 and denominator 5.'; }
+    }
+    function checkS2GuidedDone() {
+      if (s2GuidedState.g1 && s2GuidedState.g2 && s2GuidedState.g3) {
+        fadeOut(document.getElementById('s2-guided-wrap'), () => fadeIn(document.getElementById('s2-independent-wrap')));
+      }
+    }
+    async function startS2G3Prompts() {
+      if (s2G3Started) return; s2G3Started = true;
+      const box = document.getElementById('s2-g3-prompts');
+      if (!box) return;
+      const prompts = [
+        "What do you need to do first? → Divide the numerator by the denominator.",
+        "After dividing, what do you do? → The quotient becomes the whole number, and the remainder becomes the new numerator."
+      ];
+      for (const text of prompts) {
+        box.innerHTML = `<div class="animate-pop bg-slate-900 border border-cyan-500/30 rounded-lg p-3 text-cyan-200 text-base transition-opacity duration-500">${text}</div>`;
+        await sleep(5000);
+        if (box.firstElementChild) box.firstElementChild.classList.add('opacity-0');
+        await sleep(500);
+      }
+      box.innerHTML = '';
+      document.getElementById('s2-g3-input-wrap').classList.remove('hidden');
+    }
+
+    const stage2Independent = [
+      { tag: "Indep. 1", q: `Convert 4 ${fracHTML(2, 5)} to improper fraction:`, a: ["22/5"] },
+      { tag: "Indep. 2", q: `Convert ${fracHTML(17, 5)} to mixed number:`, a: ["3 2/5"] },
+      { tag: "Indep. 3", q: `Convert −2 ${fracHTML(3, 4)} to improper fraction:`, a: ["-11/4"] },
+      { tag: "Indep. 4", q: `Convert −${fracHTML(13, 3)} to mixed number:`, a: ["-4 1/3"] },
+      { tag: "Indep. 5", q: `How many ${fracHTML(1, 4)} cups are in 3 ${fracHTML(3, 4)} cups?`, a: ["15"] }
+    ];
+    function verifyStage2Independent() {
+      const fb = document.getElementById('s2-independent-fb');
+      const correct = verifyList(stage2Independent, 's2-i');
+      if (correct === stage2Independent.length) {
+        fb.textContent = '✅ All 5 verified!'; fb.className = 'text-base font-bold text-emerald-400';
+        document.getElementById('s2-rule-card').classList.remove('hidden');
+      } else {
+        fb.textContent = `You got ${correct} of 5 correct. Fix the red boxes and try again.`; fb.className = 'text-base font-medium text-amber-400';
+      }
+    }
+
+    // ==================== STAGE 3 ====================
+    const ex1Vals = { n1: 2, d1: 3, n2: 1, d2: 4 };
+    const ex1Zones = { 'ex1-zone1': [], 'ex1-zone2': [], 'ex1-zone3': [] };
+    const ex1State = { done: false, productsChecked: false, stPlaced: { num1: '', num2: '', den: '' } };
+    let ex1Selected = null;
+    let ex1ProdSelected = null;
+
+    function selectEx1Token(token) {
+      ex1Selected = ex1Selected === token ? null : token;
+      document.querySelectorAll('#s3-ex1 .chip[data-prod]').forEach(el => el.classList.remove('selected'));
+      document.querySelectorAll('#ex1-n1, #ex1-d1, #ex1-n2, #ex1-d2').forEach(el => el.classList.remove('selected'));
+      if (ex1Selected) {
+        const el = document.getElementById('ex1-' + ex1Selected);
+        if (el) el.classList.add('selected');
+      }
+    }
+    function dragEx1Start(e, token) { e.dataTransfer.setData('text/plain', token); }
+    function dropEx1(e, zoneId) { e.preventDefault(); const token = e.dataTransfer.getData('text/plain'); placeEx1Token(zoneId, token); }
+    function clickEx1Zone(zoneId) { if (ex1Selected) placeEx1Token(zoneId, ex1Selected); ex1Selected = null; document.querySelectorAll('#ex1-n1, #ex1-d1, #ex1-n2, #ex1-d2').forEach(el => el.classList.remove('selected')); }
+
+    function placeEx1Token(zoneId, token) {
+      if (!token) return;
+      const msg = document.getElementById('ex1-msg');
+      const requirements = {
+        'ex1-zone1': ['n1', 'd2'],
+        'ex1-zone2': ['d1', 'n2'],
+        'ex1-zone3': ['d1', 'd2']
+      };
+      const req = requirements[zoneId];
+      if (!req.includes(token)) {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = `That number does not belong in this slot. Try ${req[0]} or ${req[1]}.`;
+        return;
+      }
+      const arr = ex1Zones[zoneId];
+      if (!arr.includes(token)) arr.push(token);
+      const exprEl = document.getElementById(zoneId.replace('zone', 'expr'));
+      const inpEl = document.getElementById(zoneId.replace('zone', 'p'));
+      if (arr.length === 1) {
+        exprEl.textContent = `${ex1Vals[arr[0]]} × ?`;
+        msg.className = 'font-semibold text-cyan-300';
+        msg.textContent = 'Good! Drop one more number into this slot.';
+      } else if (arr.length === 2) {
+        exprEl.textContent = `${ex1Vals[arr[0]]} × ${ex1Vals[arr[1]]}`;
+        inpEl.disabled = false;
+        inpEl.focus();
+        document.getElementById(zoneId).classList.add('filled');
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = 'Slot complete! Enter the product below.';
+      }
+    }
+
+    function checkEx1Products() {
+      const msg = document.getElementById('ex1-msg');
+      if (ex1Zones['ex1-zone1'].length < 2 || ex1Zones['ex1-zone2'].length < 2 || ex1Zones['ex1-zone3'].length < 2) {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Fill all three drop zones with two numbers each first.';
+        return;
+      }
+      const p1 = Number(document.getElementById('ex1-p1').value);
+      const p2 = Number(document.getElementById('ex1-p2').value);
+      const p3 = Number(document.getElementById('ex1-p3').value);
+      if (p1 === 8 && p2 === 3 && p3 === 12) {
+        ex1State.productsChecked = true;
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ Cross-products are 8, 3, and 12! Now build the fraction statement below.';
+        document.getElementById('ex1-statement-wrap').classList.remove('hidden');
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Check your products: 2×4=8, 3×1=3, 3×4=12.';
+      }
+    }
+
+    // Drag/click product chips into the (8 + 3)/12 statement
+    function selectEx1Prod(val) {
+      ex1ProdSelected = ex1ProdSelected === val ? null : val;
+      document.querySelectorAll('#ex1-product-chips .chip').forEach(el => el.classList.remove('selected'));
+      if (ex1ProdSelected) {
+        const el = document.querySelector(`#ex1-product-chips [data-prod="${ex1ProdSelected}"]`);
+        if (el) el.classList.add('selected');
+      }
+    }
+    function dragEx1Prod(e, val) { e.dataTransfer.setData('text/plain', val); }
+    function dropEx1Prod(e, slot) { e.preventDefault(); const val = e.dataTransfer.getData('text/plain'); placeEx1Prod(val, slot); }
+    function clickEx1ProdZone(slot) {
+      if (ex1ProdSelected) placeEx1Prod(ex1ProdSelected, slot);
+      ex1ProdSelected = null;
+      document.querySelectorAll('#ex1-product-chips .chip').forEach(el => el.classList.remove('selected'));
+    }
+    function placeEx1Prod(val, slot) {
+      if (!val) return;
+      const slotEl = document.getElementById(slot === 'num1' ? 'ex1-st-num1' : slot === 'num2' ? 'ex1-st-num2' : 'ex1-st-den');
+      slotEl.textContent = val;
+      slotEl.classList.add('filled');
+      ex1State.stPlaced[slot] = val;
+    }
+
+    function checkEx1() {
+      const msg = document.getElementById('ex1-msg');
+      if (!ex1State.productsChecked) {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Check the cross-products first.';
+        return;
+      }
+      const s1 = ex1State.stPlaced.num1, s2 = ex1State.stPlaced.num2, sd = ex1State.stPlaced.den;
+      const num = Number(document.getElementById('ex1-num').value);
+      const den = Number(document.getElementById('ex1-den').value);
+
+      if (s1 === '8' && s2 === '3' && sd === '12' && num === 11 && den === 12) {
+        ex1State.done = true;
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ (8 + 3)/12 = 11/12!';
+        document.getElementById('s3-ex1').classList.add('border-emerald-500');
+        advanceS3Example('s3-ex1', 's3-ex2', 'Example 2 of 4');
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Put 8 and 3 in the numerator addition slots, 12 in the denominator, then combine 8+3 = 11 over 12.';
+      }
+    }
+
+    // --- Example 2: No-Flip Division ---
+    let ex2Done = false, ex2Step1Done = false, ex2Step2Done = false;
+    function ex2Step1() {
+      if (ex2Step1Done) return;
+      ex2Step1Done = true;
+      const svg = document.getElementById('ex2-svg');
+      svg.innerHTML = `
+        <defs>
+          <marker id="arrowCyanSmall" markerWidth="8" markerHeight="8" refX="5" refY="2.5" orient="auto">
+            <path d="M0,0 L5,2.5 L0,5 Z" fill="#22d3ee"/>
+          </marker>
+        </defs>
+        <!-- Blue arrows: from 3 (top left) to below 7 (x=165, y=130), then to answer top (255, 30) -->
+        <line x1="48" y1="40" x2="165" y2="130" stroke="#22d3ee" stroke-width="4" marker-end="url(#arrowCyanSmall)"/>
+        <line x1="165" y1="130" x2="252" y2="32" stroke="#22d3ee" stroke-width="4" marker-end="url(#arrowCyanSmall)"/>
+        <text x="165" y="150" fill="#22d3ee" font-size="16" font-weight="bold" text-anchor="middle">× 21</text>
+      `;
+      document.getElementById('ex2-prompt').textContent = 'Step 1: First numerator (3) × second denominator (7) goes to the answer numerator. Enter 21!';
+      const top = document.getElementById('ex2-top');
+      top.disabled = false;
+      top.focus();
+    }
+
+    function ex2Step2() {
+      if (!ex2Step1Done) {
+        document.getElementById('ex2-msg').className = 'font-semibold text-amber-400 text-center';
+        document.getElementById('ex2-msg').textContent = 'Click Step 1 first.';
+        return;
+      }
+      if (ex2Step2Done) return;
+      ex2Step2Done = true;
+      const svg = document.getElementById('ex2-svg');
+      svg.innerHTML += `
+        <defs>
+          <marker id="arrowAmberSmall" markerWidth="8" markerHeight="8" refX="5" refY="2.5" orient="auto">
+            <path d="M0,0 L5,2.5 L0,5 Z" fill="#fbbf24"/>
+          </marker>
+        </defs>
+        <!-- Yellow arrows: from 5 (bottom left) to above 2 (x=165, y=18), then to answer bottom (252, 90) -->
+        <line x1="48" y1="92" x2="165" y2="18" stroke="#fbbf24" stroke-width="4" marker-end="url(#arrowAmberSmall)"/>
+        <line x1="165" y1="18" x2="252" y2="92" stroke="#fbbf24" stroke-width="4" marker-end="url(#arrowAmberSmall)"/>
+        <text x="165" y="12" fill="#fbbf24" font-size="16" font-weight="bold" text-anchor="middle">× 10</text>
+      `;
+      document.getElementById('ex2-prompt').textContent = 'Step 2: First denominator (5) × second numerator (2) goes to the answer denominator. Enter 10!';
+      const bot = document.getElementById('ex2-bot');
+      bot.disabled = false;
+      bot.focus();
+    }
+
+    function checkEx2() {
+      const t = Number(document.getElementById('ex2-top').value);
+      const b = Number(document.getElementById('ex2-bot').value);
+      const msg = document.getElementById('ex2-msg');
+      if (!ex2Step1Done || !ex2Step2Done) {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Click both Step 1 and Step 2 to reveal the arrows first.';
+        return;
+      }
+      if (t === 21 && b === 10) {
+        ex2Done = true; msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ 21/10!';
+        document.getElementById('s3-ex2').classList.add('border-emerald-500');
+        advanceS3Example('s3-ex2', 's3-ex3', 'Example 3 of 4');
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Top: 3×7=21. Bottom: 5×2=10.';
+      }
+    }
+
+    // --- Example 3: Mixed Addition step-by-step ---
+    const ex3State = { whole: new Set(), done: false };
+    let ex3Selected = null;
+    function selectEx3Chip(type) {
+      ex3Selected = ex3Selected === type ? null : type;
+      document.querySelectorAll('#s3-ex3 .chip').forEach(el => el.classList.remove('selected'));
+      if (ex3Selected) {
+        const el = document.getElementById(ex3Selected === 'w1' ? 'ex3-chip-w1' : 'ex3-chip-w2');
+        if (el) el.classList.add('selected');
+      }
+    }
+    function dragEx3Start(e, type) { e.dataTransfer.setData('text/plain', type); }
+    function dropEx3(e) { e.preventDefault(); const type = e.dataTransfer.getData('text/plain'); placeEx3Whole(type); }
+    function clickEx3Zone() { if (ex3Selected) placeEx3Whole(ex3Selected); ex3Selected = null; document.querySelectorAll('#s3-ex3 .chip').forEach(el => el.classList.remove('selected')); }
+    function placeEx3Whole(type) {
+      if (type !== 'w1' && type !== 'w2') return;
+      ex3State.whole.add(type);
+      const el = document.getElementById(type === 'w1' ? 'ex3-chip-w1' : 'ex3-chip-w2');
+      if (el) { el.classList.add('dragged-out'); el.classList.remove('selected'); }
+      const msg = document.getElementById('ex3-msg');
+      if (ex3State.whole.size === 2) {
+        document.getElementById('ex3-whole-expr').textContent = '2 + 1 = ?';
+        const inp = document.getElementById('ex3-whole-sum'); inp.disabled = false; inp.focus();
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = 'Great! Enter the whole-number sum, then cross-multiply the fractions.';
+      } else {
+        msg.className = 'font-semibold text-cyan-300';
+        msg.textContent = 'Drag the other whole number here too.';
+      }
+    }
+
+    function ex3CheckCross() {
+      const msg = document.getElementById('ex3-msg');
+      const ws = Number(document.getElementById('ex3-whole-sum').value);
+      const p1 = Number(document.getElementById('ex3-p1').value);
+      const p2 = Number(document.getElementById('ex3-p2').value);
+      const p3 = Number(document.getElementById('ex3-p3').value);
+      if (ex3State.whole.size < 2 || ws !== 3) {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Set aside both whole numbers and enter Whole sum = 3 first.';
+        return;
+      }
+      if (p1 === 9 && p2 === 8 && p3 === 12) {
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ Cross-products correct! Now build the fraction addition statement.';
+        document.getElementById('ex3-build-wrap').classList.remove('hidden');
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Cross-products: 3×3=9, 4×2=8, 4×3=12.';
+      }
+    }
+
+    function ex3CheckFraction() {
+      const msg = document.getElementById('ex3-msg');
+      const n1 = Number(document.getElementById('ex3-st-n1').value);
+      const n2 = Number(document.getElementById('ex3-st-n2').value);
+      const d = Number(document.getElementById('ex3-st-den').value);
+      const sum = Number(document.getElementById('ex3-sum').value);
+      const combDen = Number(document.getElementById('ex3-comb-den').value);
+      if (n1 === 9 && n2 === 8 && d === 12 && sum === 17 && combDen === 12) {
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ (9 + 8)/12 = 17/12! Now convert 17/12 to a mixed number.';
+        document.getElementById('ex3-convert-wrap').classList.remove('hidden');
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Statement: (9 + 8)/12. Combined fraction: 17/12.';
+      }
+    }
+
+    function ex3CheckMixed() {
+      const msg = document.getElementById('ex3-msg');
+      const w = Number(document.getElementById('ex3-mix-w').value);
+      const n = Number(document.getElementById('ex3-mix-n').value);
+      const d = Number(document.getElementById('ex3-mix-d').value);
+      if (w === 1 && n === 5 && d === 12) {
+        msg.className = 'font-semibold text-emerald-400';
+        msg.textContent = '✅ 17/12 = 1 5/12! Now add that extra whole (1) to your whole-number sum (3).';
+        document.getElementById('ex3-final-wrap').classList.remove('hidden');
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = '17 ÷ 12 = 1 remainder 5, so 1 5/12.';
+      }
+    }
+
+    function checkS3Ex3() {
+      const msg = document.getElementById('ex3-msg');
+      const ws = Number(document.getElementById('ex3-whole-sum').value);
+      const p1 = Number(document.getElementById('ex3-p1').value);
+      const p2 = Number(document.getElementById('ex3-p2').value);
+      const p3 = Number(document.getElementById('ex3-p3').value);
+      const sum = Number(document.getElementById('ex3-sum').value);
+      const fw = Number(document.getElementById('ex3-final-w').value);
+      const fn = Number(document.getElementById('ex3-final-n').value);
+      const fd = Number(document.getElementById('ex3-final-d').value);
+      if (ws === 3 && p1 === 9 && p2 === 8 && p3 === 12 && sum === 17 && fw === 4 && fn === 5 && fd === 12) {
+        ex3State.done = true; msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ 2 3/4 + 1 2/3 = 4 5/12!';
+        document.getElementById('s3-ex3').classList.add('border-emerald-500');
+        advanceS3Example('s3-ex3', 's3-ex4', 'Example 4 of 4');
+      } else {
+        msg.className = 'font-semibold text-amber-400';
+        msg.textContent = 'Add whole sum 3 + extra whole 1 = 4, keep 5/12 → 4 5/12.';
+      }
+    }
+
+    // --- Example 4: Mixed Multiplication ---
+    let ex4Done = false, ex4Cancelled = false;
+    function ex4Cancel() {
+      const a = Number(document.getElementById('ex4-a-n').value);
+      const b = Number(document.getElementById('ex4-a-d').value);
+      const c = Number(document.getElementById('ex4-b-n').value);
+      const d = Number(document.getElementById('ex4-b-d').value);
+      const msg = document.getElementById('ex4-msg');
+      if (a === 3 && b === 2 && c === 8 && d === 3) {
+        ex4Cancelled = true;
+        document.getElementById('ex4-cancel-area').classList.remove('hidden');
+        msg.className = 'font-semibold text-emerald-400 text-center';
+        msg.textContent = 'Great! The 3s cancel to 1s. Now enter the new fractions, product, and simplify.';
+      } else {
+        msg.className = 'font-semibold text-amber-400 text-center';
+        msg.textContent = 'First convert: 1 1/2 = 3/2 and 2 2/3 = 8/3.';
+      }
+    }
+
+    function checkEx4() {
+      const msg = document.getElementById('ex4-msg');
+      const a = Number(document.getElementById('ex4-a-n').value), b = Number(document.getElementById('ex4-a-d').value);
+      const c = Number(document.getElementById('ex4-b-n').value), d = Number(document.getElementById('ex4-b-d').value);
+      const c1n = Number(document.getElementById('ex4-c1-n').value), c1d = Number(document.getElementById('ex4-c1-d').value);
+      const c2n = Number(document.getElementById('ex4-c2-n').value), c2d = Number(document.getElementById('ex4-c2-d').value);
+      const num = Number(document.getElementById('ex4-num').value);
+      const den = Number(document.getElementById('ex4-den').value);
+      const simp = Number(document.getElementById('ex4-simp').value);
+      const fracOk = (num === 8 && den === 2) || (num === 4 && den === 1);
+
+      if (a === 3 && b === 2 && c === 8 && d === 3 && ex4Cancelled && c1n === 1 && c1d === 2 && c2n === 8 && c2d === 1 && fracOk && simp === 4) {
+        ex4Done = true;
+        msg.className = 'font-semibold text-emerald-400 text-center';
+        msg.textContent = `✅ (${num}/${den}) = 4! Loading Guided Practice...`;
+        document.getElementById('s3-ex4').classList.add('border-emerald-500');
+        advanceS3Example('s3-ex4', 'guided', '');
+      } else {
+        msg.className = 'font-semibold text-amber-400 text-center';
+        msg.textContent = 'After cancelling 3s: 1/2 × 8/1 = 8/2 (or 4/1) = 4.';
+      }
+    }
+
+   // --- Stage 3 Guided ---
+    const s3Guided = { g1: false, g2: false, g3: false };
+    let s3G3Started = false;
+
+    function checkS3G1Step1() {
+      const ad = Number(document.getElementById('s3g1-ad').value), bc = Number(document.getElementById('s3g1-bc').value), bd = Number(document.getElementById('s3g1-bd').value);
+      const msg = document.getElementById('s3g1-msg');
+      if (ad === 3 && bc === 2 && bd === 6) {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ Cross-products correct! Build the addition fraction.';
+        document.getElementById('s3g1-step2').classList.remove('hidden');
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = '1×3=3, 1×2=2, 2×3=6.';
+      }
+    }
+
+    function checkS3G1Step2() {
+      const n1 = Number(document.getElementById('s3g1-st-n1').value), n2 = Number(document.getElementById('s3g1-st-n2').value), d = Number(document.getElementById('s3g1-st-den').value);
+      const msg = document.getElementById('s3g1-msg');
+      if (n1 === 3 && n2 === 2 && d === 6) {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ Statement (3 + 2)/6 ready! Now combine the numerators.';
+        document.getElementById('s3g1-step3').classList.remove('hidden');
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Put 3 and 2 in the numerator slots, and 6 as the denominator.';
+      }
+    }
+
+    function checkS3G1() {
+      const num = Number(document.getElementById('s3g1-num').value), den = Number(document.getElementById('s3g1-den').value);
+      const msg = document.getElementById('s3g1-msg');
+      if (num === 5 && den === 6) {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ 5/6!';
+        s3Guided.g1 = true; checkS3GuidedDone();
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Combine 3 + 2 = 5 over 6 → 5/6.';
+      }
+    }
+
+    function checkS3G2() {
+      const t = Number(document.getElementById('s3g2-top').value), b = Number(document.getElementById('s3g2-bot').value);
+      const ans = document.getElementById('s3g2-ans').value.trim();
+      const msg = document.getElementById('s3g2-msg');
+      if (t === 15 && b === 8 && ['15/8', '1 7/8'].includes(ans)) {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ 15/8 or 1 7/8!';
+        s3Guided.g2 = true; checkS3GuidedDone();
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Top 3×5=15, bottom 4×2=8, answer 15/8 or 1 7/8.';
+      }
+    }
+
+    function checkS3G3() {
+      const ans = document.getElementById('s3g3-ans').value.trim().replace(/\s+/g, ' ');
+      const msg = document.getElementById('s3g3-msg');
+      if (['3 1/2', '7/2', '3.5', '21/6'].includes(ans)) {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ 3 1/2 or 7/2!';
+        s3Guided.g3 = true; checkS3GuidedDone();
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = '1 1/2 = 3/2, 2 1/3 = 7/3, product 21/6 = 7/2 = 3 1/2.';
+      }
+    }
+
+    function checkS3GuidedDone() {
+      if (s3Guided.g1 && s3Guided.g2 && s3Guided.g3) {
+        fadeOut(document.getElementById('s3-guided-wrap'), () => fadeIn(document.getElementById('s3-independent-wrap')));
+      }
+    }
+
+    function startS3G3Prompts() {
+      const box = document.getElementById('s3g3-prompts');
+      if (!box || box.dataset.loaded) return;
+      box.dataset.loaded = "true";
+      box.innerHTML = `
+        <div class="bg-slate-900 border border-amber-500/30 rounded-lg px-3 py-1.5 text-amber-200">1. Convert both mixed numbers to improper fractions</div>
+        <div class="bg-slate-900 border border-amber-500/30 rounded-lg px-3 py-1.5 text-amber-200">2. Multiply numerators and denominators (or cross-cancel)</div>
+        <div class="bg-slate-900 border border-amber-500/30 rounded-lg px-3 py-1.5 text-amber-200">3. Simplify your answer</div>
+      `;
+    }
+
+    // Advances Stage 3 one example at a time with fade transitions
+    function advanceS3Example(currentId, nextId, nextLabel) {
+      const currentEl = document.getElementById(currentId);
+      if (!currentEl) return;
+      fadeOut(currentEl, () => {
+        if (nextId === 'guided') {
+          fadeOut(document.getElementById('s3-examples-wrap'), () => {
+            fadeIn(document.getElementById('s3-guided-wrap'));
+            startS3G3Prompts();
+          });
+        } else {
+          fadeIn(document.getElementById(nextId));
+          const prog = document.getElementById('s3-ex-progress');
+          if (prog && nextLabel) prog.textContent = nextLabel;
+        }
+      });
+    }
+    const stage3Independent = [
+      { tag: "Indep. 1", q: `${fracHTML(2, 5)} + ${fracHTML(1, 3)} =`, a: ["11/15"] },
+      { tag: "Indep. 2", q: `${fracHTML(5, 6)} + ${fracHTML(1, 4)} =`, a: ["13/12", "1 1/12"] },
+      { tag: "Indep. 3", q: `${fracHTML(3, 4)} ÷ ${fracHTML(2, 5)} =`, a: ["15/8", "1 7/8"] },
+      { tag: "Indep. 4", q: `2 ${fracHTML(1, 2)} + 1 ${fracHTML(1, 3)} =`, a: ["23/6", "3 5/6"] },
+      { tag: "Indep. 5", q: `1 ${fracHTML(1, 3)} × 2 ${fracHTML(1, 4)} =`, a: ["3"] }
+    ];
+
+    function verifyStage3Independent() {
+      const fb = document.getElementById('s3-independent-fb');
+      const correct = verifyList(stage3Independent, 's3-i');
+      if (correct === stage3Independent.length) {
+        fb.textContent = '✅ All 5 verified!'; fb.className = 'text-base font-bold text-emerald-400';
+        document.getElementById('s3-rule-card').classList.remove('hidden');
+      } else {
+        fb.textContent = `You got ${correct} of 5 correct. Fix the red boxes and try again.`;
+        fb.className = 'text-base font-medium text-amber-400';
+      }
+    }
+
+    // ==================== STAGE 4 ====================
+    let ex1Done = false, ex2Done4 = false, ex3Done4 = false;
+    function ex1Magnet() {
+      document.getElementById('ex1-board').classList.remove('hidden');
+      const hundredths = document.getElementById('ex1-hundredths');
+      hundredths.disabled = false;
+      document.getElementById('ptr-hundredths').textContent = '⬇️';
+      hundredths.focus();
+    }
+    function ex1Digit(col, el) {
+      const expected = { hundredths: '5', tenths: '2', ones: '6', tens: '1' }[col];
+      const msg = document.getElementById('ex1-msg');
+      if (el.value === expected) {
+        el.classList.add('border-emerald-400'); el.disabled = true;
+        document.getElementById('ptr-' + col).textContent = '';
+        if (col === 'hundredths') {
+          msg.className = 'text-center font-semibold text-cyan-300 text-base'; msg.textContent = '0 + 5 = 5. Move left to the tenths.';
+          document.getElementById('ptr-tenths').textContent = '⬇️';
+          const next = document.getElementById('ex1-tenths'); next.disabled = false; next.focus();
+        } else if (col === 'tenths') {
+          msg.className = 'text-center font-semibold text-amber-300 text-base'; msg.textContent = '4 + 8 = 12. A new whole was made! Carry the 1 to the ones column.';
+          document.getElementById('ptr-ones').textContent = '⬇️';
+          const next = document.getElementById('ex1-ones'); next.disabled = false; next.focus();
+        } else if (col === 'ones') {
+          msg.className = 'text-center font-semibold text-cyan-300 text-base'; msg.textContent = '2 + 3 + 1 carry = 6. Move to tens.';
+          document.getElementById('ptr-tens').textContent = '⬇️';
+          const next = document.getElementById('ex1-tens'); next.disabled = false; next.focus();
+        } else {
+          ex1Done = true; msg.className = 'text-center font-semibold text-emerald-400 text-base'; msg.textContent = '✅ 12.40 + 3.85 = 16.25';
+          checkAllStage4Examples();
+        }
+      } else {
+        el.classList.add('border-rose-500');
+        setTimeout(() => { el.value = ''; el.classList.remove('border-rose-500'); }, 400);
+      }
+    }
+
+    // Stage 4 Example 1 Check Sum (fixes ReferenceError)
+    function checkS4Ex1() {
+      const t = document.getElementById('ex1-tens').value.trim();
+      const o = document.getElementById('ex1-ones').value.trim();
+      const te = document.getElementById('ex1-tenths').value.trim();
+      const h = document.getElementById('ex1-hundredths').value.trim();
+      const msg = document.getElementById('ex1-msg');
+
+      if (t === '1' && o === '6' && te === '2' && h === '5') {
+        ex1Done = true;
+        msg.className = 'text-center font-semibold text-emerald-400 text-base';
+        msg.textContent = '✅ 12.40 + 3.85 = 16.25! Loading Example 2...';
+        if (typeof confetti === 'function') confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
+        setTimeout(() => {
+          fadeOut(document.getElementById('s4-ex1'), () => fadeIn(document.getElementById('s4-ex2')));
+        }, 800);
+      } else {
+        msg.className = 'text-center font-semibold text-amber-400 text-base';
+        msg.textContent = 'Check your digits: 0+5=5, 4+8=12 (write 2, carry 1), 2+3+1=6, 1+0=1 → 16.25.';
+      }
+    }
+
+    function ex2Hop() {
+      const d1 = Number(document.getElementById('ex2-d1').value), d2 = Number(document.getElementById('ex2-d2').value), total = Number(document.getElementById('ex2-total').value);
+      const msg = document.getElementById('ex2-msg');
+      if (d1 === 1 && d2 === 1 && total === 2) {
+        const disp = document.getElementById('ex2-display');
+        msg.className = 'font-semibold text-cyan-300'; msg.textContent = 'Hop 1: -4.8 ...';
+        disp.textContent = '-4.8';
+        setTimeout(() => {
+          disp.textContent = '-0.48';
+          msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ 2 hops left = -0.48!';
+          ex2Done4 = true; fadeOut(document.getElementById('s4-ex2'), () => fadeIn(document.getElementById('s4-ex3')));
+        }, 700);
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = '-1.2 has 1 decimal place, 0.4 has 1, so total hops = 2.';
+      }
+    }
+    function checkS4Ex3() {
+      const ans = document.getElementById('s4-ex3-ans').value.trim();
+      const msg = document.getElementById('s4-ex3-msg');
+      if (ans === '-0.75') {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ -3 ÷ 4 = -0.75';
+        ex3Done4 = true; fadeOut(document.getElementById('s4-ex3'), () => fadeIn(document.getElementById('s4-guided-wrap')));
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Divide 3 ÷ 4 = 0.75 and keep the negative sign.';
+      }
+    }
+
+    let s4ExamplesFinished = false;
+    function checkAllStage4Examples() {
+      if (ex1Done && ex2Done4 && ex3Done4 && !s4ExamplesFinished) {
+        s4ExamplesFinished = true;
+        fadeOut(document.getElementById('s4-examples-wrap'), () => {
+          const gw = document.getElementById('s4-guided-wrap');
+          gw.classList.remove('hidden');
+          requestAnimationFrame(() => gw.classList.remove('opacity-0', 'pointer-events-none'));
+        });
+      }
+    }
+
+    function checkS4G1() {
+      const larger = document.getElementById('s4g1-larger').value;
+      const diff = document.getElementById('s4g1-diff').value.trim();
+      const ans = document.getElementById('s4g1-ans').value.trim();
+      const msg = document.getElementById('s4g1-msg');
+      if (larger === '4.10' && diff === '1.75' && (ans === '1.75' || ans === '+1.75')) {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ Correct! 4.10 > 2.35, so 4.10 - 2.35 = +1.75.';
+        labState.s4GuidedDone.g1 = true;
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Hint: |4.10| > |-2.35|, so subtract 2.35 from 4.10 to get 1.75 (positive).';
+      }
+    }
+    function checkS4G2() {
+      const raw = Number(document.getElementById('s4g2-raw').value);
+      const dp = Number(document.getElementById('s4g2-dp').value);
+      const ans = document.getElementById('s4g2-ans').value.trim();
+      const msg = document.getElementById('s4g2-msg');
+      if (raw === 150 && dp === 2 && ['-1.5', '-1.50'].includes(ans)) {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ 6×25=150, 2 decimal places, one negative sign → -1.50.';
+        labState.s4GuidedDone.g2 = true;
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Step 1: 6×25=150. Step 2: 1+1=2 d.p. Step 3: negative sign → -1.50.';
+      }
+    }
+    function checkS4G3() {
+      const a = document.getElementById('s4g3-a').value.trim();
+      const b = document.getElementById('s4g3-b').value.trim();
+      const ans = document.getElementById('s4g3-ans').value.trim();
+      const msg = document.getElementById('s4g3-msg');
+      if (a === '36' && b === '4' && ans === '9') {
+        msg.className = 'font-semibold text-emerald-400'; msg.textContent = '✅ Shift both 1 place right: 36 ÷ 4 = 9.';
+        labState.s4GuidedDone.g3 = true;
+      } else {
+        msg.className = 'font-semibold text-amber-400'; msg.textContent = 'Multiply both by 10: 3.6→36 and 0.4→4. Then 36 ÷ 4 = 9.';
+      }
+    }
+    function verifyStage4GuidedDone() {
+      const fb = document.getElementById('s4-guided-fb');
+      if (labState.s4GuidedDone.g1 && labState.s4GuidedDone.g2 && labState.s4GuidedDone.g3) {
+        fb.textContent = '✅ All 3 guided problems verified!';
+        fb.className = 'text-base font-bold text-emerald-400';
+        fadeOut(document.getElementById('s4-guided-wrap'), () => fadeIn(document.getElementById('s4-independent-wrap')));
+      } else {
+        fb.textContent = 'Complete and check all 3 guided problems first.';
+        fb.className = 'text-base font-medium text-amber-400';
+      }
+    }
+
+    function verifyStage4Part(part) {
+      const list = problemBank[4];
+      const correct = verifyList(list, 's4-i');
+      const fb = document.getElementById('s4-independent-fb');
+      if (correct === list.length) {
+        fb.textContent = `✅ All ${list.length} verified!`; fb.className = 'text-base font-bold text-emerald-400';
+        document.getElementById('s4-rule-card').classList.remove('hidden');
+      } else {
+        fb.textContent = `You got ${correct} of ${list.length} correct. Fix the red boxes and try again.`;
+        fb.className = 'text-base font-medium text-amber-400';
+      }
+    }
+
+    // ==================================================================
+    // ============ STAGE 5: REAL-LIFE CAPSTONE =========================
+    // ==================================================================
+    const CAPSTONE_TASKS = [
+        {
+            id: 1,
+            icon: 'wheat',
+            title: 'Task 1: The Grand Opening Cookie Batch',
+            story: 'The bakery needs 2 1/4 cups of flour per batch of cookies. You are making 3 1/2 batches for the grand opening celebration.',
+            question: 'How many cups of flour do you need in total?',
+            answerLabel: 'Total cups of flour:',
+            pair: false,
+            check: (n) => !isNaN(n) && Math.abs(n - 7.875) < 0.01,
+            hint: 'Convert both mixed numbers to improper fractions: 2 1/4 = 9/4 and 3 1/2 = 7/2. Multiply straight across: (9 × 7)/(4 × 2) = 63/8 = 7 7/8.',
+            skill: 'Mixed Number Multiplication'
+        },
+        {
+            id: 2,
+            icon: 'candy',
+            title: 'Task 2: The Sugar Inventory',
+            story: 'You start with 8 3/4 cups of sugar. You use 2 1/3 cups for the cookies and 1 5/6 cups for the frosting.',
+            question: 'How much sugar is left in the container?',
+            answerLabel: 'Remaining sugar (cups):',
+            pair: false,
+            check: (n) => !isNaN(n) && Math.abs(n - (4 + 7 / 12)) < 0.01,
+            hint: 'Add the two amounts used first: 2 1/3 + 1 5/6 = 4 1/6. Then subtract from 8 3/4: 8 3/4 − 4 1/6 = 4 7/12.',
+            skill: 'Mixed Number Subtraction'
+        },
+        {
+            id: 3,
+            icon: 'cake-slice',
+            title: 'Task 3: Frosting the Cupcakes',
+            story: 'You have 3/4 cup of frosting. Each cupcake needs 1/8 cup of frosting to look perfect.',
+            question: 'How many cupcakes can you fully frost?',
+            answerLabel: 'Number of cupcakes:',
+            pair: false,
+            check: (n) => !isNaN(n) && Math.abs(n - 6) < 0.01,
+            hint: 'Use the no-flip division method: (first numerator × second denominator) / (first denominator × second numerator) = (3 × 8)/(4 × 1) = 24/4 = 6.',
+            skill: 'Fraction Division (No-Flip)'
+        },
+        {
+            id: 4,
+            icon: 'thermometer-snowflake',
+            title: 'Task 4: The Science Lab Freezer',
+            story: 'The Axiom Science Lab freezer starts at −12.4°C. After you close the door, the temperature rises by 5.75°C.',
+            question: 'What is the new temperature in the freezer?',
+            answerLabel: 'New temperature (°C):',
+            pair: false,
+            check: (n) => !isNaN(n) && Math.abs(n - (-6.65)) < 0.01,
+            hint: 'Line up the decimals carefully. Since −12.4 and +5.75 have different signs, subtract 5.75 from 12.4 and keep the sign of the larger: −6.65°C.',
+            skill: 'Signed Decimal Addition'
+        },
+        {
+            id: 5,
+            icon: 'clipboard-check',
+            title: 'Task 5: The Final Ingredient Order',
+            story: 'Two last orders remain. (a) The bakery needs 0.5 kg of butter per tray, and you are making 4 trays. (b) The lab needs 3/8 of a liter of solution per test, and you are running 4 tests.',
+            question: 'Calculate BOTH totals. Enter them separated by a comma (butter first, then solution).',
+            answerLabel: 'Butter (kg), Solution (L):',
+            pair: true,
+            check: (n) => false, // handled separately for pairs
+            checkPair: (nums) => nums.length >= 2 && Math.abs(nums[0] - 2) < 0.01 && Math.abs(nums[1] - 1.5) < 0.01,
+            hint: 'Butter: 0.5 × 4 = 2 kg. Solution: convert 3/8 to decimal (0.375), then multiply by 4: 0.375 × 4 = 1.5 L. Enter: 2, 1.5',
+            skill: 'Decimal Multiplication & Fraction-to-Decimal'
+        }
+    ];
+
+    let capstoneSolved = new Set();
+
+    function parseCapstoneNumber(str) {
+        if (!str) return NaN;
+        str = String(str).trim().toLowerCase().replace(/[^0-9./\-\s]/g, '');
+        // Mixed: "7 7/8"
+        const mixed = str.match(/^(-?\d+)\s+(\d+)\s*\/\s*(\d+)/);
+        if (mixed) {
+            const w = parseInt(mixed[1], 10), num = parseInt(mixed[2], 10), den = parseInt(mixed[3], 10);
+            if (den === 0) return NaN;
+            return w < 0 ? w - num / den : w + num / den;
+        }
+        // Fraction: "63/8"
+        const frac = str.match(/^(-?\d+)\s*\/\s*(\d+)/);
+        if (frac) {
+            const num = parseInt(frac[1], 10), den = parseInt(frac[2], 10);
+            if (den === 0) return NaN;
+            return num / den;
+        }
+        // Decimal / int
+        const numMatch = str.match(/-?\d+(?:\.\d+)?/);
+        return numMatch ? parseFloat(numMatch[0]) : NaN;
+    }
+
+    function renderCapstoneTasks() {
+        const container = document.getElementById('cap-tasks-container');
+        if (!container) return;
+        container.innerHTML = '';
+
+        CAPSTONE_TASKS.forEach(task => {
+            const solved = capstoneSolved.has(task.id);
+            container.innerHTML += `
+                <div id="cap-task-${task.id}" class="bg-slate-800/80 border ${solved ? 'border-emerald-500/50' : 'border-slate-700'} rounded-xl p-5 space-y-4 transition">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-lg ${solved ? 'bg-emerald-500/30 border-emerald-400 text-emerald-300' : 'bg-slate-900 border-slate-700 text-cyan-300'} border flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="${task.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="text-base font-bold text-white">${task.title}</h4>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${solved ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-900 text-slate-400 border border-slate-700'}">${solved ? '✓ Done' : task.skill}</span>
+                            </div>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">${task.story}</p>
+                            <p class="text-sm font-semibold text-amber-200 mt-1">${task.question}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-900/60 rounded-lg p-3 flex flex-wrap items-center gap-3">
+                        <label class="text-xs font-bold text-slate-300">${task.answerLabel}</label>
+                        <input type="text" id="cap-input-${task.id}" ${solved ? 'disabled' : ''} value="${solved ? '✓ Solved' : ''}" class="flex-1 min-w-[200px] bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 font-mono text-base text-white focus:outline-none focus:border-cyan-400" placeholder="${task.pair ? 'value 1, value 2' : 'Enter answer...'}">
+                        <button type="button" onclick="checkCapstoneTask(${task.id})" ${solved ? 'disabled' : ''} class="${solved ? 'bg-emerald-700 text-emerald-200 cursor-not-allowed' : 'bg-cyan-600 hover:bg-cyan-500 text-white'} font-bold px-4 py-2 rounded-lg text-sm transition">${solved ? 'Solved ✓' : 'Check'}</button>
+                    </div>
+                    <p id="cap-fb-${task.id}" class="hidden text-sm font-medium"></p>
+                </div>
+            `;
+        });
+
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function checkCapstoneTask(taskId) {
+        const task = CAPSTONE_TASKS.find(t => t.id === taskId);
+        const input = document.getElementById(`cap-input-${taskId}`);
+        const fb = document.getElementById(`cap-fb-${taskId}`);
+        const val = input.value.trim();
+        if (!val) {
+            fb.classList.remove('hidden');
+            fb.className = 'text-sm font-bold text-amber-400';
+            fb.textContent = 'Please enter an answer.';
+            return;
+        }
+
+        let correct = false;
+        if (task.pair) {
+            const parts = val.split(/[,\s]+/).map(s => parseCapstoneNumber(s)).filter(n => !isNaN(n));
+            correct = task.checkPair(parts);
+        } else {
+            const n = parseCapstoneNumber(val);
+            correct = task.check(n);
+        }
+
+        fb.classList.remove('hidden');
+
+        if (correct) {
+            capstoneSolved.add(taskId);
+            fb.className = 'text-sm font-bold text-emerald-400';
+            fb.textContent = `✅ Correct! ${task.hint}`;
+
+            const dot = document.getElementById(`cap-task-dot-${taskId}`);
+            if (dot) {
+                dot.querySelector('div').className = 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-500 text-white border border-emerald-400 shadow-lg shadow-emerald-500/30';
+            }
+
+            const card = document.getElementById(`cap-task-${taskId}`);
+            if (card) {
+                card.classList.remove('border-slate-700');
+                card.classList.add('border-emerald-500/50');
+                input.disabled = true;
+                input.value = '✓ Solved';
+                const btn = card.querySelector('button');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Solved ✓';
+                    btn.className = 'bg-emerald-700 text-emerald-200 cursor-not-allowed font-bold px-4 py-2 rounded-lg text-sm';
+                }
+            }
+
+            const prog = document.getElementById('cap-progress-badge');
+            if (prog) prog.textContent = `${capstoneSolved.size} / ${CAPSTONE_TASKS.length} Tasks Complete`;
+
+            if (capstoneSolved.size === CAPSTONE_TASKS.length) {
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+                }
+                const banner = document.getElementById('cap-completion-banner');
+                if (banner) {
+                    banner.classList.remove('hidden');
+                    banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                appendAxiomMessage("🎉 Incredible work completing the Grand Opening Capstone! You applied mixed numbers, fractions, decimals, and ratios to solve every task like a real manager. The Axiom Bakery & Science Lab is ready to open!");
+            }
+        } else {
+            fb.className = 'text-sm font-bold text-rose-400';
+            fb.textContent = `Not quite — Hint: ${task.hint}`;
+        }
+    }
+
+    function initStage5Capstone() {
+        capstoneSolved = new Set();
+        const banner = document.getElementById('cap-completion-banner');
+        if (banner) banner.classList.add('hidden');
+        const prog = document.getElementById('cap-progress-badge');
+        if (prog) prog.textContent = `0 / ${CAPSTONE_TASKS.length} Tasks Complete`;
+
+        for (let i = 1; i <= 5; i++) {
+            const dot = document.getElementById(`cap-task-dot-${i}`);
+            if (dot) {
+                dot.querySelector('div').className = 'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-slate-800 border border-slate-700 text-slate-400';
+            }
+        }
+        renderCapstoneTasks();
+    }
+
+    function finishCapstone() {
+        labState.axiomLogs[5] = "Completed the Grand Opening Capstone — applied mixed numbers, fraction division, signed decimals, and ratio conversions to prepare the Axiom Bakery & Science Lab.";
+        unlockStage(6);
+        if (window.lucide) lucide.createIcons();
+    }
+    function populateWorksheet() {
+      const nameInput = document.getElementById('student-name').value.trim();
+      document.getElementById('ws-name').textContent = nameInput || 'Student';
+      document.getElementById('ws-date').textContent = new Date().toLocaleDateString();
+      for (let i = 1; i <= 6; i++) document.getElementById(`ws-log-${i}`).textContent = labState.axiomLogs[i];
+      const ws = document.getElementById('print-worksheet');
+      ws.classList.remove('hidden');
+      if (typeof renderMath === 'function') renderMath(ws);
+      ws.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Initialize
+    renderProblemList('s1-guided-grid', problemBank[1].slice(0, 3), 's1-g');
+    renderProblemList('s1-independent-grid', problemBank[1].slice(3), 's1-i');
+    renderProblemList('s2-independent-grid', stage2Independent, 's2-i');
+    renderProblemList('s3-independent-grid', stage3Independent, 's3-i');
+    renderProblemList('s4-independent-grid', problemBank[4], 's4-i');
+    renderPizza();
+    updateFlourUI();
+    updateVanillaUI();
+
+    // ==================================================================
+    // ============ SAVE / RESUME PROGRESS + PLACEHOLDER CLEANUP ========
+    // ==================================================================
+    const LAB_STORAGE_KEY = "axiom_rational_lab_progress_v1";
+    let autoSaveEnabled = false;
+    let autoSaveTimer = null;
+
+    // 1. Strip answer-revealing placeholders across the lab
+    function sanitizePlaceholders() {
+      const map = {
+        'ex3-p1': '?', 'ex3-p2': '?', 'ex3-p3': '?',
+        'ex3-st-n1': '?', 'ex3-st-n2': '?', 'ex3-st-den': '?',
+        'ex3-sum': '?', 'ex3-comb-den': '?', 'ex3-final-n': '?', 'ex3-final-d': '?',
+        'ex4-a-n': 'num', 'ex4-a-d': 'den', 'ex4-b-n': 'num', 'ex4-b-d': 'den',
+        'ex4-c1-n': '?', 'ex4-c1-d': '?', 'ex4-c2-n': '?', 'ex4-c2-d': '?',
+        'ex4-num': '?', 'ex4-den': '?', 'ex4-simp': '?',
+        's3g1-st-n1': '?', 's3g1-st-n2': '?', 's3g1-st-den': '?',
+        's3g2-ans': 'a/b or mixed', 's3g3-ans': 'a/b or mixed',
+        's4-ex3-ans': '?', 's4g1-diff': '?', 's4g1-ans': '?',
+        's4g2-raw': '?', 's4g2-dp': '?', 's4g2-ans': '?',
+        's4g3-a': '?', 's4g3-b': '?', 's4g3-ans': '?',
+        'rl-1': 'mixed or a/b', 'rl-2': 'decimal', 'rl-3': 'number',
+        'rl-4': 'signed decimal', 'rl-5a': 'decimal', 'rl-5b': 'a/b',
+        'p1-left-n': '?', 'p1-left-d': '?', 'p1-eat-n': '?', 'p1-eat-d': '?',
+        'p1-rat-n': '?', 'p1-rat-d': '?',
+        'ans-whole': '?', 'ans-num': '?', 'ans-den': '?',
+        'van-count-input': '?', 'van-n': '?', 'van-d': '?'
+      };
+      Object.entries(map).forEach(([id, ph]) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('placeholder', ph);
+      });
+    }
+
+    // 2. Snapshot all lab state + DOM inputs/panels
+    function snapshotLab() {
+      const trackedPanelIds = [
+        'stage-1','stage-2','stage-3','stage-4','stage-5','stage-6',
+        's1-guided-wrap','s1-independent-wrap','s1-rule-card',
+        'flour-wrap','vanilla-wrap','s2-guided-wrap','s2-independent-wrap','s2-rule-card',
+        's3-examples-wrap','s3-ex1','s3-ex2','s3-ex3','s3-ex4','s3-guided-wrap','s3-independent-wrap','s3-rule-card',
+        'ex1-statement-wrap','ex3-build-wrap','ex3-convert-wrap','ex3-final-wrap','ex4-cancel-area',
+        's4-examples-wrap','s4-ex1','s4-ex2','s4-ex3','s4-guided-wrap','s4-independent-wrap','s4-rule-card','ex1-board',
+        'rl-rule-card','print-worksheet'
+      ];
+      const trackedHtmlIds = [
+        'slices-eaten-count','scoop-visuals','vanilla-scoop-visuals',
+        'ex1-expr1','ex1-expr2','ex1-expr3','ex1-st-num1','ex1-st-num2','ex1-st-den',
+        'ex3-whole-expr','ex2-svg','ex2-display','ex2-prompt',
+        'chat-stream','ws-name','ws-date','ws-log-1','ws-log-2','ws-log-3','ws-log-4','ws-log-5','ws-log-6'
+      ];
+
+      const panels = {};
+      trackedPanelIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) panels[id] = el.className;
+      });
+
+      const html = {};
+      trackedHtmlIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) html[id] = el.innerHTML;
+      });
+
+      const fields = {};
+      document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+        fields[el.id] = {
+          value: el.value,
+          disabled: el.disabled,
+          checked: el.checked
+        };
+      });
+
+      const chipClasses = {};
+      ['ex1-n1','ex1-d1','ex1-n2','ex1-d2','ex3-chip-w1','ex3-chip-w2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) chipClasses[id] = el.className;
+      });
+      document.querySelectorAll('[data-prod]').forEach(el => {
+        chipClasses['prod-' + el.getAttribute('data-prod')] = el.className;
+      });
+
+      return {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        studentName: document.getElementById('student-name')?.value.trim() || '',
+        currentStage,
+        maxUnlockedStage,
+        labState: {
+          axiomLogs: { ...labState.axiomLogs },
+          eatenSlices: Array.from(labState.eatenSlices),
+          s4GuidedDone: { ...labState.s4GuidedDone }
+        },
+        visuals: {
+          flourHalvesA, scoopsA: { ...scoopsA },
+          vanillaHalves, vanillaScoops,
+          s2GuidedState: { ...s2GuidedState }
+        },
+        stage3: {
+          ex1Zones: JSON.parse(JSON.stringify(ex1Zones)),
+          ex1State: { ...ex1State, stPlaced: { ...ex1State.stPlaced } },
+          ex2Step1Done, ex2Step2Done, ex2Done,
+          ex3Whole: Array.from(ex3State.whole),
+          ex3Done: ex3State.done,
+          ex4Cancelled, ex4Done,
+          s3Guided: { ...s3Guided }
+        },
+        stage4: {
+          ex1Done, ex2Done4, ex3Done4, s4ExamplesFinished
+        },
+        panels, html, fields, chipClasses
+      };
+    }
+
+    // 3. Save to localStorage
+    function saveLabProgress(showNotice) {
+      try {
+        const data = snapshotLab();
+        localStorage.setItem(LAB_STORAGE_KEY, JSON.stringify(data));
+        if (showNotice) {
+          const btn = event && event.target ? event.target : null;
+          if (btn) {
+            const old = btn.textContent;
+            btn.textContent = '✅ Saved!';
+            setTimeout(() => { btn.textContent = old; }, 1500);
+          }
+          appendAxiomMessage("Progress saved! You can close this tab or finish next class and pick up right where you left off.");
+        }
+      } catch (e) {
+        console.error("Save failed:", e);
+      }
+    }
+
+    // 4. Restore state from snapshot
+    function restoreLab(snap) {
+      if (!snap || snap.version !== 1) return;
+
+      // Name & stage
+      const nameInput = document.getElementById('student-name');
+      if (nameInput && snap.studentName) nameInput.value = snap.studentName;
+
+      // Global labState
+      if (snap.labState) {
+        labState.axiomLogs = { ...snap.labState.axiomLogs };
+        labState.eatenSlices = new Set(snap.labState.eatenSlices || []);
+        labState.s4GuidedDone = { ...snap.labState.s4GuidedDone };
+      }
+
+      // Visuals
+      if (snap.visuals) {
+        flourHalvesA = snap.visuals.flourHalvesA;
+        scoopsA = { ...snap.visuals.scoopsA };
+        vanillaHalves = snap.visuals.vanillaHalves;
+        vanillaScoops = snap.visuals.vanillaScoops;
+        Object.assign(s2GuidedState, snap.visuals.s2GuidedState || {});
+      }
+
+      // Stage 3
+      if (snap.stage3) {
+        Object.keys(ex1Zones).forEach(k => {
+          if (snap.stage3.ex1Zones && snap.stage3.ex1Zones[k]) ex1Zones[k] = [...snap.stage3.ex1Zones[k]];
+        });
+        if (snap.stage3.ex1State) {
+          ex1State.done = snap.stage3.ex1State.done;
+          ex1State.productsChecked = snap.stage3.ex1State.productsChecked;
+          ex1State.stPlaced = { ...snap.stage3.ex1State.stPlaced };
+        }
+        ex2Step1Done = !!snap.stage3.ex2Step1Done;
+        ex2Step2Done = !!snap.stage3.ex2Step2Done;
+        ex2Done = !!snap.stage3.ex2Done;
+        ex3State.whole = new Set(snap.stage3.ex3Whole || []);
+        ex3State.done = !!snap.stage3.ex3Done;
+        ex4Cancelled = !!snap.stage3.ex4Cancelled;
+        ex4Done = !!snap.stage3.ex4Done;
+        Object.assign(s3Guided, snap.stage3.s3Guided || {});
+      }
+
+      // Stage 4
+      if (snap.stage4) {
+        ex1Done = !!snap.stage4.ex1Done;
+        ex2Done4 = !!snap.stage4.ex2Done4;
+        ex3Done4 = !!snap.stage4.ex3Done4;
+        s4ExamplesFinished = !!snap.stage4.s4ExamplesFinished;
+      }
+
+      // Restore DOM HTML for dynamic areas
+      if (snap.html) {
+        Object.entries(snap.html).forEach(([id, htmlStr]) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = htmlStr;
+        });
+      }
+
+      // Restore panels (visibility + borders)
+      if (snap.panels) {
+        Object.entries(snap.panels).forEach(([id, cls]) => {
+          const el = document.getElementById(id);
+          if (el) el.className = cls;
+        });
+      }
+
+      // Restore chip classes
+      if (snap.chipClasses) {
+        ['ex1-n1','ex1-d1','ex1-n2','ex1-d2','ex3-chip-w1','ex3-chip-w2'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el && snap.chipClasses[id]) el.className = snap.chipClasses[id];
+        });
+        document.querySelectorAll('[data-prod]').forEach(el => {
+          const key = 'prod-' + el.getAttribute('data-prod');
+          if (snap.chipClasses[key]) el.className = snap.chipClasses[key];
+        });
+      }
+
+      // Restore input/select/textarea values + disabled states
+      if (snap.fields) {
+        Object.entries(snap.fields).forEach(([id, f]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.value = f.value;
+          el.disabled = f.disabled;
+          if (f.checked !== undefined) el.checked = f.checked;
+        });
+      }
+
+      // Unlock nav buttons up to maxUnlockedStage & go to current stage
+      maxUnlockedStage = Math.max(1, snap.maxUnlockedStage || 1);
+      for (let i = 1; i <= 6; i++) {
+        const btn = document.getElementById(`nav-btn-${i}`);
+        if (!btn) continue;
+        if (i <= maxUnlockedStage) {
+          btn.disabled = false;
+          btn.classList.remove('cursor-not-allowed', 'text-slate-500');
+        }
+      }
+      goToStage(Math.min(snap.currentStage || 1, maxUnlockedStage));
+
+      // Re-render pizza slice click handlers with restored eaten slices
+      renderPizza();
+    }
+
+    // 5. Resume banner / start fresh logic
+    let resumePending = false;
+
+    function initSaveResume() {
+      sanitizePlaceholders();
+
+      const raw = localStorage.getItem(LAB_STORAGE_KEY);
+      if (!raw) {
+        autoSaveEnabled = true;
+        startAutoSave();
+        return;
+      }
+
+      try {
+        const snap = JSON.parse(raw);
+        resumePending = true;
+        const banner = document.getElementById('resume-banner');
+        const rName = document.getElementById('resume-name');
+        const rTime = document.getElementById('resume-time');
+        if (rName) rName.textContent = snap.studentName ? ` (${snap.studentName})` : '';
+        if (rTime && snap.savedAt) rTime.textContent = new Date(snap.savedAt).toLocaleString();
+        if (banner) banner.classList.remove('hidden');
+      } catch (e) {
+        autoSaveEnabled = true;
+        startAutoSave();
+      }
+    }
+
+    function resumeSavedLab() {
+      const raw = localStorage.getItem(LAB_STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const snap = JSON.parse(raw);
+        restoreLab(snap);
+        resumePending = false;
+        autoSaveEnabled = true;
+        startAutoSave();
+        document.getElementById('resume-banner')?.classList.add('hidden');
+        appendAxiomMessage("Welcome back! Your saved lab progress has been restored.");
+      } catch (e) {
+        console.error("Resume failed:", e);
+      }
+    }
+
+    function discardSavedLab() {
+      localStorage.removeItem(LAB_STORAGE_KEY);
+      location.reload();
+    }
+
+    function clearLabProgress() {
+      if (confirm("Start fresh? This will erase saved progress for this lab.")) {
+        localStorage.removeItem(LAB_STORAGE_KEY);
+        location.reload();
+      }
+    }
+
+    function startAutoSave() {
+      if (autoSaveTimer) clearInterval(autoSaveTimer);
+      autoSaveTimer = setInterval(() => {
+        if (!autoSaveEnabled || resumePending) return;
+        const hasActivity = (document.getElementById('student-name')?.value.trim()) ||
+                            maxUnlockedStage > 1 ||
+                            labState.axiomLogs[1] ||
+                            labState.eatenSlices.size > 0;
+        if (hasActivity) saveLabProgress(false);
+      }, 3000);
+
+      document.addEventListener('change', () => {
+        if (autoSaveEnabled && !resumePending) saveLabProgress(false);
+      });
+    }
+
+    function printRationalWorksheet() {
+      const ws = document.getElementById('print-worksheet');
+      if (ws && typeof renderMath === 'function') renderMath(ws);
+      // small delay so KaTeX finishes laying out before the print dialog
+      setTimeout(() => window.print(), 150);
+    }    
+
+    // Run after the lab's initial renders finish
+    setTimeout(initSaveResume, 350);    
+  </script>
+</body>
+</html>
+```

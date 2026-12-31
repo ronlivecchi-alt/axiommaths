@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom Chained Investigations</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  @keyframes popIn { 0%{opacity:0;transform:translateY(8px) scale(.98)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+  .animate-pop { animation: popIn .3s ease-out forwards; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-rose-500/30">
+
+<header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center shadow-lg shadow-rose-500/20">
+        <i data-lucide="workflow" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-white">Axiom Chained Investigations</h1>
+        <p class="text-[11px] text-slate-400">One context. Many parts. Follow the chain.</p>
+      </div>
+    </div>
+    <nav class="flex items-center gap-1.5 overflow-x-auto py-1">
+      <select id="inv-select" onchange="switchInv(this.value)" class="bg-slate-800 text-white border border-slate-700 text-xs font-bold rounded-lg px-2 py-1 focus:outline-none"></select>
+      <a href="index.html" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">Portal</a>
+    </nav>
+  </div>
+</header>
+
+<div class="bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+  <span class="text-slate-400">Progress saves automatically</span>
+  <button onclick="startFresh()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3 py-1 rounded-lg">Start Fresh</button>
+</div>
+
+<div class="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 md:p-6">
+  <main id="stage-container" class="lg:col-span-8 space-y-6"></main>
+  <aside class="lg:col-span-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl flex flex-col h-[600px] sticky top-24">
+      <div class="p-4 border-b border-slate-800 flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-600 to-pink-500 flex items-center justify-center text-white">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white">Axiom AI Math Tutor</h3>
+          <span class="text-[11px] text-emerald-400">Live Socratic Guidance</span>
+        </div>
+      </div>
+      <div id="chat-stream" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3">
+        <div class="bg-slate-800 border border-slate-700 text-slate-200 p-3 rounded-xl text-xs">
+          <span class="text-[10px] font-bold text-rose-400 uppercase block mb-1">Axiom AI</span>
+          Welcome to Chained Investigations! Work through the parts in order — each one builds on the last. Ask for a hint any time.
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60 rounded-b-2xl flex items-center gap-2">
+        <input id="chat-input" onkeydown="if(event.key==='Enter') sendChat()" placeholder="Ask Axiom for a hint..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-rose-400 focus:outline-none">
+        <button onclick="sendChat()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2 rounded-xl text-sm">Send</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// =====================================================================
+// ============ CONFIG & DATA ==========================================
+// =====================================================================
+const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+const STORAGE_KEY = 'axiom-investigations-v1';
+
+const INVESTIGATIONS = [
+  {
+    id: 'polygon-diagonals',
+    title: 'Polygon Diagonals',
+    blurb: 'How many diagonals does a polygon have? Build a formula step by step.',
+    icon: 'hexagon',
+    level: 'MYP 3–4',
+    parts: [
+      {
+        id: 'a',
+        prompt: 'A diagonal joins two non-adjacent vertices of a polygon. How many diagonals does a pentagon (5-sided polygon) have?',
+        type: 'numeric', value: 5, tol: 0.01,
+        hint: 'Draw a pentagon. From one vertex you can draw 2 diagonals. Trace carefully — don\'t double-count.'
+      },
+      {
+        id: 'b',
+        prompt: 'How many diagonals does a hexagon (6-sided polygon) have?',
+        type: 'numeric', value: 9, tol: 0.01,
+        hint: 'From each vertex of a hexagon you can draw 3 diagonals. But each diagonal has 2 endpoints — so n(n − 3) counts every diagonal twice.'
+      },
+      {
+        id: 'c',
+        prompt: 'Using your results from (a) and (b), suggest a formula for D(n), the number of diagonals of an n-sided polygon. Write it in terms of n.',
+        type: 'expression',
+        at: [4, 5, 6, 7, 8, 9, 10],
+        values: [2, 5, 9, 14, 20, 27, 35],
+        hint: 'Each of the n vertices connects to n − 3 others (not itself, not the two neighbours). That gives n(n − 3) line segments — but each diagonal has 2 endpoints, so divide by 2.'
+      },
+      {
+        id: 'd',
+        prompt: 'Using your formula D(n) = {{c}}, find the number of diagonals in a decagon (10-sided polygon).',
+        type: 'numeric', value: 35, tol: 0.01,
+        hint: 'Substitute n = 10 into your formula.'
+      },
+      {
+        id: 'e',
+        prompt: 'A certain polygon has exactly 54 diagonals. Use your formula to find how many sides it has.',
+        type: 'numeric', value: 12, tol: 0.01,
+        hint: 'Solve n(n − 3)/2 = 54. Multiply by 2 and rearrange to n² − 3n − 108 = 0. Factorise: (n − 12)(n + 9) = 0.'
+      },
+      {
+        id: 'f',
+        prompt: 'In your own words, explain why the formula has a ÷ 2 in it. What is being counted twice?',
+        type: 'text',
+        keywords: [
+          ['twice', 'double', 'counted twice', 'two times', '2 times', 'overcount', 'count twice', 'counted 2'],
+          ['vertex', 'vertices', 'endpoint', 'end point', 'each end', 'both ends', 'diagonal', 'segment']
+        ],
+        minLength: 30,
+        hint: 'The n(n − 3) step counts each diagonal twice, because each diagonal has two endpoints.'
+      }
+    ]
+  },
+  {
+    id: 'max-product',
+    title: 'Maximum Product',
+    blurb: 'Two numbers sum to 20 — how do you make the product as large as possible?',
+    icon: 'trending-up',
+    level: 'MYP 4–5',
+    parts: [
+      {
+        id: 'a',
+        prompt: 'Two numbers add up to 20. Let the first number be x. Write a formula for their product P(x) in terms of x.',
+        type: 'expression',
+        at: [1, 2, 5, 10, 15, 18],
+        values: [19, 36, 75, 100, 75, 36],
+        hint: 'The second number is 20 − x, so the product is x(20 − x).'
+      },
+      {
+        id: 'b',
+        prompt: 'Using P(x) = {{a}}, which value of x gives the maximum product?',
+        type: 'numeric', value: 10, tol: 0.01,
+        hint: 'Complete the square on x(20 − x) = −x² + 20x. The vertex is at x = −b/(2a) = 10.'
+      },
+      {
+        id: 'c',
+        prompt: 'What is the maximum product?',
+        type: 'numeric', value: 100, tol: 0.01,
+        hint: 'Substitute x = 10 into P(x).'
+      },
+      {
+        id: 'd',
+        prompt: 'Now try three numbers that add up to 12. If the maximum occurs when all three numbers are equal, what is each number?',
+        type: 'numeric', value: 4, tol: 0.01,
+        hint: 'If all three are equal, each is 12 / 3 = 4.'
+      },
+      {
+        id: 'e',
+        prompt: 'What is the maximum product of three numbers adding to 12?',
+        type: 'numeric', value: 64, tol: 0.01,
+        hint: '4 × 4 × 4 = 64.'
+      },
+      {
+        id: 'f',
+        prompt: 'For n numbers that add up to S, suggest a formula for the maximum product. Test it with S = 12: your formula should give 36 for n = 2, 64 for n = 3, and 81 for n = 4.',
+        type: 'expression',
+        at: [2, 3, 4, 5, 6],
+        values: [36, 64, 81, 79.62624, 64],
+        hint: 'The maximum is (S/n)ⁿ — n equal numbers, each S/n. With S = 12, that\'s (12/n)ⁿ.'
+      },
+      {
+        id: 'g',
+        prompt: 'In your own words, why do you think the maximum product happens when the numbers are all equal?',
+        type: 'text',
+        keywords: [
+          ['equal', 'same', 'balance', 'balanced', 'fair', 'symmetry', 'symmetric'],
+          ['product', 'multiply', 'largest', 'biggest', 'max', 'maximum']
+        ],
+        minLength: 30,
+        hint: 'Try a few unequal examples — e.g. 10 and 2 vs 6 and 6 for the sum-12 case. What do you notice?'
+      }
+    ]
+  },
+  {
+    id: 'triangular-handshakes',
+    title: 'Handshakes & Triangular Numbers',
+    blurb: 'If n people each shake hands once, how many handshakes?',
+    icon: 'users',
+    level: 'MYP 3–4',
+    parts: [
+      {
+        id: 'a',
+        prompt: 'If 4 people are in a room and each pair shakes hands exactly once, how many handshakes happen?',
+        type: 'numeric', value: 6, tol: 0.01,
+        hint: 'List the pairs: AB, AC, AD, BC, BD, CD.'
+      },
+      {
+        id: 'b',
+        prompt: 'If 5 people are in a room, how many handshakes?',
+        type: 'numeric', value: 10, tol: 0.01,
+        hint: 'The first person shakes 4 hands — then the next has 3 left, then 2, then 1. So 4 + 3 + 2 + 1 = 10.'
+      },
+      {
+        id: 'c',
+        prompt: 'Suggest a formula H(n) for the number of handshakes among n people. Write it in terms of n.',
+        type: 'expression',
+        at: [2, 3, 4, 5, 6, 7, 10],
+        values: [1, 3, 6, 10, 15, 21, 45],
+        hint: 'The sum 1 + 2 + … + (n − 1). That\'s the (n − 1)th triangular number: n(n − 1)/2.'
+      },
+      {
+        id: 'd',
+        prompt: 'Using your formula H(n) = {{c}}, find the number of handshakes among 20 people.',
+        type: 'numeric', value: 190, tol: 0.01,
+        hint: 'Substitute n = 20 into H(n) = n(n − 1)/2.'
+      },
+      {
+        id: 'e',
+        prompt: 'At a party there were 66 handshakes. Using your formula, how many people were there?',
+        type: 'numeric', value: 12, tol: 0.01,
+        hint: 'Solve n(n − 1)/2 = 66 → n² − n − 132 = 0. Try factorising: (n − 12)(n + 11) = 0.'
+      },
+      {
+        id: 'f',
+        prompt: 'In your own words, why does the handshake formula look almost identical to the polygon diagonal formula?',
+        type: 'text',
+        keywords: [
+          ['handshake', 'diagonal', 'pair', 'line', 'segment', 'connect', 'join'],
+          ['twice', 'two', 'double', 'divided', 'half', 'over', 'counted']
+        ],
+        minLength: 30,
+        hint: 'Both count pairs of vertices (or people). Each handshake/diagonal is between exactly 2 vertices/people, so both formulas divide by 2.'
+      }
+    ]
+  }
+];
+
+// =====================================================================
+// ============ STATE ==================================================
+// =====================================================================
+let state = { current: 0, inv: {} };
+
+function ensureInv(id) {
+  if (!state.inv[id]) state.inv[id] = { answers: {}, done: {} };
+  return state.inv[id];
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d && typeof d === 'object') state = Object.assign({ current: 0, inv: {} }, d);
+  } catch (e) {}
+}
+
+// =====================================================================
+// ============ HELPERS ================================================
+// =====================================================================
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function numVal(raw) {
+  if (typeof raw === 'number') return raw;
+  let s = String(raw ?? '').replace(/−/g, '-').replace(/[^0-9.+\-]/g, '').trim();
+  if (s === '' || s === '+' || s === '-') return NaN;
+  const n = Number(s);
+  return isNaN(n) ? NaN : n;
+}
+
+// =====================================================================
+// ============ EXPRESSION EVALUATOR ===================================
+// =====================================================================
+function buildExprFn(raw) {
+  let s = String(raw || '').trim().toLowerCase();
+  if (!s) return null;
+  s = s.replace(/[−–—]/g, '-').replace(/÷/g, '/').replace(/×|·/g, '*');
+  s = s.replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4').replace(/⁵/g, '^5');
+  // Strip a leading "D(n) = ", "P(x) = ", "y = ", "H = " etc.
+  s = s.replace(/^[a-z]\s*(?:\(\s*[a-z]\s*\))?\s*=\s*/i, '');
+  s = s.replace(/\^/g, '**');
+  s = s.replace(/(\d)([a-z(])/g, '$1*$2');
+  s = s.replace(/([a-z])(\d)/g, '$1*$2');
+  s = s.replace(/(\))(\()/g, ')*(');
+  s = s.replace(/([a-z)])(\()/g, '$1*$2');
+  s = s.replace(/(\))([a-z])/g, '$1*$2');
+  s = s.replace(/(\d)(\()/g, '$1*$2');
+  if (!/^[0-9a-z+\-*/().\s]+$/.test(s)) return null;
+  try {
+    const fn = new Function('n', 'x', `"use strict"; return (${s});`);
+    const test = fn(5, 5);
+    if (!isFinite(test)) return null;
+    return fn;
+  } catch (e) { return null; }
+}
+
+function checkPart(part, raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return false;
+  if (part.type === 'numeric') {
+    const v = numVal(s);
+    return isFinite(v) && Math.abs(v - part.value) <= (part.tol ?? 0.01);
+  }
+  if (part.type === 'expression') {
+    const fn = buildExprFn(s);
+    if (!fn) return false;
+    const tol = part.tol ?? 0.05;
+    for (let i = 0; i < part.at.length; i++) {
+      let y;
+      try { y = fn(part.at[i], part.at[i]); } catch (e) { return false; }
+      if (!isFinite(y)) return false;
+      if (Math.abs(y - part.values[i]) > tol) return false;
+    }
+    return true;
+  }
+  if (part.type === 'text') {
+    const l = s.toLowerCase();
+    if (s.length < (part.minLength || 20)) return false;
+    for (const group of (part.keywords || [])) {
+      if (!group.some(k => l.includes(k))) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function substituteTemplate(prompt, answers) {
+  return String(prompt || '').replace(/\{\{(\w+)\}\}/g, (m, id) => {
+    const a = answers?.[id];
+    return a ? a : `your answer from (${id})`;
+  });
+}
+
+// =====================================================================
+// ============ RENDER =================================================
+// =====================================================================
+function renderChainStrip(inv, invState) {
+  return inv.parts.map((p, i) => {
+    const done = !!invState.done[p.id];
+    const label = String.fromCharCode(97 + i);
+    return `<div class="flex flex-col items-center gap-1 flex-1">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold ${done ? 'bg-emerald-500 text-white' : 'bg-slate-800 border border-slate-700 text-slate-400'}">${done ? '✓' : label}</div>
+      <span class="text-[10px] text-slate-500">(${label})</span>
+    </div>`;
+  }).join('');
+}
+
+function renderPart(inv, part, idx, invState) {
+  const done = !!invState.done[part.id];
+  const locked = idx > 0 && !invState.done[inv.parts[idx - 1].id];
+  const prompt = substituteTemplate(part.prompt, invState.answers);
+  const label = String.fromCharCode(97 + idx);
+  const val = invState.answers[part.id] || '';
+  const valEsc = escapeHtml(val);
+  const id = `inv-${inv.id}-${part.id}`;
+  const dis = done || locked ? 'disabled' : '';
+
+  let inputHTML = '';
+  if (part.type === 'numeric') {
+    inputHTML = `<input id="${id}" type="text" ${dis} value="${valEsc}" onkeydown="if(event.key==='Enter') checkInvPart('${inv.id}','${part.id}')" class="w-32 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-sm" placeholder="answer">`;
+  } else if (part.type === 'expression') {
+    inputHTML = `<input id="${id}" type="text" ${dis} value="${valEsc}" onkeydown="if(event.key==='Enter') checkInvPart('${inv.id}','${part.id}')" class="w-64 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center font-mono text-white text-sm" placeholder="e.g. n(n-3)/2">`;
+  } else if (part.type === 'text') {
+    inputHTML = `<textarea id="${id}" rows="3" ${dis} class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-cyan-400">${valEsc}</textarea>`;
+  }
+
+  const checkBtn = (!done && !locked) ? `<button type="button" onclick="checkInvPart('${inv.id}','${part.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>` : '';
+  const hintBtn = (!done && !locked) ? `<button type="button" onclick="showInvHint('${id}')" class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2 py-1 rounded-lg">Hint</button>` : '';
+  const lockedBadge = locked ? `<span class="text-xs text-slate-500">🔒 complete (${String.fromCharCode(96 + idx)}) first</span>` : '';
+
+  return `
+  <div class="bg-slate-950 border ${done ? 'border-emerald-500/40' : locked ? 'border-slate-800 opacity-60' : 'border-slate-800'} rounded-xl p-4 space-y-3">
+    <div class="flex items-start gap-3">
+      <div class="w-8 h-8 rounded-full ${done ? 'bg-emerald-600 text-white' : 'bg-slate-800 border border-slate-700 text-slate-300'} text-xs font-bold flex items-center justify-center flex-shrink-0">${label}</div>
+      <div class="flex-1 space-y-2">
+        <div class="text-sm text-slate-200 leading-relaxed">${escapeHtml(prompt)}</div>
+        ${locked ? lockedBadge : `<div class="flex flex-wrap items-center gap-2">${inputHTML} ${checkBtn} ${hintBtn}</div>`}
+        <div id="${id}-hint" class="hidden text-xs text-cyan-200 bg-slate-900 border border-slate-800 rounded-lg p-3"><strong class="block mb-1 text-cyan-300">Hint</strong>${escapeHtml(part.hint || '')}</div>
+        <div id="${id}-fb" class="text-xs font-semibold"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderInvestigation(inv) {
+  const invState = ensureInv(inv.id);
+  const doneCount = Object.values(invState.done).filter(Boolean).length;
+  const total = inv.parts.length;
+  const allDone = doneCount === total;
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="${inv.icon || 'workflow'}" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Investigation · ${escapeHtml(inv.level || '')}</span>
+          <h2 class="text-xl font-bold text-white">${escapeHtml(inv.title)}</h2>
+          <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(inv.blurb || '')}</p>
+        </div>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">${doneCount} / ${total}</span>
+    </div>
+
+    <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-3">
+      ${renderChainStrip(inv, invState)}
+    </div>
+
+    <p class="text-xs text-slate-400 italic">Work through the parts in order — each part unlocks only when the previous one is correct.</p>
+
+    <div class="space-y-3">
+      ${inv.parts.map((p, i) => renderPart(inv, p, i, invState)).join('')}
+    </div>
+
+    ${allDone ? `
+    <div class="bg-emerald-950/50 border border-emerald-500/50 rounded-xl p-4 text-center space-y-3 animate-pop">
+      <h3 class="text-base font-bold text-emerald-300">Investigation complete! 🎉</h3>
+      <p class="text-xs text-slate-200">You worked all the way through the chain — from small examples to a general formula.</p>
+      <button type="button" onclick="nextInvestigation()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs">Next investigation →</button>
+    </div>` : ''}
+  </section>`;
+}
+
+// =====================================================================
+// ============ LOGIC ==================================================
+// =====================================================================
+function showInvestigation(invId) {
+  const inv = INVESTIGATIONS.find(i => i.id === invId) || INVESTIGATIONS[0];
+  state.current = INVESTIGATIONS.indexOf(inv);
+  document.getElementById('stage-container').innerHTML = renderInvestigation(inv);
+  if (window.lucide) lucide.createIcons();
+  document.getElementById('inv-select').value = inv.id;
+  saveState();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchInv(id) { showInvestigation(id); populateSelector(); }
+
+function populateSelector() {
+  const sel = document.getElementById('inv-select');
+  if (!sel) return;
+  sel.innerHTML = INVESTIGATIONS.map(inv => {
+    const st = ensureInv(inv.id);
+    const done = Object.values(st.done).filter(Boolean).length;
+    const total = inv.parts.length;
+    const check = done === total ? '✓ ' : '';
+    return `<option value="${inv.id}">${check}${inv.title} (${done}/${total})</option>`;
+  }).join('');
+}
+
+function showInvHint(id) {
+  document.getElementById(id + '-hint')?.classList.toggle('hidden');
+}
+
+function checkInvPart(invId, partId) {
+  const inv = INVESTIGATIONS.find(i => i.id === invId);
+  if (!inv) return;
+  const part = inv.parts.find(p => p.id === partId);
+  if (!part) return;
+  const invState = ensureInv(invId);
+  const el = document.getElementById(`inv-${invId}-${partId}`);
+  const raw = el?.value || '';
+  const fb = document.getElementById(`inv-${invId}-${partId}-fb`);
+
+  const ok = checkPart(part, raw);
+  if (ok) {
+    invState.answers[partId] = raw.trim();
+    invState.done[partId] = true;
+    saveState();
+    if (inv.parts.every(p => invState.done[p.id]) && typeof confetti === 'function') {
+      confetti({ particleCount: 140, spread: 100, origin: { y: 0.6 } });
+    }
+    populateSelector();
+    showInvestigation(invId);
+  } else {
+    if (fb) {
+      fb.className = 'text-xs font-semibold text-rose-400';
+      fb.textContent = part.type === 'text'
+        ? 'Not quite — mention the key idea in your own words. Hint: ' + (part.hint || '')
+        : 'Not quite — try again, or click Hint.';
+    }
+  }
+}
+
+function nextInvestigation() {
+  const next = INVESTIGATIONS.find((inv, i) => {
+    if (i <= state.current) return false;
+    const st = ensureInv(inv.id);
+    return Object.values(st.done).filter(Boolean).length < inv.parts.length;
+  });
+  if (next) {
+    showInvestigation(next.id);
+    populateSelector();
+  } else {
+    document.getElementById('stage-container').insertAdjacentHTML('beforeend',
+      `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-300">You've completed every investigation in the lab — nice work! Return to the portal to explore more.</div>`);
+  }
+}
+
+function startFresh() {
+  if (!confirm('Start fresh? This clears all your investigation progress.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = { current: 0, inv: {} };
+  populateSelector();
+  showInvestigation(INVESTIGATIONS[0].id);
+}
+
+// =====================================================================
+// ============ CHAT ===================================================
+// =====================================================================
+function currentContext() {
+  const inv = INVESTIGATIONS[state.current] || INVESTIGATIONS[0];
+  const invState = ensureInv(inv.id);
+  const doneCount = Object.values(invState.done).filter(Boolean).length;
+  const nextPart = inv.parts.find(p => !invState.done[p.id]);
+  return `Investigation: ${inv.title}. Progress: ${doneCount} of ${inv.parts.length} parts done. Next part: ${nextPart ? nextPart.prompt.slice(0, 200) : 'none — complete'}.`;
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  const stream = document.getElementById('chat-stream');
+  stream.innerHTML += `<div class="bg-rose-600 text-white p-2.5 rounded-xl text-xs self-end max-w-[85%]">${escapeHtml(msg)}</div>`;
+  const tid = 't-' + Date.now();
+  stream.innerHTML += `<div id="${tid}" class="bg-slate-800 p-2.5 rounded-xl text-xs text-slate-400 animate-pulse">Axiom is thinking...</div>`;
+  stream.scrollTop = stream.scrollHeight;
+  let reply = null;
+  try {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 12000);
+    const res = await fetch(BACKEND_URL + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({
+        message: msg,
+        student_id: 'investigations-student',
+        problem_text: currentContext()
+      })
+    });
+    if (res.ok) { const d = await res.json(); reply = d.reply || d.response || d.message; }
+  } catch (e) {}
+  document.getElementById(tid)?.remove();
+  if (!reply) reply = 'Try small numbers first and look for a pattern — what changes each time n increases by 1?';
+  stream.innerHTML += `<div class="bg-slate-800 border border-slate-700 text-slate-200 p-2.5 rounded-xl text-xs"><span class="text-[10px] font-bold text-rose-400 block">Axiom AI</span>${reply}</div>`;
+  stream.scrollTop = stream.scrollHeight;
+}
+
+// =====================================================================
+// ============ BOOT ===================================================
+// =====================================================================
+window.addEventListener('load', () => {
+  loadState();
+  populateSelector();
+  showInvestigation(INVESTIGATIONS[state.current || 0].id);
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

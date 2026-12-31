@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coordinate Corsair - Linear Equations</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 100vh; }
+        .game-container { display: flex; flex-direction: column; align-items: center; background: #1e293b; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 2px solid #334155; }
+        canvas { background: #090d16; border-radius: 12px; border: 2px solid #334155; box-shadow: inset 0 0 20px rgba(0,0,0,0.8); cursor: crosshair; }
+        .controls { display: flex; gap: 30px; margin-top: 20px; width: 100%; justify-content: space-between; align-items: center; }
+        .slider-group { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+        .slider-group label { font-size: 14px; color: #94a3b8; font-weight: bold; display: flex; justify-content: space-between; }
+        .slider-group span { color: #38bdf8; font-family: monospace; font-size: 16px; }
+        input[type=range] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+        .btn { background: #38bdf8; color: #0f172a; font-weight: bold; font-size: 16px; padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: #0ea5e9; transform: scale(1.05); }
+        .header { display: flex; justify-content: space-between; width: 100%; margin-bottom: 15px; align-items: center; }
+        .header h1 { margin: 0; font-size: 24px; color: #f59e0b; }
+        .score { font-size: 18px; font-weight: bold; color: #10b981; }
+    </style>
+</head>
+<body>
+        <!-- START SCREEN OVERLAY -->
+    <div id="startOverlay" class="fixed inset-0 bg-slate-900/95 flex flex-col items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 p-8 rounded-3xl border-2 border-rose-500 shadow-2xl max-w-lg text-center">
+            <div class="text-6xl mb-4">🏴‍☠️</div>
+            <h1 class="text-4xl font-black text-rose-500 mb-2 tracking-wider">COORDINATE CORSAIR</h1>
+            <p class="text-slate-300 font-bold mb-6">Master the Line: <span class="text-cyan-400 font-mono text-xl">y = mx + b</span></p>
+            
+            <div class="text-left text-sm text-slate-300 space-y-3 mb-8 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                <p>🎯 <strong>Your Goal:</strong> A treasure chest will appear on the grid.</p>
+                <p>📐 <strong>Your Weapon:</strong> Use the sliders to adjust the <strong>Slope (m)</strong> and <strong>Y-Intercept (b)</strong>.</p>
+                <p>☄️ <strong>Fire:</strong> When your laser beam perfectly intersects the target, hit <strong>FIRE!</strong> (or press Spacebar).</p>
+            </div>
+            
+            <button onclick="startGame()" class="bg-rose-600 hover:bg-rose-500 text-white font-black py-4 px-10 rounded-xl text-xl transition transform hover:scale-105 shadow-[0_0_20px_rgba(225,29,72,0.5)] tracking-widest">
+                SET SAIL!
+            </button>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div class="header">
+            <h1>🏴‍☠️ Coordinate Corsair</h1>
+            <div class="score">Score: <span id="score-val">0</span></div>
+        </div>
+        
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+        <div class="controls">
+            <div class="slider-group">
+                <label>Slope (m) <span id="m-val">1.0</span></label>
+                <input type="range" id="slope-slider" min="-5" max="5" step="0.1" value="1">
+            </div>
+            
+            <button class="btn" onclick="fireCannon()">FIRE!</button>
+
+            <div class="slider-group">
+                <label>Y-Intercept (b) <span id="b-val">0.0</span></label>
+                <input type="range" id="intercept-slider" min="-10" max="10" step="0.5" value="0">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Grid settings
+        const scale = 25; // 25 pixels = 1 unit
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        // Game State
+        let score = 0;
+        let targetX = 4;
+        let targetY = 3;
+        let isAnimating = false;
+        let laserColor = '#38bdf8';
+        let gameActive = false; 
+
+        function startGame() {
+            document.getElementById('startOverlay').style.display = 'none';
+            gameActive = true;
+            score = 0;
+            document.getElementById('score-val').textContent = score;
+            newTarget();
+            update();
+        }
+
+        const slopeSlider = document.getElementById('slope-slider');
+        const interceptSlider = document.getElementById('intercept-slider');
+        const mVal = document.getElementById('m-val');
+        const bVal = document.getElementById('b-val');
+
+        // Convert Cartesian (x,y) to Canvas (px, py)
+        function toCanvasX(x) { return centerX + (x * scale); }
+        function toCanvasY(y) { return centerY - (y * scale); }
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid lines
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let i = -12; i <= 12; i++) {
+                // Vertical lines
+                ctx.beginPath();
+                ctx.moveTo(toCanvasX(i), 0);
+                ctx.lineTo(toCanvasX(i), canvas.height);
+                ctx.stroke();
+                // Horizontal lines
+                ctx.beginPath();
+                ctx.moveTo(0, toCanvasY(i));
+                ctx.lineTo(canvas.width, toCanvasY(i));
+                ctx.stroke();
+            }
+
+            // Draw Axes
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY); ctx.lineTo(canvas.width, centerY); // X-axis
+            ctx.moveTo(centerX, 0); ctx.lineTo(centerX, canvas.height); // Y-axis
+            ctx.stroke();
+        }
+
+        function drawTarget() {
+            const px = toCanvasX(targetX);
+            const py = toCanvasY(targetY);
+
+            // Target glow
+            ctx.beginPath();
+            ctx.arc(px, py, 15, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+            ctx.fill();
+
+            // Target core
+            ctx.beginPath();
+            ctx.arc(px, py, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+
+            // Coordinates text
+            ctx.fillStyle = '#ef4444';
+            ctx.font = '14px monospace';
+            ctx.fillText(`(${targetX}, ${targetY})`, px + 15, py - 15);
+        }
+
+        function drawLine(m, b) {
+            ctx.strokeStyle = laserColor;
+            ctx.lineWidth = 4;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = laserColor;
+            
+            ctx.beginPath();
+            
+            // Calculate start/end points based on canvas bounds
+            const startX = -12;
+            const endX = 12;
+            
+            const startY = m * startX + b;
+            const endY = m * endX + b;
+
+            ctx.moveTo(toCanvasX(startX), toCanvasY(startY));
+            ctx.lineTo(toCanvasX(endX), toCanvasY(endY));
+            ctx.stroke();
+
+            // Reset shadow
+            ctx.shadowBlur = 0;
+            
+            // Draw Y-Intercept point
+            ctx.beginPath();
+            ctx.arc(toCanvasX(0), toCanvasY(b), 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+        }
+
+        function update() {
+            drawGrid();
+            drawTarget();
+            
+            const m = parseFloat(slopeSlider.value);
+            const b = parseFloat(interceptSlider.value);
+            
+            mVal.textContent = m.toFixed(1);
+            bVal.textContent = b.toFixed(1);
+
+            drawLine(m, b);
+            requestAnimationFrame(update);
+        }
+
+        // Distance from point to line formula
+        function distanceToLine(x0, y0, m, b) {
+            // Line eq: mx - y + b = 0 -> A=m, B=-1, C=b
+            const numerator = Math.abs(m * x0 - y0 + b);
+            const denominator = Math.sqrt(m * m + 1);
+            return numerator / denominator;
+        }
+
+        function fireCannon() {
+            if (!gameActive) return;
+            if (isAnimating) return;
+            
+            const m = parseFloat(slopeSlider.value);
+            const b = parseFloat(interceptSlider.value);
+            
+            const distance = distanceToLine(targetX, targetY, m, b);
+
+            if (distance < 0.2) {
+                // HIT!
+                laserColor = '#10b981'; // Green
+                score += 10;
+                document.getElementById('score-val').textContent = score;
+                
+                isAnimating = true;
+                setTimeout(() => {
+                    laserColor = '#38bdf8';
+                    isAnimating = false;
+                    newTarget();
+                }, 1000);
+            } else {
+                // MISS!
+                laserColor = '#ef4444'; // Red
+                score = Math.max(0, score - 2);
+                document.getElementById('score-val').textContent = score;
+                
+                isAnimating = true;
+                setTimeout(() => {
+                    laserColor = '#38bdf8';
+                    isAnimating = false;
+                }, 500);
+            }
+        }
+
+        function newTarget() {
+            // Generate random integer coordinates between -8 and 8
+            targetX = Math.floor(Math.random() * 17) - 8;
+            targetY = Math.floor(Math.random() * 17) - 8;
+            
+            // Don't spawn exactly on origin to keep it interesting
+            if (targetX === 0 && targetY === 0) newTarget();
+        }
+
+        // Event Listeners
+        slopeSlider.addEventListener('input', () => {});
+        interceptSlider.addEventListener('input', () => {});
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') fireCannon();
+        });
+
+        // Start Game
+        newTarget();
+        update();
+    </script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Blob Battle 2 — Master of Groups</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1c29; --panel: #252836; --green: #4ade80; --green-dark: #22c55e;
+    --orange: #fb923c; --orange-dark: #ea580c; --blue: #38bdf8;
+    --red: #f87171; --text: #f8fafc; --muted: #94a3b8; --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden; display: flex; justify-content: center; align-items: center; user-select: none; }
+  
+  .game-container { width: 100%; max-width: 1000px; height: 100%; max-height: 700px; display: flex; gap: 15px; padding: 15px; }
+  
+  .game-area { flex: 1; display: flex; flex-direction: column; gap: 15px; background: var(--panel); border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; }
+  
+  .hud { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: 800; color: var(--muted); }
+  .hud span { color: var(--text); font-size: 1.3rem; }
+
+  .expression-box { text-align: center; min-height: 100px; display: flex; flex-direction: column; justify-content: center; }
+  .step-title { font-size: 1.2rem; color: var(--blue); font-family: 'Fredoka One', cursive; margin-bottom: 5px; letter-spacing: 1px; }
+  .expression { font-size: 3.5rem; font-family: 'Fredoka One', cursive; letter-spacing: 5px; text-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+  .expression .pos { color: var(--green); }
+  .expression .neg { color: var(--orange); }
+  .expression .op { color: var(--muted); margin: 0 10px; font-size: 2.5rem; }
+
+  #arena { flex: 1; position: relative; background: #0f1017; border-radius: 15px; overflow: hidden; display: flex; flex-direction: column; }
+  
+  .net-area { flex: 1; display: flex; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap; padding: 20px; z-index: 10; }
+  
+  .net { width: 80px; height: 80px; border: 3px dashed var(--blue); border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; padding: 8px; transition: all 0.3s; cursor: pointer; }
+  .net.black-hole { border-color: #9ca3af; background: rgba(0,0,0,0.8); box-shadow: inset 0 0 20px #000; border-style: solid; }
+  .net.full { border-color: var(--green); border-style: solid; background: rgba(74, 222, 128, 0.1); }
+
+  .blob-bin { position: absolute; bottom: 0; left: 0; width: 100%; height: 100px; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; gap: 50px; z-index: 20; border-top: 1px solid var(--muted); }
+  .bin-blob { width: 50px; height: 50px; border-radius: 50%; cursor: grab; box-shadow: inset -5px -5px 15px rgba(0,0,0,0.2), 0 5px 15px rgba(0,0,0,0.4); position: relative; }
+  .bin-blob:active { cursor: grabbing; }
+  .bin-blob.green { background: radial-gradient(circle at 30% 30%, #86efac, var(--green-dark)); }
+  .bin-blob.orange { background: radial-gradient(circle at 30% 30%, #fdba74, var(--orange-dark)); }
+  .bin-label { position: absolute; top: -20px; font-size: 0.8rem; color: var(--muted); width: 100%; text-align: center; }
+
+  .blob { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset -2px -2px 5px rgba(0,0,0,0.3); }
+  .blob.green { background: radial-gradient(circle at 30% 30%, #86efac, var(--green-dark)); }
+  .blob.orange { background: radial-gradient(circle at 30% 30%, #fdba74, var(--orange-dark)); }
+
+  .scattered-blob { position: absolute; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; box-shadow: inset -4px -4px 10px rgba(0,0,0,0.3), 0 4px 10px rgba(0,0,0,0.4); transition: transform 0.1s; z-index: 15; }
+  .scattered-blob.selected { box-shadow: 0 0 15px 5px var(--gold); transform: scale(1.1); z-index: 30; border: 2px solid var(--gold); }
+  .scattered-blob.green { background: radial-gradient(circle at 30% 30%, #86efac, var(--green-dark)); }
+  .scattered-blob.orange { background: radial-gradient(circle at 30% 30%, #fdba74, var(--orange-dark)); }
+
+  .typing-area { display: none; flex-direction: column; align-items: center; gap: 15px; margin-bottom: 20px; }
+  .answer-input { font-size: 2.5rem; padding: 10px 30px; width: 250px; text-align: center; border-radius: 15px; border: 3px solid var(--muted); background: #111; color: var(--text); font-family: 'Fredoka One', cursive; outline: none; }
+  .answer-input:focus { border-color: var(--blue); box-shadow: 0 0 15px rgba(56,189,248,0.3); }
+
+  .btn-row { display: flex; gap: 15px; justify-content: center; margin-top: 10px; }
+  .btn { padding: 10px 25px; border: none; border-radius: 15px; font-size: 1.1rem; font-weight: 800; cursor: pointer; font-family: 'Nunito', sans-serif; transition: transform 0.1s, filter 0.2s; box-shadow: 0 4px 0 rgba(0,0,0,0.3); }
+  .btn:active { transform: translateY(4px); box-shadow: none; }
+  .btn.submit { background: var(--blue); color: #000; }
+  .btn.flip { background: var(--orange); color: #000; display: none; }
+  .btn.flip.active { display: block; }
+  .btn.group { background: var(--gold); color: #000; display: none; }
+  .btn.group.active { display: block; }
+
+  .puzzle-area { width: 220px; background: var(--panel); border-radius: 20px; padding: 15px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .puzzle-title { font-family: 'Fredoka One', cursive; font-size: 1.2rem; color: var(--blue); margin-bottom: 10px; text-align: center; }
+  
+  .puzzle-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(6, 1fr); gap: 3px; width: 100%; aspect-ratio: 1 / 2; background: #111; border-radius: 15px; padding: 4px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8); }
+  .puzzle-piece { background-image: url('https://images.unsplash.com/photo-1579546929518-9e396f3cc809?q=80&w=600&auto=format&fit=crop'); background-size: 300% 600%; border-radius: 6px; filter: grayscale(100%) brightness(0.2); transition: filter 0.8s ease, transform 0.5s; }
+  .puzzle-piece.unlocked { filter: grayscale(0%) brightness(1); transform: scale(0.95); }
+  
+  .stats-box { margin-top: auto; width: 100%; background: #111; padding: 15px; border-radius: 15px; text-align: center; }
+  .stats-box p { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+  .stats-box h3 { color: var(--text); font-size: 1.2rem; margin-top: 5px; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(5px); }
+  .modal { background: var(--panel); padding: 40px; border-radius: 25px; max-width: 600px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.6); position: relative; overflow: hidden; }
+  .modal h1 { font-family: 'Fredoka One', cursive; font-size: 3rem; color: var(--green); margin-bottom: 10px; z-index: 2; position: relative; }
+  .modal p { font-size: 1.1rem; color: var(--muted); margin-bottom: 20px; line-height: 1.6; z-index: 2; position: relative; }
+  .modal .btn { font-size: 1.3rem; padding: 15px 40px; z-index: 2; position: relative; margin: 5px; }
+  
+  .modal input[type="text"] { font-size: 1.5rem; padding: 10px 20px; width: 80%; text-align: center; border-radius: 10px; border: 2px solid var(--gold); background: #111; color: var(--gold); font-family: 'Fredoka One', cursive; outline: none; margin-bottom: 20px; position: relative; z-index: 2; }
+
+  .title-blob { position: absolute; border-radius: 50%; opacity: 0.3; animation: floatUp 6s infinite ease-in-out alternate; }
+  .title-blob.green { background: radial-gradient(circle at 30% 30%, #86efac, var(--green-dark)); }
+  .title-blob.orange { background: radial-gradient(circle at 30% 30%, #fdba74, var(--orange-dark)); }
+  @keyframes floatUp { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(-30px) scale(1.1); } }
+
+  .big-celebration { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); width: 150px; height: 150px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 5rem; z-index: 100; pointer-events: none; animation: popBlob 2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  .big-celebration.green { background: radial-gradient(circle at 30% 30%, #86efac, var(--green-dark)); box-shadow: 0 0 50px var(--green); }
+  .big-celebration.orange { background: radial-gradient(circle at 30% 30%, #fdba74, var(--orange-dark)); box-shadow: 0 0 50px var(--orange); }
+  @keyframes popBlob { 0% { transform: translate(-50%, -50%) scale(0) rotate(-20deg); opacity: 0; } 50% { transform: translate(-50%, -50%) scale(1.1) rotate(10deg); opacity: 1; } 80% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+
+  @media (max-width: 850px) {
+    .game-container { flex-direction: column; }
+    .puzzle-area { width: 100%; flex-direction: row; height: 100px; }
+    .puzzle-title { display: none; }
+    .puzzle-grid { width: 60px; height: 120px; aspect-ratio: 1 / 2; }
+    .stats-box { margin-top: 0; margin-left: 15px; display: flex; flex-direction: column; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="modal-overlay" id="tutorial-modal">
+  <div class="modal">
+    <div class="title-blob green" style="width: 150px; height: 150px; top: -50px; left: -50px;"></div>
+    <div class="title-blob orange" style="width: 200px; height: 200px; bottom: -80px; right: -80px; animation-delay: -3s;"></div>
+    <div class="title-blob green" style="width: 80px; height: 80px; top: 20px; right: 30px; animation-delay: -1.5s;"></div>
+    
+    <h1>Groups & <span>Lassos</span></h1>
+    <p><b>MULTIPLICATION:</b> Drag blobs into the Nets! If a Net is a Black Hole, it flips the blob's color!</p>
+    <p><b>DIVISION:</b> Click blobs to lasso them, then click "Make Group"! If the divisor is negative, click "Flip Colors" first!</p>
+    <button class="btn submit" onclick="startGame()">LET'S BATTLE!</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="level-up-modal" style="display:none;">
+  <div class="modal">
+    <h1 id="level-up-title">LEVEL 2!</h1>
+    <p id="level-up-desc">Time for some bigger numbers!</p>
+    <button class="btn submit" onclick="startNextLevel()">CONTINUE</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="fail-modal" style="display:none;">
+  <div class="modal">
+    <h1 style="color:var(--red);">LEVEL 3 FAILED</h1>
+    <p>You made one or more mistakes on the final level.<br>You need a perfect score to earn the certificate!</p>
+    <div class="btn-row">
+      <button class="btn submit" onclick="redoLevel(3)">REDO LEVEL 3</button>
+      <button class="btn" style="background:var(--muted); color:#000;" onclick="redoLevel(2)">GO BACK TO LEVEL 2</button>
+    </div>
+    <button class="btn" style="background:transparent; border:2px solid var(--muted); color:var(--muted); margin-top:15px;" onclick="location.reload()">QUIT & TRY LATER</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="certificate-modal" style="display:none;">
+  <div class="modal">
+    <h1 style="color:var(--gold);">🏆 YOU WIN! 🏆</h1>
+    <p>You defeated the Boss Level and mastered Integer Groups!</p>
+    <input type="text" id="cert-name" placeholder="Enter your name here" autocomplete="off">
+    <br>
+    <button class="btn submit" style="background:var(--gold); color:#000; font-size:1.3rem; padding:15px 40px;" onclick="generateCertificate()">DOWNLOAD CERTIFICATE</button>
+  </div>
+</div>
+
+<div class="game-container" id="game-container" style="display:none;">
+  
+  <div class="game-area">
+    <div class="hud">
+      <div id="hud-level-text">LEVEL <span id="hud-level">1</span></div>
+      <div>STREAK <span id="hud-streak">0</span></div>
+    </div>
+
+    <div class="expression-box">
+      <div class="step-title" id="step-title">Build the groups!</div>
+      <div class="expression" id="expression-display">3 × (-2)</div>
+    </div>
+
+    <div id="arena">
+      <div class="net-area" id="net-area"></div>
+
+      <div class="blob-bin" id="blob-bin" style="display:none;">
+        <div class="bin-label">Drag blobs into the nets (Double click a net to undo)</div>
+        <div class="bin-blob green" draggable="true" ondragstart="drag(event)"></div>
+        <div class="bin-blob orange" draggable="true" ondragstart="drag(event)"></div>
+      </div>
+    </div>
+
+    <div class="typing-area" id="typing-area">
+      <input type="number" id="answer-input" class="answer-input" placeholder="?" autocomplete="off">
+      <button class="btn submit" id="submit-answer-btn" onclick="submitTypedAnswer()">SUBMIT</button>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn flip" id="flip-btn" onclick="flipColors()">Flip Colors</button>
+      <button class="btn group" id="group-btn" onclick="makeGroup()">Make Group</button>
+      <button class="btn submit" id="finish-btn" onclick="finishRound()">CALCULATE ANSWER</button>
+    </div>
+  </div>
+
+  <div class="puzzle-area">
+    <div class="puzzle-title">Unlock the Image!</div>
+    <div class="puzzle-grid" id="puzzle-grid"></div>
+    <div class="stats-box">
+      <p>Pieces Found</p>
+      <h3 id="hud-pieces">0 / 18</h3>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const state = {
+  level: 1, streak: 0, pieces: 0, questionInLevel: 0, 
+  operation: "multiply", num1: 0, num2: 0, answer: 0,
+  numGroups: 0, groupSize: 0, targetGroupColor: "", colorsFlipped: false, level3Failed: false, selectedBlobs: []
+};
+
+const levelConfigs = {
+  1: { mult: [1, 9], div: [1, 9], type: "pos", count: 3 }, 
+  2: { mult: [10, 20], div: [1, 9], type: "neg", count: 6 }, 
+  3: { mult: [10, 20], div: [10, 20], type: "boss", count: 9 } 
+};
+
+const puzzleGrid = document.getElementById('puzzle-grid');
+for (let i = 0; i < 18; i++) {
+  const piece = document.createElement('div');
+  piece.className = 'puzzle-piece';
+  piece.style.backgroundPosition = `${((i % 3) / 2) * 100}% ${(Math.floor(i / 3) / 5) * 100}%`;
+  puzzleGrid.appendChild(piece);
+}
+
+let audioCtx = null;
+function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function playTone(freq, type, dur, vol=0.1) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+const sfxCorrect = () => { playTone(523, 'sine', 0.1); setTimeout(()=>playTone(784, 'sine', 0.2), 100); };
+const sfxWrong = () => { playTone(200, 'sawtooth', 0.3); };
+const sfxSnap = () => { playTone(600, 'square', 0.05); };
+
+function generateProblem() {
+  const cfg = levelConfigs[state.level];
+  let isMultiply = Math.random() < 0.5;
+  state.operation = isMultiply ? "multiply" : "divide";
+  
+  let isNegative = false;
+  if (state.level === 1) isNegative = state.questionInLevel > 0; 
+  else isNegative = (cfg.type === "neg" || cfg.type === "boss") && Math.random() < 0.6;
+  
+  if (state.operation === "multiply") {
+    state.num1 = Math.floor(Math.random() * (cfg.mult[1] - cfg.mult[0] + 1)) + cfg.mult[0];
+    state.num2 = Math.floor(Math.random() * (cfg.mult[1] - cfg.mult[0] + 1)) + cfg.mult[0];
+    if (state.level === 1) {
+        if (isNegative) { if (Math.random() < 0.5) state.num1 *= -1; else state.num2 *= -1; }
+    } else if (isNegative) {
+      if (Math.random() < 0.5) state.num1 *= -1; else state.num2 *= -1;                     
+      if (Math.random() < 0.3) { state.num1 *= -1; state.num2 *= -1; }
+    }
+    state.answer = state.num1 * state.num2;
+  } else {
+    state.num2 = Math.floor(Math.random() * (cfg.div[1] - cfg.div[0] + 1)) + cfg.div[0];
+    state.answer = Math.floor(Math.random() * (cfg.div[1] - cfg.div[0] + 1)) + cfg.div[0];
+    if (state.level === 1) {
+        if (isNegative) { if (Math.random() < 0.5) state.num2 *= -1; else state.answer *= -1; }
+    } else if (isNegative) {
+       if (Math.random() < 0.5) state.num2 *= -1; else state.answer *= -1;                   
+       if (Math.random() < 0.3) { state.num2 *= -1; state.answer *= -1; }
+    }
+    state.num1 = state.num2 * state.answer; 
+  }
+  renderProblem();
+}
+
+function renderProblem() {
+  document.getElementById('hud-level').textContent = state.level;
+  document.getElementById('hud-streak').textContent = state.streak;
+  document.getElementById('flip-btn').classList.remove('active');
+  document.getElementById('group-btn').classList.remove('active');
+  document.getElementById('finish-btn').style.display = 'none';
+  document.getElementById('typing-area').style.display = 'none';
+  document.getElementById('answer-input').value = '';
+  state.colorsFlipped = false;
+  state.selectedBlobs = [];
+
+  const display = document.getElementById('expression-display');
+  if (state.operation === "multiply") display.innerHTML = `<span class="${state.num1 > 0 ? 'pos' : 'neg'}">${state.num1}</span> <span class="op">×</span> <span class="${state.num2 > 0 ? 'pos' : 'neg'}">${state.num2}</span>`;
+  else display.innerHTML = `<span class="${state.num1 > 0 ? 'pos' : 'neg'}">${state.num1}</span> <span class="op">÷</span> <span class="${state.num2 > 0 ? 'pos' : 'neg'}">${state.num2}</span>`;
+  
+  if (state.level === 1) setupVisuals();
+  else {
+    document.getElementById('net-area').innerHTML = '';
+    document.querySelectorAll('.scattered-blob').forEach(b => b.remove());
+    document.getElementById('blob-bin').style.display = 'none';
+    document.getElementById('typing-area').style.display = 'flex';
+    setTimeout(() => document.getElementById('answer-input').focus(), 100);
+  }
+}
+
+function setupVisuals() {
+  document.getElementById('typing-area').style.display = 'none';
+  const title = document.getElementById('step-title');
+  if (state.operation === "multiply") { title.textContent = "Build the groups into the nets!"; setupMultiplication(); }
+  else { title.textContent = `Make groups of ${Math.abs(state.num2)}!`; setupDivision(); }
+}
+
+function submitTypedAnswer() {
+  const userAns = parseInt(document.getElementById('answer-input').value);
+  if (isNaN(userAns)) return;
+  if (userAns === state.answer) handleCorrect();
+  else {
+    sfxWrong();
+    if (state.level === 2) { alert("Not quite! Let's use the blobs to figure it out."); setupVisuals(); }
+    else { alert("Incorrect."); state.level3Failed = true; nextProblem(); }
+  }
+}
+
+/* MULTIPLICATION */
+function setupMultiplication() {
+  document.getElementById('blob-bin').style.display = 'flex';
+  const netArea = document.getElementById('net-area'); netArea.innerHTML = '';
+  document.querySelectorAll('.scattered-blob').forEach(b => b.remove());
+  
+  let numNets = Math.abs(state.num1); let isBlackHole = state.num1 < 0;
+  for (let i = 0; i < numNets; i++) {
+    const net = document.createElement('div');
+    net.className = `net ${isBlackHole ? 'black-hole' : ''}`; net.dataset.count = 0;
+    net.addEventListener('dragover', e => e.preventDefault());
+    net.addEventListener('drop', (e) => handleDrop(e, net));
+    net.addEventListener('dblclick', () => {
+      const count = parseInt(net.dataset.count);
+      if (count > 0) {
+        const lastBlob = net.querySelector('.blob:last-child');
+        if (lastBlob) net.removeChild(lastBlob);
+        net.dataset.count = count - 1;
+        if (net.dataset.count === 0) delete net.dataset.color;
+        net.classList.remove('full'); document.getElementById('finish-btn').style.display = 'none'; sfxWrong();
+      }
+    });
+    netArea.appendChild(net);
+  }
+}
+
+function drag(ev) { ev.dataTransfer.setData("color", ev.target.classList.contains('green') ? 'green' : 'orange'); }
+
+function handleDrop(ev, net) {
+  ev.preventDefault(); if (net.classList.contains('full')) return;
+  let color = ev.dataTransfer.getData("color");
+  if (net.classList.contains('black-hole')) color = color === 'green' ? 'orange' : 'green';
+  if (net.dataset.color && net.dataset.color !== "" && net.dataset.color !== color) { alert("You can only put one color in a net!"); return; }
+  
+  net.dataset.color = color;
+  let count = parseInt(net.dataset.count) + 1; net.dataset.count = count;
+  const blob = document.createElement('div'); blob.className = `blob ${color}`; net.appendChild(blob); sfxSnap();
+  
+  if (count === Math.abs(state.num2)) {
+    net.classList.add('full');
+    const nets = document.querySelectorAll('.net');
+    let allFull = true; nets.forEach(n => { if (!n.classList.contains('full')) allFull = false; });
+    if (allFull) document.getElementById('finish-btn').style.display = 'block';
+  }
+}
+
+/* DIVISION (Custom Grouping) */
+function setupDivision() {
+  document.getElementById('blob-bin').style.display = 'none';
+  const netArea = document.getElementById('net-area'); netArea.innerHTML = '';
+  document.querySelectorAll('.scattered-blob').forEach(b => b.remove());
+  document.getElementById('group-btn').classList.add('active');
+  
+  state.numGroups = Math.abs(state.answer);
+  state.groupSize = Math.abs(state.num2);
+  state.targetGroupColor = state.answer > 0 ? 'green' : 'orange';
+  
+  let startingColor = state.num1 > 0 ? 'green' : 'orange';
+  if (startingColor !== state.targetGroupColor) document.getElementById('flip-btn').classList.add('active');
+  
+  const arena = document.getElementById('arena'); const arenaRect = arena.getBoundingClientRect();
+  let total = Math.abs(state.num1);
+  
+  for (let i = 0; i < total; i++) {
+    const b = document.createElement('div');
+    b.className = `scattered-blob ${startingColor}`;
+    b.style.left = `${Math.random() * (arenaRect.width - 80) + 20}px`;
+    b.style.top = `${Math.random() * (arenaRect.height - 180) + 50}px`;
+    b.dataset.color = startingColor;
+    b.addEventListener('click', () => handleBlobClick(b));
+    arena.appendChild(b);
+  }
+}
+
+function flipColors() {
+  if (state.selectedBlobs.length > 0) { alert("Deselect your blobs before flipping colors!"); return; }
+  sfxSnap(); state.colorsFlipped = !state.colorsFlipped;
+  const blobs = document.querySelectorAll('.scattered-blob:not(.grouped)');
+  blobs.forEach(b => {
+    if (b.dataset.color === 'green') { b.classList.remove('green'); b.classList.add('orange'); b.dataset.color = 'orange'; }
+    else { b.classList.remove('orange'); b.classList.add('green'); b.dataset.color = 'green'; }
+  });
+}
+
+function handleBlobClick(blob) {
+  if (blob.classList.contains('grouped')) return;
+  if (blob.dataset.color !== state.targetGroupColor) {
+    sfxWrong(); alert(`Wait! We need groups of ${state.targetGroupColor === 'green' ? 'Green' : 'Orange'} blobs. Try the Flip Colors button!`); return;
+  }
+  
+  if (blob.classList.contains('selected')) {
+    blob.classList.remove('selected');
+    state.selectedBlobs = state.selectedBlobs.filter(b => b !== blob);
+  } else {
+    blob.classList.add('selected');
+    state.selectedBlobs.push(blob);
+  }
+  sfxSnap();
+}
+
+// NEW: Makes a group from the selected blobs
+function makeGroup() {
+  if (state.selectedBlobs.length === 0) return;
+  
+  if (state.selectedBlobs.length !== state.groupSize) {
+    sfxWrong();
+    alert(`Not quite! You selected ${state.selectedBlobs.length} blobs, but you need exactly ${state.groupSize} for a group.`);
+    // Deselect them
+    state.selectedBlobs.forEach(b => b.classList.remove('selected'));
+    state.selectedBlobs = [];
+    return;
+  }
+  
+  // Lock them in
+  state.selectedBlobs.forEach(b => {
+    b.classList.remove('selected');
+    b.classList.add('grouped');
+    b.style.display = 'none'; // Hide them from the board
+  });
+  state.selectedBlobs = [];
+  sfxCorrect();
+  
+  // Check if all are grouped
+  const remaining = document.querySelectorAll('.scattered-blob:not(.grouped)');
+  if (remaining.length === 0) {
+    document.getElementById('group-btn').classList.remove('active');
+    document.getElementById('typing-area').style.display = 'flex';
+    document.getElementById('answer-input').placeholder = "Groups made?";
+    setTimeout(() => document.getElementById('answer-input').focus(), 100);
+  }
+}
+
+function finishRound() {
+  let userAnswer = 0;
+  if (state.operation === "multiply") {
+    const nets = document.querySelectorAll('.net'); let g = 0, o = 0;
+    nets.forEach(net => {
+      const count = parseInt(net.dataset.count);
+      if (net.dataset.color === 'green') g += count;
+      if (net.dataset.color === 'orange') o += count;
+    });
+    userAnswer = g - o;
+  } else {
+    userAnswer = state.numGroups;
+    if (state.targetGroupColor === 'orange') userAnswer *= -1;
+  }
+  
+  if (userAnswer === state.answer) handleCorrect();
+  else { sfxWrong(); alert("Hmm, let's check the math again."); }
+}
+
+function handleCorrect() {
+  sfxCorrect(); state.streak++; state.pieces++;
+  if (state.pieces <= 18) { puzzleGrid.children[state.pieces - 1].classList.add('unlocked'); document.getElementById('hud-pieces').textContent = `${state.pieces} / 18`; }
+  spawnBigCelebration();
+  setTimeout(() => nextProblem(), 2000);
+}
+
+function nextProblem() {
+  state.questionInLevel++;
+  if (state.questionInLevel >= levelConfigs[state.level].count) {
+    if (state.level === 3) {
+      if (state.level3Failed) document.getElementById('fail-modal').style.display = 'flex';
+      else document.getElementById('certificate-modal').style.display = 'flex';
+    } else showLevelUp();
+  } else generateProblem();
+}
+
+function showLevelUp() {
+  state.level++; state.questionInLevel = 0;
+  const modal = document.getElementById('level-up-modal');
+  if (state.level === 2) { document.getElementById('level-up-title').textContent = "LEVEL 2!"; document.getElementById('level-up-desc').textContent = "6 problems! Bigger numbers. Type your answer first. If you get it wrong, the blobs will help."; } 
+  else if (state.level === 3) { document.getElementById('level-up-title').textContent = "LEVEL 3!"; document.getElementById('level-up-title').style.color = "var(--gold)"; document.getElementById('level-up-desc').textContent = "9 problems! The Master Level. No blobs. You must get all 9 correct!"; }
+  modal.style.display = 'flex';
+}
+
+function startNextLevel() { document.getElementById('level-up-modal').style.display = 'none'; generateProblem(); }
+
+function redoLevel(level) {
+  state.level = level; state.questionInLevel = 0; state.level3Failed = false;
+  if (level === 2) state.pieces = 3; if (level === 3) state.pieces = 9;
+  document.getElementById('hud-pieces').textContent = `${state.pieces} / 18`;
+  for (let i = state.pieces; i < 18; i++) puzzleGrid.children[i].classList.remove('unlocked');
+  document.getElementById('fail-modal').style.display = 'none'; generateProblem();
+}
+
+function spawnBigCelebration() {
+  const arena = document.getElementById('arena'); const b = document.createElement('div');
+  const isGreen = Math.random() < 0.5; b.className = `big-celebration ${isGreen ? 'green' : 'orange'}`;
+  b.textContent = isGreen ? '👍' : '🎉'; arena.appendChild(b);
+  setTimeout(() => b.remove(), 2000);
+}
+
+function generateCertificate() {
+  const name = document.getElementById('cert-name').value || "Math Student"; const date = new Date().toLocaleDateString();
+  const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 850;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1a1c29'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 20; ctx.strokeRect(30, 30, canvas.width - 60, canvas.height - 60);
+  ctx.lineWidth = 4; ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(50, 50, canvas.width - 100, canvas.height - 100);
+  
+  const drawBlob = (x, y, r, color1, color2) => {
+    const grad = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
+    grad.addColorStop(0, color1); grad.addColorStop(1, color2); ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  };
+  drawBlob(200, 250, 80, '#86efac', '#22c55e'); drawBlob(1000, 250, 80, '#fdba74', '#ea580c');
+  drawBlob(200, 600, 80, '#86efac', '#22c55e'); drawBlob(1000, 600, 80, '#fdba74', '#ea580c');
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 60px "Fredoka One", cursive';
+  ctx.fillText('CERTIFICATE OF MASTERY', 600, 180);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '30px "Nunito", sans-serif'; ctx.fillText('This certificate is proudly presented to', 600, 280);
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 70px "Fredoka One", cursive'; ctx.fillText(name, 600, 380);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '30px "Nunito", sans-serif'; ctx.fillText('For successfully defeating the Blob Battle 2 Boss Level', 600, 470); ctx.fillText('and mastering Integer Multiplication & Division!', 600, 520);
+  ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 40px "Fredoka One", cursive'; ctx.fillText('🏆 GROUP MASTER 🏆', 600, 620);
+  ctx.fillStyle = '#f8fafc'; ctx.font = '24px "Nunito", sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`Date: ${date}`, 100, 750); ctx.textAlign = 'right'; ctx.fillText('Blob Battle Arena', 1100, 750);
+  const link = document.createElement('a'); link.download = `Group_Master_Certificate_${name.replace(/\s+/g, '_')}.png`; link.href = canvas.toDataURL('image/png'); link.click();
+}
+
+function startGame() { initAudio(); document.getElementById('tutorial-modal').style.display = 'none'; document.getElementById('game-container').style.display = 'flex'; generateProblem(); }
+document.getElementById('answer-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') submitTypedAnswer(); });
+</script>
+</body>
+</html>

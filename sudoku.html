@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom Arcade — Sudoku</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .cell {
+    width: 42px; height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px; cursor: pointer; user-select: none;
+    transition: background .12s, color .12s;
+    border: 1px solid #334155;
+  }
+  /* Alternating 3×3 box tints so the nine boxes are immediately clear */
+  .box-a { background: rgba(99, 102, 241, 0.10); }
+  .box-b { background: rgba(15, 23, 42, 0.65); }
+
+  .cell.given { color: #f1f5f9; }
+  .cell.user  { color: #38bdf8; }
+  .cell.selected { outline: 2px solid #a855f7; outline-offset: -2px; z-index: 2; }
+  .cell.conflict { background: #7f1d1d !important; color: #fecaca !important; }
+  .cell.same-num { background: rgba(168, 85, 247, 0.22) !important; }
+
+  /* Thicker dividers every 3 cells */
+  .thick-r { border-right: 3px solid #94a3b8 !important; }
+  .thick-b { border-bottom: 3px solid #94a3b8 !important; }
+  .thick-l { border-left: 3px solid #94a3b8 !important; }
+  .thick-t { border-top: 3px solid #94a3b8 !important; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+<div class="w-full max-w-lg space-y-4">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-purple-400">Axiom Sudoku</h1>
+      <p class="text-xs text-slate-400">3×3 boxes are shaded &amp; bordered • conflicts highlight automatically</p>
+    </div>
+    <a href="index.html" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-cyan-300 font-bold">Portal</a>
+  </div>
+
+  <div class="flex flex-wrap gap-2 items-center justify-between bg-slate-900 border border-slate-800 rounded-xl p-3">
+    <div class="flex gap-1.5">
+      <button onclick="newGame('easy')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Easy</button>
+      <button onclick="newGame('medium')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white">Medium</button>
+      <button onclick="newGame('hard')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white">Hard</button>
+      <button onclick="newGame('expert')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">Expert</button>
+    </div>
+    <div class="flex gap-2 items-center text-xs">
+      <span id="timer" class="font-mono text-cyan-300">00:00</span>
+      <button onclick="giveHint()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">Hint</button>
+    </div>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex justify-center">
+    <div id="board" class="grid grid-cols-9 border-[3px] border-slate-400 rounded-lg overflow-hidden"></div>
+  </div>
+
+  <div class="grid grid-cols-9 gap-1.5">
+    <button onclick="enterNum(1)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">1</button>
+    <button onclick="enterNum(2)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">2</button>
+    <button onclick="enterNum(3)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">3</button>
+    <button onclick="enterNum(4)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">4</button>
+    <button onclick="enterNum(5)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">5</button>
+    <button onclick="enterNum(6)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">6</button>
+    <button onclick="enterNum(7)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">7</button>
+    <button onclick="enterNum(8)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">8</button>
+    <button onclick="enterNum(9)" class="bg-slate-800 hover:bg-purple-600 py-2 rounded-lg font-bold text-lg">9</button>
+  </div>
+  <div class="flex justify-between items-center text-xs text-slate-400">
+    <button onclick="enterNum(0)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold">Erase</button>
+    <span id="status">Select a cell and enter a digit 1–9</span>
+  </div>
+</div>
+
+<script>
+let solution = [], board = [], given = [], selected = null, timerInt = null, seconds = 0;
+const CELLS_TO_REMOVE = { easy: 36, medium: 46, hard: 52, expert: 58 };
+
+function emptyGrid() { return Array.from({length:9}, () => Array(9).fill(0)); }
+
+function canPlace(g, r, c, v) {
+  for (let i = 0; i < 9; i++) {
+    if (g[r][i] === v || g[i][c] === v) return false;
+    const br = Math.floor(r/3)*3 + Math.floor(i/3);
+    const bc = Math.floor(c/3)*3 + (i%3);
+    if (g[br][bc] === v) return false;
+  }
+  return true;
+}
+
+function solveGrid(g) {
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    if (g[r][c] === 0) {
+      const nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
+      for (let v of nums) {
+        if (canPlace(g, r, c, v)) {
+          g[r][c] = v;
+          if (solveGrid(g)) return true;
+          g[r][c] = 0;
+        }
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
+function newGame(level) {
+  const g = emptyGrid();
+  solveGrid(g);
+  solution = g.map(r => [...r]);
+  board = g.map(r => [...r]);
+  given = g.map(r => r.map(() => true));
+  const removeCount = CELLS_TO_REMOVE[level] || 46;
+  let removed = 0;
+  while (removed < removeCount) {
+    const r = Math.floor(Math.random()*9), c = Math.floor(Math.random()*9);
+    if (board[r][c] !== 0) {
+      board[r][c] = 0;
+      given[r][c] = false;
+      removed++;
+    }
+  }
+  selected = null;
+  seconds = 0;
+  clearInterval(timerInt);
+  timerInt = setInterval(() => { seconds++; updateTimer(); }, 1000);
+  updateTimer();
+  render();
+  document.getElementById('status').textContent = `Level: ${level.toUpperCase()} • Find the missing digits`;
+}
+
+function updateTimer() {
+  const m = String(Math.floor(seconds/60)).padStart(2,'0');
+  const s = String(seconds%60).padStart(2,'0');
+  document.getElementById('timer').textContent = `${m}:${s}`;
+}
+
+function findConflicts() {
+  const bad = new Set();
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const v = board[r][c];
+    if (!v) continue;
+    for (let i = 0; i < 9; i++) {
+      if (i !== c && board[r][i] === v) { bad.add(`${r},${c}`); bad.add(`${r},${i}`); }
+      if (i !== r && board[i][c] === v) { bad.add(`${r},${c}`); bad.add(`${i},${c}`); }
+    }
+    const br = Math.floor(r/3)*3, bc = Math.floor(c/3)*3;
+    for (let rr = br; rr < br+3; rr++) for (let cc = bc; cc < bc+3; cc++) {
+      if ((rr !== r || cc !== c) && board[rr][cc] === v) {
+        bad.add(`${r},${c}`); bad.add(`${rr},${cc}`);
+      }
+    }
+  }
+  return bad;
+}
+
+function render() {
+  const root = document.getElementById('board');
+  root.innerHTML = '';
+  const conflicts = findConflicts();
+  const selVal = selected ? board[selected[0]][selected[1]] : 0;
+
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const d = document.createElement('div');
+    const boxIndex = Math.floor(r/3) * 3 + Math.floor(c/3);
+    const boxTint = (Math.floor(r/3) + Math.floor(c/3)) % 2 === 0 ? 'box-a' : 'box-b';
+
+    const isSel = selected && selected[0] === r && selected[1] === c;
+    const isBad = conflicts.has(`${r},${c}`);
+    const isSame = !isSel && selVal && board[r][c] === selVal;
+
+    let classes = ['cell', boxTint, given[r][c] ? 'given' : 'user'];
+    if (isSel) classes.push('selected');
+    if (isBad) classes.push('conflict');
+    else if (isSame) classes.push('same-num');
+
+    // 3×3 box dividers
+    if ((c + 1) % 3 === 0 && c < 8) classes.push('thick-r');
+    if ((r + 1) % 3 === 0 && r < 8) classes.push('thick-b');
+    if (c % 3 === 0 && c > 0) classes.push('thick-l');
+    if (r % 3 === 0 && r > 0) classes.push('thick-t');
+
+    d.className = classes.join(' ');
+    d.textContent = board[r][c] || '';
+    d.onclick = () => { selected = [r, c]; render(); };
+    root.appendChild(d);
+  }
+
+  const solved = board.every((row,r) => row.every((v,c) => v === solution[r][c]));
+  if (solved) {
+    clearInterval(timerInt);
+    document.getElementById('status').textContent = '🎉 Solved! Great work!';
+  }
+}
+
+function enterNum(n) {
+  if (!selected) return;
+  const [r, c] = selected;
+  if (given[r][c]) return;
+  board[r][c] = n;
+  render();
+}
+
+function giveHint() {
+  const empties = [];
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    if (board[r][c] === 0) empties.push([r,c]);
+  }
+  if (!empties.length) return;
+  const [r,c] = empties[Math.floor(Math.random()*empties.length)];
+  board[r][c] = solution[r][c];
+  render();
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key >= '1' && e.key <= '9') enterNum(+e.key);
+  if (e.key === 'Backspace' || e.key === 'Delete') enterNum(0);
+});
+
+newGame('easy');
+</script>
+</body>
+</html>

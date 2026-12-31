@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom Quadratics III — The Anatomy of Parabolas</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+<style>
+  .shape-box { background:#0f172a; border:1px solid #334155; border-radius:10px; }
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:#0f172a; }
+  ::-webkit-scrollbar-thumb { background:#334155; border-radius:3px; }
+  input[type=range] { accent-color:#a855f7; }
+  @keyframes popIn { 0%{opacity:0;transform:translateY(8px) scale(.98)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+  .animate-pop { animation: popIn .3s ease-out forwards; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500/30">
+
+<header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+        <i data-lucide="spline" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-white">Axiom Quadratics III — The Anatomy of Parabolas</h1>
+        <p class="text-[11px] text-slate-400">Forms • Features • Graphing • Real-Life</p>
+      </div>
+    </div>
+    <nav id="stage-nav" class="flex items-center gap-1.5 overflow-x-auto py-1"></nav>
+  </div>
+</header>
+
+<div class="bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+  <span class="text-slate-400">Progress saves automatically · Reflections are recorded as you go</span>
+  <button onclick="startFresh()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold px-3 py-1 rounded-lg">Start Fresh</button>
+</div>
+
+<div class="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 md:p-6">
+  <main id="stage-container" class="lg:col-span-8 space-y-6"></main>
+
+  <aside class="lg:col-span-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl flex flex-col h-[600px] sticky top-24">
+      <div class="p-4 border-b border-slate-800 flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white">Axiom AI Math Tutor</h3>
+          <span class="text-[11px] text-emerald-400">Live Socratic Guidance</span>
+        </div>
+      </div>
+      <div id="chat-stream" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3">
+        <div class="bg-slate-800 border border-slate-700 text-slate-200 p-3 rounded-xl text-xs">
+          <span class="text-[10px] font-bold text-purple-400 uppercase block mb-1">Axiom AI</span>
+          Welcome to The Anatomy of Parabolas! We'll read forms, build graphs, go from graph to equation, and finish with real-life parabolas. Ask me for a hint any time.
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60 rounded-b-2xl flex items-center gap-2">
+        <input id="chat-input" onkeydown="if(event.key==='Enter') sendChat()" placeholder="Ask Axiom for a hint..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none">
+        <button onclick="sendChat()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-xl text-sm">Send</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- REFLECTION MODAL (required — no skip) -->
+<div id="reflection-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[70] flex items-center justify-center hidden p-4">
+  <div class="bg-slate-900 border border-amber-500/40 rounded-2xl shadow-2xl p-6 max-w-lg w-full space-y-4">
+    <h3 class="text-base font-bold text-amber-300 flex items-center gap-2"><i data-lucide="lightbulb" class="w-5 h-5"></i> Quick Reflection</h3>
+    <p id="refl-prompt" class="text-sm text-slate-200"></p>
+    <textarea id="refl-text" rows="4" placeholder="Explain in your own words..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
+    <div id="refl-fb" class="text-xs font-semibold text-amber-300"></div>
+    <div class="flex justify-end">
+      <button type="button" onclick="submitReflection()" class="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg">Submit reflection</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// ============ CONFIG & STATE =========================================
+// =====================================================================
+const BACKEND_URL = "https://axiom-tutor-backend.onrender.com";
+const STORAGE_KEY = 'axiom-quadratics3-v1';
+const TARGETS = [4, 3, 3, 3];
+const STAGE_LABELS = ['1. Read the Form', '2. Build It', '3. Graph → Eq', '4. Real-Life'];
+
+// Optional Supabase hook (unused until you expose an endpoint):
+// const GRAPHING_PROBLEMS_ENDPOINT = BACKEND_URL + '/api/problems?topic=Quadratics%20-%20Graphing';
+
+let state = {
+  unlocked: 0,
+  current: 0,
+  progress: [0, 0, 0, 0],
+  reflections: [],
+  solvedSince: 0,
+  wrongStreak: 0,
+  nextReflectAt: 2
+};
+
+let s1 = { problem: null, done: { opens: false, vertex: false, yInt: false, roots: false }, completed: false };
+let s2 = { problem: null, a: 1, h: 0, k: 0, solved: false };
+let s3 = { problem: null, solved: false };
+let s4 = { problems: null, solved: [] };
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    state = Object.assign(state, d);
+    if (!Array.isArray(state.progress)) state.progress = [0, 0, 0, 0];
+    if (!Array.isArray(state.reflections)) state.reflections = [];
+  } catch (e) {}
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function numVal(raw) {
+  if (typeof raw === 'number') return raw;
+  let s = String(raw ?? '').replace(/−/g, '-').replace(/[^0-9.+\-]/g, '').trim();
+  if (s === '' || s === '+' || s === '-') return NaN;
+  const n = Number(s);
+  return isNaN(n) ? NaN : n;
+}
+function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function katexHtml(tex) {
+  try { return katex.renderToString(tex, { throwOnError: false, displayMode: false }); }
+  catch (e) { return tex; }
+}
+function renderMathIn(el) {
+  if (!el || !window.renderMathInElement) return;
+  try {
+    renderMathInElement(el, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }] });
+  } catch (e) {}
+}
+function confettiPop() {
+  if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+}
+
+// =====================================================================
+// ============ QUADRATIC MATH =========================================
+// =====================================================================
+function featuresOf(a, b, c) {
+  const h = -b / (2 * a);
+  const k = a * h * h + b * h + c;
+  const disc = b * b - 4 * a * c;
+  let roots;
+  if (disc < -1e-9) roots = [];
+  else if (Math.abs(disc) < 1e-9) roots = [-b / (2 * a)];
+  else {
+    roots = [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)].sort((x, y) => x - y);
+  }
+  return { h, k, yInt: c, opens: a > 0 ? 'up' : 'down', disc, roots };
+}
+
+function xTerm(h) { // returns "x - 2" / "x + 2" / "x"
+  if (h === 0) return 'x';
+  return h > 0 ? `x - ${h}` : `x + ${Math.abs(h)}`;
+}
+
+function standardLatex(a, b, c) {
+  let s = 'y = ';
+  if (a === 1) s += 'x^{2}';
+  else if (a === -1) s += '-x^{2}';
+  else s += `${a}x^{2}`;
+  if (b !== 0) s += (b > 0 ? ' + ' : ' - ') + (Math.abs(b) === 1 ? '' : Math.abs(b)) + 'x';
+  if (c !== 0) s += (c > 0 ? ' + ' : ' - ') + Math.abs(c);
+  return s;
+}
+function factoredLatex(a, r1, r2) {
+  let s = 'y = ';
+  if (a === 1) {}
+  else if (a === -1) s += '-';
+  else s += `${a}`;
+  s += `(${xTerm(r1)})(${xTerm(r2)})`;
+  return s;
+}
+function vertexLatex(a, h, k) {
+  let s = 'y = ';
+  if (a === 1) {}
+  else if (a === -1) s += '-';
+  else s += `${a}`;
+  s += `(${xTerm(h)})^{2}`;
+  if (k !== 0) s += (k > 0 ? ' + ' : ' - ') + Math.abs(k);
+  return s;
+}
+
+function genStandardProblem() {
+  let r1, r2;
+  do {
+    const pool = Math.random() < 0.5 ? [-2, 0, 2] : [-3, -1, 1, 3];
+    r1 = pick(pool); r2 = pick(pool);
+  } while (r1 === r2);
+  const a = pick([1, -1]);
+  const b = -a * (r1 + r2);
+  const c = a * r1 * r2;
+  const f = featuresOf(a, b, c);
+  return { form: 'standard', a, b, c, features: f, eqLatex: standardLatex(a, b, c) };
+}
+
+function genNoRootsStandard() {
+  const a = pick([1, -1]);
+  const h = randInt(-2, 2);
+  const kAbs = pick([1, 2, 3, 4]);
+  const k = a > 0 ? kAbs : -kAbs;
+  const A = a, B = -2 * a * h, C = a * h * h + k;
+  const f = featuresOf(A, B, C);
+  return { form: 'standard', a: A, b: B, c: C, features: f, eqLatex: standardLatex(A, B, C) };
+}
+
+function genFactoredProblem() {
+  let r1, r2;
+  do {
+    const pool = Math.random() < 0.5 ? [-2, 0, 2] : [-3, -1, 1, 3];
+    r1 = pick(pool); r2 = pick(pool);
+  } while (r1 === r2);
+  const a = pick([1, -1]);
+  const b = -a * (r1 + r2);
+  const c = a * r1 * r2;
+  const f = featuresOf(a, b, c);
+  return { form: 'factored', a, b, c, r1, r2, features: f, eqLatex: factoredLatex(a, r1, r2) };
+}
+
+function genVertexProblem() {
+  const a = pick([1, -1, 2, -2]);
+  const h = randInt(-3, 3);
+  let k;
+  if (Math.random() < 0.75) {
+    const maxD = Math.abs(a) === 1 ? 3 : 2;
+    const d = randInt(1, maxD);
+    k = -a * d * d;
+  } else {
+    k = a > 0 ? pick([2, 4, 6]) : pick([-2, -4, -6]);
+  }
+  const A = a, B = -2 * a * h, C = a * h * h + k;
+  const f = featuresOf(A, B, C);
+  return { form: 'vertex', a: A, b: B, c: C, features: f, eqLatex: vertexLatex(A, h, k) };
+}
+
+function genProblem() {
+  const r = Math.random();
+  if (r < 0.4) return genStandardProblem();
+  if (r < 0.7) return genFactoredProblem();
+  return genVertexProblem();
+}
+function genProblemForS2() {
+  const r = Math.random();
+  if (r < 0.5) return genVertexProblem();
+  if (r < 0.85) return genFactoredProblem();
+  return genStandardProblem();
+}
+
+// =====================================================================
+// ============ GRAPHING ===============================================
+// =====================================================================
+function niceStep(raw) {
+  const pow = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-9))));
+  const n = raw / pow;
+  let m;
+  if (n <= 1) m = 1; else if (n <= 2) m = 2; else if (n <= 5) m = 5; else m = 10;
+  return m * pow;
+}
+function fmtNum(n) { return String(Math.round(n * 100) / 100); }
+function fmtTick(v) {
+  if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+  return String(Math.round(v * 100) / 100);
+}
+function computeXDomain(problem, opts) {
+  if (opts && opts.domain) return opts.domain;
+  const h = -problem.b / (2 * problem.a);
+  const f = featuresOf(problem.a, problem.b, problem.c);
+  let half;
+  if (f.roots.length === 2) half = (f.roots[1] - f.roots[0]) / 2 + 1.2;
+  else half = 3.2;
+  half = Math.max(half, 3.2);
+  return [h - half, h + half];
+}
+
+function drawParabolaSVG(svgEl, problem, opts = {}) {
+  if (!svgEl) return;
+  const W = 520, H = 420, padL = 44, padR = 20, padT = 26, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  const fitProblem = opts.target || problem;
+  const [xMin, xMax] = computeXDomain(fitProblem, opts);
+
+  const fFit = x => fitProblem.a * x * x + fitProblem.b * x + fitProblem.c;
+  let yvals = [];
+  for (let i = 0; i <= 240; i++) {
+    const x = xMin + (i / 240) * (xMax - xMin);
+    const y = fFit(x);
+    if (isFinite(y)) yvals.push(y);
+  }
+  if (!yvals.length) yvals = [-1, 1];
+  let yMin = Math.min(...yvals), yMax = Math.max(...yvals);
+  const rawSpan = Math.max(1e-6, yMax - yMin);
+  if (yMin > 0 && yMin <= rawSpan * 0.6) yMin = 0;
+  if (yMax < 0 && -yMax <= rawSpan * 0.6) yMax = 0;
+  const padY = Math.max(0.4, (yMax - yMin) * 0.12);
+  yMin -= padY; yMax += padY;
+
+  const sx = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+  const sy = y => padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+  svgEl._map = { sx, sy, xMin, xMax, yMin, yMax, W, H };
+
+  let out = `<rect width="${W}" height="${H}" fill="#0f172a" rx="10"/>`;
+
+  const xTick = niceStep((xMax - xMin) / 9);
+  const yTick = niceStep((yMax - yMin) / 8);
+
+  for (let x = Math.ceil(xMin / xTick) * xTick; x <= xMax + 1e-9; x += xTick) {
+    const px = sx(x);
+    const isAxis = Math.abs(x) < 1e-9;
+    out += `<line x1="${px.toFixed(1)}" y1="${padT}" x2="${px.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="${isAxis ? '#64748b' : '#1e293b'}" stroke-width="${isAxis ? 2 : 1}"/>`;
+    if (!isAxis) out += `<text x="${px.toFixed(1)}" y="${(padT + plotH + 15).toFixed(1)}" fill="#94a3b8" font-size="12" text-anchor="middle">${fmtTick(x)}</text>`;
+  }
+  for (let y = Math.ceil(yMin / yTick) * yTick; y <= yMax + 1e-9; y += yTick) {
+    const py = sy(y);
+    const isAxis = Math.abs(y) < 1e-9;
+    out += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${(padL + plotW).toFixed(1)}" y2="${py.toFixed(1)}" stroke="${isAxis ? '#64748b' : '#1e293b'}" stroke-width="${isAxis ? 2 : 1}"/>`;
+    if (!isAxis) out += `<text x="${(padL - 7).toFixed(1)}" y="${(py + 4).toFixed(1)}" fill="#94a3b8" font-size="12" text-anchor="end">${fmtTick(y)}</text>`;
+  }
+  if (opts.xLabel) out += `<text x="${W - padR}" y="${padT - 8}" fill="#cbd5e1" font-size="11" text-anchor="end">${opts.xLabel}</text>`;
+  if (opts.yLabel) out += `<text x="${padL + 6}" y="${padT - 8}" fill="#cbd5e1" font-size="11">${opts.yLabel}</text>`;
+
+  const makePath = f => {
+    let d = '', pen = false;
+    for (let i = 0; i <= 420; i++) {
+      const x = xMin + (i / 420) * (xMax - xMin);
+      const y = f(x);
+      if (!isFinite(y) || y < yMin || y > yMax) { pen = false; continue; }
+      d += (pen ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(y).toFixed(1) + ' ';
+      pen = true;
+    }
+    return d;
+  };
+
+  if (opts.target) {
+    const t = opts.target;
+    out += `<path d="${makePath(x => t.a * x * x + t.b * x + t.c)}" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.85"/>`;
+  }
+  const fCur = x => problem.a * x * x + problem.b * x + problem.c;
+  out += `<path d="${makePath(fCur)}" fill="none" stroke="${opts.curveColor || '#fbbf24'}" stroke-width="3"/>`;
+
+  const feats = problem.features || featuresOf(problem.a, problem.b, problem.c);
+  const dot = (x, y, color, r = 5) => `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="${r}" fill="${color}" stroke="#0f172a" stroke-width="2"/>`;
+
+  if (opts.showVertex) {
+    out += dot(feats.h, feats.k, '#fbbf24');
+    if (opts.vertexLabel) out += `<text x="${(sx(feats.h) + 9).toFixed(1)}" y="${(sy(feats.k) - 9).toFixed(1)}" fill="#fde68a" font-size="12" font-weight="bold">${opts.vertexLabel}</text>`;
+  }
+  if (opts.showYInt) {
+    out += dot(0, feats.yInt, '#22d3ee');
+    out += `<text x="${(sx(0) + 8).toFixed(1)}" y="${(sy(feats.yInt) + 15).toFixed(1)}" fill="#67e8f9" font-size="12">(0, ${feats.yInt})</text>`;
+  }
+  if (opts.showRoots && feats.roots.length) {
+    feats.roots.forEach(r => {
+      out += dot(r, 0, '#34d399');
+      out += `<text x="${sx(r).toFixed(1)}" y="${(sy(0) + 19).toFixed(1)}" fill="#6ee7b7" font-size="12" text-anchor="middle">${fmtNum(r)}</text>`;
+    });
+  }
+  if (opts.showAnchor) {
+    const ax = feats.h + 1, ay = feats.k + problem.a;
+    out += dot(ax, ay, '#f472b6');
+    out += `<text x="${(sx(ax) + 9).toFixed(1)}" y="${(sy(ay) - 9).toFixed(1)}" fill="#f9a8d4" font-size="12" font-weight="bold">P (${fmtNum(ax)}, ${fmtNum(ay)})</text>`;
+  }
+
+  svgEl.innerHTML = out;
+}
+
+// =====================================================================
+// ============ NAV / STAGE SWITCHING ==================================
+// =====================================================================
+function buildNav() {
+  const nav = document.getElementById('stage-nav');
+  nav.innerHTML = STAGE_LABELS.map((label, i) => {
+    const locked = i > state.unlocked;
+    const active = i === state.current;
+    return `<button onclick="showStage(${i})" ${locked ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-xs font-bold ${locked ? 'bg-slate-900 text-slate-600 cursor-not-allowed' : active ? 'bg-purple-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-purple-300'} transition">${locked ? '🔒 ' : ''}${label}</button>`;
+  }).join('') +
+  `<a href="index.html" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">Portal</a>
+   <a href="graphing.html" target="_blank" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">Calculator</a>`;
+}
+
+function showStage(idx) {
+  if (idx > state.unlocked) return;
+  state.current = idx;
+  const c = document.getElementById('stage-container');
+  c.innerHTML = renderStage(idx);
+  if (window.lucide) lucide.createIcons();
+  initStage(idx);
+  buildNav();
+  renderMathIn(c);
+  saveState();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderStage(idx) {
+  if (idx === 0) return renderStage1();
+  if (idx === 1) return renderStage2();
+  if (idx === 2) return renderStage3();
+  return renderStage4();
+}
+function initStage(idx) {
+  if (idx === 0) initStage1();
+  else if (idx === 1) initStage2();
+  else if (idx === 2) initStage3();
+  else if (idx === 3) initStage4();
+}
+
+function renderStageComplete(idx) {
+  const nextIdx = idx + 1;
+  const hasNext = nextIdx < 4;
+  return `
+  <section class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-8 text-center space-y-4 animate-pop">
+    <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/30 border-2 border-emerald-400 flex items-center justify-center text-3xl">${hasNext ? '🎉' : '🏆'}</div>
+    <h2 class="text-xl font-bold text-emerald-300">Stage ${idx + 1} Complete!</h2>
+    <p class="text-sm text-slate-300">${hasNext ? `Stage ${idx + 2} is unlocked.` : 'You have completed the Quadratics III lab!'}</p>
+    ${hasNext
+      ? `<button type="button" onclick="showStage(${nextIdx})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Continue to Stage ${idx + 2} →</button>`
+      : `<a href="index.html" class="inline-block bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Return to Portal</a>`}
+  </section>`;
+}
+
+function completeStage(idx) {
+  state.progress[idx] = TARGETS[idx];
+  if (idx < 3) {
+    state.unlocked = Math.max(state.unlocked, idx + 1);
+    buildNav();
+  }
+  confettiPop();
+  saveState();
+  showStage(idx);
+}
+
+// =====================================================================
+// ============ STAGE 1 — READ THE FORM ================================
+// =====================================================================
+const S1_FORMS = ['standard', 'factored', 'vertex', 'standard'];
+
+function ensureS1Problem() {
+  if (s1.problem) return;
+  const idx = Math.min(state.progress[0], S1_FORMS.length - 1);
+  const form = S1_FORMS[idx];
+  if (form === 'standard') s1.problem = idx === 3 ? genNoRootsStandard() : genStandardProblem();
+  else if (form === 'factored') s1.problem = genFactoredProblem();
+  else s1.problem = genVertexProblem();
+  s1.done = { opens: false, vertex: false, yInt: false, roots: false };
+  s1.completed = false;
+}
+
+function hintFor(p) {
+  if (p.form === 'standard') return 'Standard form y = ax² + bx + c: the y-intercept is c. The vertex x is −b/(2a). Factor or use the formula for x-intercepts.';
+  if (p.form === 'factored') return 'Factored form y = a(x − r₁)(x − r₂): the brackets give the x-intercepts (careful with signs). Vertex x is halfway between the roots. y-intercept: put x = 0.';
+  return 'Vertex form y = a(x − h)² + k: the vertex is (h, k). y-intercept: put x = 0. x-intercepts: solve (x − h)² = −k/a, or say "none" if the right side is negative.';
+}
+function vertexHintFor(p) {
+  if (p.form === 'standard') return 'Vertex x = −b/(2a); plug that x back in to get y.';
+  if (p.form === 'factored') return 'Vertex x is halfway between the roots; plug it in.';
+  return 'Read (h, k) straight from the vertex form.';
+}
+
+function renderStage1() {
+  if (state.progress[0] >= TARGETS[0]) return renderStageComplete(0);
+  ensureS1Problem();
+  const p = s1.problem;
+  const feats = p.features;
+  const done = s1.done;
+  const formBadge = p.form === 'standard' ? 'Standard form' : p.form === 'factored' ? 'Factored form' : 'Vertex form';
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 1 of 4 • Reading the Form</span>
+        <h2 class="text-xl font-bold text-white">Identify the Key Features</h2>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">${state.progress[0]} / ${TARGETS[0]}</span>
+    </div>
+
+    <p class="text-sm text-slate-300">Each equation is written in a different form. Use what you know to find the key features — then check each one.</p>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-purple-500/10 text-purple-300 border border-purple-500/30">${formBadge}</span>
+        <button type="button" onclick="s1ToggleHint()" class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2.5 py-1 rounded-lg">Hint</button>
+      </div>
+      <div class="text-center text-2xl text-white">${katexHtml(p.eqLatex)}</div>
+      <div id="s1-hint" class="hidden text-xs text-slate-300 bg-slate-900 border border-slate-800 rounded-lg p-3">${hintFor(p)}</div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">Opens</span>
+            <span id="s1-opens-status" class="text-[11px] font-bold text-emerald-400">${done.opens ? '✓' : ''}</span>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="s1CheckOpens('up')" ${done.opens ? 'disabled' : ''} class="flex-1 ${done.opens && feats.opens === 'up' ? 'bg-emerald-600 text-white' : 'bg-slate-800 hover:bg-purple-600 text-slate-200'} text-xs font-bold py-1.5 rounded-lg border border-slate-700">Up ↑</button>
+            <button type="button" onclick="s1CheckOpens('down')" ${done.opens ? 'disabled' : ''} class="flex-1 ${done.opens && feats.opens === 'down' ? 'bg-emerald-600 text-white' : 'bg-slate-800 hover:bg-purple-600 text-slate-200'} text-xs font-bold py-1.5 rounded-lg border border-slate-700">Down ↓</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">Vertex (h, k)</span>
+            <span id="s1-vertex-status" class="text-[11px] font-bold text-emerald-400">${done.vertex ? '✓' : ''}</span>
+          </div>
+          <div class="flex items-center gap-2 font-mono text-sm">
+            <span class="text-slate-400">h =</span>
+            <input id="s1-vh" type="text" ${done.vertex ? 'disabled' : ''} value="${done.vertex ? feats.h : ''}" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center text-white">
+            <span class="text-slate-400">k =</span>
+            <input id="s1-vk" type="text" ${done.vertex ? 'disabled' : ''} value="${done.vertex ? feats.k : ''}" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center text-white">
+            <button type="button" onclick="s1CheckVertex()" ${done.vertex ? 'disabled' : ''} class="ml-auto bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Check</button>
+          </div>
+          <div id="s1-vertex-fb" class="text-[11px] text-rose-400 hidden"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">y-intercept (0, c)</span>
+            <span id="s1-yint-status" class="text-[11px] font-bold text-emerald-400">${done.yInt ? '✓' : ''}</span>
+          </div>
+          <div class="flex items-center gap-2 font-mono text-sm">
+            <span class="text-slate-400">c =</span>
+            <input id="s1-yint" type="text" ${done.yInt ? 'disabled' : ''} value="${done.yInt ? feats.yInt : ''}" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center text-white">
+            <button type="button" onclick="s1CheckYInt()" ${done.yInt ? 'disabled' : ''} class="ml-auto bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Check</button>
+          </div>
+          <div id="s1-yint-fb" class="text-[11px] text-rose-400 hidden"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">x-intercepts</span>
+            <span id="s1-roots-status" class="text-[11px] font-bold text-emerald-400">${done.roots ? '✓' : ''}</span>
+          </div>
+          <div class="flex items-center gap-2 text-sm">
+            <input id="s1-roots" type="text" ${done.roots ? 'disabled' : ''} value="${done.roots ? (feats.roots.length ? feats.roots.join(', ') : 'none') : ''}" placeholder="e.g. 2, 5 or none" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center font-mono text-white text-xs">
+            <button type="button" onclick="s1CheckRoots()" ${done.roots ? 'disabled' : ''} class="bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Check</button>
+          </div>
+          <div id="s1-roots-fb" class="text-[11px] text-rose-400 hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s1-graph-wrap" class="${s1.completed ? '' : 'hidden'}">
+      <svg id="s1-graph" viewBox="0 0 520 400" class="w-full h-80 shape-box"></svg>
+    </div>
+
+    <div id="s1-next-wrap" class="${s1.completed ? '' : 'hidden'} text-center">
+      <button type="button" onclick="s1Next()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-6 py-2 rounded-xl text-sm">Next problem →</button>
+    </div>
+  </section>`;
+}
+
+function initStage1() {
+  if (s1.completed) {
+    const svg = document.getElementById('s1-graph');
+    if (svg) drawParabolaSVG(svg, s1.problem, {
+      showVertex: true, showYInt: true, showRoots: true,
+      vertexLabel: `V(${fmtNum(s1.problem.features.h)}, ${fmtNum(s1.problem.features.k)})`,
+      xLabel: 'x', yLabel: 'y'
+    });
+  }
+}
+
+function s1ToggleHint() { document.getElementById('s1-hint')?.classList.toggle('hidden'); }
+
+function s1SetStatus(id, ok) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = ok ? '✓' : '✗';
+  el.className = `text-[11px] font-bold ${ok ? 'text-emerald-400' : 'text-rose-400'}`;
+}
+function s1ShowFb(id, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function s1CheckOpens(val) {
+  if (s1.completed) return;
+  const ok = val === s1.problem.features.opens;
+  if (ok) { s1.done.opens = true; s1SetStatus('s1-opens-status', true); }
+  else { s1SetStatus('s1-opens-status', false); registerWrong(); }
+  s1MaybeFinish();
+}
+
+function s1CheckVertex() {
+  if (s1.completed) return;
+  const h = numVal(document.getElementById('s1-vh')?.value);
+  const k = numVal(document.getElementById('s1-vk')?.value);
+  const f = s1.problem.features;
+  const ok = isFinite(h) && isFinite(k) && Math.abs(h - f.h) < 0.02 && Math.abs(k - f.k) < 0.02;
+  if (ok) { s1.done.vertex = true; s1SetStatus('s1-vertex-status', true); }
+  else {
+    s1SetStatus('s1-vertex-status', false);
+    s1ShowFb('s1-vertex-fb', vertexHintFor(s1.problem));
+    registerWrong();
+  }
+  s1MaybeFinish();
+}
+
+function s1CheckYInt() {
+  if (s1.completed) return;
+  const c = numVal(document.getElementById('s1-yint')?.value);
+  const ok = isFinite(c) && Math.abs(c - s1.problem.features.yInt) < 0.02;
+  if (ok) { s1.done.yInt = true; s1SetStatus('s1-yint-status', true); }
+  else {
+    s1SetStatus('s1-yint-status', false);
+    s1ShowFb('s1-yint-fb', 'Put x = 0 in the equation.');
+    registerWrong();
+  }
+  s1MaybeFinish();
+}
+
+function parseRootsInput(raw) {
+  const s = String(raw || '').toLowerCase().trim();
+  if (!s) return null;
+  if (/\b(none|no)\b/.test(s) || /no real/.test(s) || /no roots/.test(s)) return { none: true };
+  const nums = (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  if (!nums.length) return null;
+  return { nums: nums.sort((a, b) => a - b) };
+}
+
+function s1CheckRoots() {
+  if (s1.completed) return;
+  const raw = document.getElementById('s1-roots')?.value || '';
+  const f = s1.problem.features;
+  const parsed = parseRootsInput(raw);
+  let ok = false;
+  if (parsed) {
+    if (parsed.none) ok = f.roots.length === 0;
+    else if (f.roots.length > 0 && parsed.nums.length === f.roots.length) {
+      ok = f.roots.every((r, i) => Math.abs(parsed.nums[i] - r) < 0.05);
+    }
+  }
+  if (ok) { s1.done.roots = true; s1SetStatus('s1-roots-status', true); }
+  else {
+    s1SetStatus('s1-roots-status', false);
+    s1ShowFb('s1-roots-fb', s1.problem.form === 'factored' ? 'Set each bracket equal to zero — check the signs.' : 'Solve y = 0 (factor, formula, or use the square root). Type "none" if there are no real roots.');
+    registerWrong();
+  }
+  s1MaybeFinish();
+}
+
+function s1MaybeFinish() {
+  const d = s1.done;
+  if (d.opens && d.vertex && d.yInt && d.roots && !s1.completed) {
+    s1.completed = true;
+    registerSolved();
+    confettiPop();
+    showStage(0);
+  }
+}
+
+function s1Next() {
+  state.progress[0]++;
+  if (state.progress[0] >= TARGETS[0]) { completeStage(0); return; }
+  s1.problem = null;
+  s1.completed = false;
+  ensureS1Problem();
+  showStage(0);
+}
+
+// =====================================================================
+// ============ STAGE 2 — BUILD IT =====================================
+// =====================================================================
+function ensureS2Problem() {
+  if (s2.problem) return;
+  s2.problem = genProblemForS2();
+  s2.a = 1; s2.h = 0; s2.k = 0;
+  s2.solved = false;
+}
+
+function renderStage2() {
+  if (state.progress[1] >= TARGETS[1]) return renderStageComplete(1);
+  ensureS2Problem();
+  const p = s2.problem;
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 2 of 4 • Build It</span>
+        <h2 class="text-xl font-bold text-white">Match the Parabola</h2>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">${state.progress[1]} / ${TARGETS[1]}</span>
+    </div>
+    <p class="text-sm text-slate-300">Adjust a, h and k so your parabola (solid) matches the target (dashed). This works in vertex form: y = a(x − h)² + k.</p>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1 text-center">
+      <div class="text-[11px] text-slate-400">Target equation</div>
+      <div class="text-2xl text-white">${katexHtml(p.eqLatex)}</div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+        <label class="block text-xs">a = <span id="s2-a-v" class="font-mono text-purple-300">${s2.a}</span>
+          <select id="s2-a" onchange="s2Slider('a', this.value)" ${s2.solved ? 'disabled' : ''} class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-sm">
+            ${[-3, -2, -1, -0.5, 0.5, 1, 2, 3].map(v => `<option value="${v}" ${Math.abs(s2.a - v) < 1e-9 ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </label>
+        <label class="block text-xs">h = <span id="s2-h-v" class="font-mono text-purple-300">${s2.h}</span>
+          <input id="s2-h" type="range" min="-6" max="6" step="0.5" value="${s2.h}" oninput="s2Slider('h', this.value)" ${s2.solved ? 'disabled' : ''} class="w-full">
+        </label>
+        <label class="block text-xs">k = <span id="s2-k-v" class="font-mono text-purple-300">${s2.k}</span>
+          <input id="s2-k" type="range" min="-10" max="10" step="0.5" value="${s2.k}" oninput="s2Slider('k', this.value)" ${s2.solved ? 'disabled' : ''} class="w-full">
+        </label>
+        <div class="pt-2">
+          ${s2.solved
+            ? `<div class="text-sm font-bold text-emerald-400">✓ Matched! The parabolas line up.</div>
+               <button type="button" onclick="s2Next()" class="mt-2 w-full bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-xl text-sm">Next problem →</button>`
+            : `<button type="button" onclick="s2Check()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-xl text-sm">Check match</button>
+               <div id="s2-fb" class="mt-2 text-xs font-semibold text-rose-400"></div>`}
+        </div>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+        <svg id="s2-graph" viewBox="0 0 520 400" class="w-full h-80"></svg>
+      </div>
+    </div>
+  </section>`;
+}
+
+function initStage2() { s2Draw(); }
+
+function s2Slider(key, val) {
+  s2[key] = Number(val);
+  const vEl = document.getElementById(`s2-${key}-v`);
+  if (vEl) vEl.textContent = s2[key];
+  s2Draw();
+}
+
+function s2Draw() {
+  const svg = document.getElementById('s2-graph');
+  if (!svg) return;
+  const p = s2.problem;
+  const target = { a: p.a, b: p.b, c: p.c };
+  const student = { a: s2.a, b: -2 * s2.a * s2.h, c: s2.a * s2.h * s2.h + s2.k };
+  student.features = featuresOf(student.a, student.b, student.c);
+  drawParabolaSVG(svg, student, { target, curveColor: '#fbbf24', xLabel: 'x', yLabel: 'y' });
+}
+
+function s2Check() {
+  if (s2.solved) return;
+  const p = s2.problem;
+  const hT = -p.b / (2 * p.a);
+  const kT = p.a * hT * hT + p.b * hT + p.c;
+  const ok = Math.abs(s2.a - p.a) < 0.01 && Math.abs(s2.h - hT) < 0.01 && Math.abs(s2.k - kT) < 0.01;
+  if (ok) {
+    s2.solved = true;
+    registerSolved();
+    confettiPop();
+    showStage(1);
+  } else {
+    const fb = document.getElementById('s2-fb');
+    if (fb) fb.textContent = 'Not quite — check the vertex (h, k) from the equation and the sign/size of a.';
+    registerWrong();
+  }
+}
+
+function s2Next() {
+  state.progress[1]++;
+  if (state.progress[1] >= TARGETS[1]) { completeStage(1); return; }
+  s2.problem = null;
+  s2.solved = false;
+  ensureS2Problem();
+  showStage(1);
+}
+
+// =====================================================================
+// ============ STAGE 3 — GRAPH → EQUATION =============================
+// =====================================================================
+function ensureS3Problem() {
+  if (s3.problem) return;
+  s3.problem = genProblem();
+  s3.solved = false;
+}
+
+function renderStage3() {
+  if (state.progress[2] >= TARGETS[2]) return renderStageComplete(2);
+  ensureS3Problem();
+  const p = s3.problem;
+  const h = -p.b / (2 * p.a);
+  const k = p.features.k;
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 3 of 4 • Graph → Equation</span>
+        <h2 class="text-xl font-bold text-white">Write the Equation from the Graph</h2>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">${state.progress[2]} / ${TARGETS[2]}</span>
+    </div>
+    <p class="text-sm text-slate-300">This is the parabola. Write its equation in vertex form y = a(x − h)² + k. Read the vertex from the graph; use the point P to find a.</p>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+      <svg id="s3-graph" viewBox="0 0 520 400" class="w-full h-80"></svg>
+    </div>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="text-sm font-bold text-cyan-300">y = a(x − h)² + k</div>
+      <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
+        <span class="text-slate-300">a =</span>
+        <input id="s3-a" type="text" ${s3.solved ? 'disabled' : ''} class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="a">
+        <span class="text-slate-300">h =</span>
+        <input id="s3-h" type="text" ${s3.solved ? 'disabled' : ''} class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="h">
+        <span class="text-slate-300">k =</span>
+        <input id="s3-k" type="text" ${s3.solved ? 'disabled' : ''} class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-center text-white" placeholder="k">
+        ${s3.solved ? '' : `<button type="button" onclick="s3Check()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">Check</button>`}
+      </div>
+      ${s3.solved
+        ? `<div class="text-sm font-bold text-emerald-400">✓ Correct! y = ${p.a === 1 ? '' : p.a === -1 ? '-' : p.a}(x − (${h}))² + ${k}</div>
+           <button type="button" onclick="s3Next()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-xl text-sm">Next problem →</button>`
+        : `<div id="s3-fb" class="text-xs font-semibold text-rose-400"></div>
+           <button type="button" onclick="s3Hint()" class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2.5 py-1 rounded-lg">Hint</button>
+           <div id="s3-hint" class="hidden text-xs text-slate-300 bg-slate-900 border border-slate-800 rounded-lg p-3">The vertex is (h, k) — read it off the graph. The point P is one step right of the vertex: (h + 1, k + a). So a = y_P − k.</div>`}
+    </div>
+  </section>`;
+}
+
+function initStage3() {
+  const svg = document.getElementById('s3-graph');
+  if (svg) drawParabolaSVG(svg, s3.problem, {
+    showVertex: true, showAnchor: true, curveColor: '#22d3ee',
+    xLabel: 'x', yLabel: 'y'
+  });
+}
+
+function s3Hint() { document.getElementById('s3-hint')?.classList.toggle('hidden'); }
+
+function s3Check() {
+  if (s3.solved) return;
+  const p = s3.problem;
+  const hT = -p.b / (2 * p.a);
+  const kT = p.features.k;
+  const a = numVal(document.getElementById('s3-a')?.value);
+  const h = numVal(document.getElementById('s3-h')?.value);
+  const k = numVal(document.getElementById('s3-k')?.value);
+  const ok = isFinite(a) && isFinite(h) && isFinite(k) &&
+    Math.abs(a - p.a) < 0.01 && Math.abs(h - hT) < 0.01 && Math.abs(k - kT) < 0.01;
+  if (ok) {
+    s3.solved = true;
+    registerSolved();
+    confettiPop();
+    showStage(2);
+  } else {
+    const fb = document.getElementById('s3-fb');
+    if (fb) fb.textContent = 'Not quite — read the vertex (h, k) from the graph and use point P for a.';
+    registerWrong();
+  }
+}
+
+function s3Next() {
+  state.progress[2]++;
+  if (state.progress[2] >= TARGETS[2]) { completeStage(2); return; }
+  s3.problem = null;
+  s3.solved = false;
+  ensureS3Problem();
+  showStage(2);
+}
+
+// =====================================================================
+// ============ STAGE 4 — REAL-LIFE PARABOLAS ==========================
+// =====================================================================
+function genRocket() {
+  const v0 = pick([20, 30, 40]);
+  const h0 = pick([1, 2, 3]);
+  const t = v0 / 10;
+  const h = h0 + v0 * v0 / 20;
+  const land = (v0 + Math.sqrt(v0 * v0 + 20 * h0)) / 10;
+  return {
+    icon: 'rocket', title: 'Model Rocket',
+    story: 'A model rocket is launched straight up from a platform. Its height h (metres) after t seconds is modelled by:',
+    eqLatex: `h(t) = -5t^{2} + ${v0}t + ${h0}`,
+    model: { a: -5, b: v0, c: h0 },
+    domain: [0, land + 0.3],
+    vertex: { x: t, y: h },
+    xLabel: 't (s)', yLabel: 'h (m)',
+    fields: [
+      { label: 'Time to max height (s)', answer: t, tol: 0.05, placeholder: 'time' },
+      { label: 'Maximum height (m)', answer: h, tol: 0.05, placeholder: 'height' }
+    ],
+    hint: 'For h(t) = -5t^2 + bt + c, the vertex is at t = -b/(2a) = b/10; substitute to find the height.'
+  };
+}
+
+function genFence() {
+  const F = pick([24, 32, 40, 48]);
+  const x = F / 4;
+  const area = F * F / 8;
+  return {
+    icon: 'fence', title: 'Garden Fence',
+    story: `A farmer has ${F} m of fencing to build a rectangular garden against a barn wall (only 3 sides). The two equal sides are x metres. The area (m²) is modelled by:`,
+    eqLatex: `A(x) = x(${F} - 2x) = -2x^{2} + ${F}x`,
+    model: { a: -2, b: F, c: 0 },
+    domain: [0, F / 2],
+    vertex: { x, y: area },
+    xLabel: 'x (m)', yLabel: 'Area (m²)',
+    fields: [
+      { label: 'Width x for max area (m)', answer: x, tol: 0.05, placeholder: 'width' },
+      { label: 'Maximum area (m²)', answer: area, tol: 0.5, placeholder: 'area' }
+    ],
+    hint: `A(x) = -2x² + ${F}x. Vertex at x = -b/(2a) = ${F}/4.`
+  };
+}
+
+function genProduct() {
+  const S = pick([10, 12, 16, 20, 24]);
+  const x = S / 2;
+  const product = S * S / 4;
+  return {
+    icon: 'sigma', title: 'Maximum Product',
+    story: `Two numbers add up to ${S}. When one number is x, their product is modelled by:`,
+    eqLatex: `P(x) = x(${S} - x) = -x^{2} + ${S}x`,
+    model: { a: -1, b: S, c: 0 },
+    domain: [0, S],
+    vertex: { x, y: product },
+    xLabel: 'x', yLabel: 'Product',
+    fields: [
+      { label: 'Each number (they are equal)', answer: x, tol: 0.05, placeholder: 'number' },
+      { label: 'Maximum product', answer: product, tol: 0.5, placeholder: 'product' }
+    ],
+    hint: `P(x) = -x² + ${S}x. Vertex at x = ${S}/2.`
+  };
+}
+
+function ensureS4() {
+  if (s4.problems) return;
+  s4.problems = [genRocket(), genFence(), genProduct()];
+  s4.solved = [false, false, false];
+  s4.peaks = [false, false, false];
+  s4.raw = [['', ''], ['', ''], ['', '']];
+}
+
+function s4SaveRaw(i, j, v) {
+  if (!s4.raw) s4.raw = [['', ''], ['', ''], ['', '']];
+  if (!s4.raw[i]) s4.raw[i] = ['', ''];
+  s4.raw[i][j] = v;
+}
+
+function renderS4Card(pr, i) {
+  const solved = s4.solved[i];
+  const peakFound = s4.peaks[i];
+  const instr = solved
+    ? `✓ Solved — maximum at (${fmtNum(pr.vertex.x)}, ${fmtNum(pr.vertex.y)})`
+    : peakFound
+      ? `✓ Maximum marked at (${fmtNum(pr.vertex.x)}, ${fmtNum(pr.vertex.y)}). Now enter the values.`
+      : 'Click the highest point on the curve to mark the maximum.';
+  return `
+  <div class="bg-slate-950 border ${solved ? 'border-emerald-500/50' : 'border-slate-800'} rounded-xl p-4 space-y-3">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 flex items-center justify-center flex-shrink-0"><i data-lucide="${pr.icon}" class="w-5 h-5"></i></div>
+      <div class="flex-1">
+        <h4 class="text-base font-bold text-white">${pr.title}</h4>
+        <p class="text-sm text-slate-300 mt-1 leading-relaxed">${pr.story}</p>
+        <div class="text-center text-lg text-white mt-2">${katexHtml(pr.eqLatex)}</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div class="bg-slate-900/60 rounded-lg p-3">
+        <svg id="s4-graph-${i}" viewBox="0 0 520 420" class="w-full h-64 shape-box ${solved || peakFound ? '' : 'cursor-crosshair'}"></svg>
+        <p id="s4-graph-instr-${i}" class="mt-2 text-xs ${solved || peakFound ? 'text-emerald-300 font-semibold' : 'text-slate-400'}">${instr}</p>
+      </div>
+      <div class="bg-slate-900/60 rounded-lg p-3 space-y-2">
+        ${pr.fields.map((f, j) => `
+          <div class="flex flex-wrap items-center gap-2 text-sm">
+            <label class="text-slate-300">${f.label}</label>
+            <input id="s4-${i}-${j}" type="text" ${solved ? 'disabled' : ''} oninput="s4SaveRaw(${i}, ${j}, this.value)" value="${solved ? f.answer : (s4.raw?.[i]?.[j] || '')}" class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 font-mono text-white text-sm" placeholder="${f.placeholder || ''}">
+          </div>`).join('')}
+        ${solved
+          ? `<div class="text-xs font-bold text-emerald-400 pt-1">✓ Solved</div>`
+          : `<button type="button" onclick="s4Check(${i})" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm mt-1">Check</button>`}
+        <div id="s4-fb-${i}" class="text-xs font-semibold text-rose-400"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderStage4() {
+  if (state.progress[3] >= TARGETS[3]) return renderStageComplete(3);
+  ensureS4();
+  const doneCount = s4.solved.filter(Boolean).length;
+  return `
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 animate-pop">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Stage 4 of 4 • Real-Life Parabolas</span>
+        <h2 class="text-xl font-bold text-white">Parabolas in the Real World</h2>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">${doneCount} / 3</span>
+    </div>
+    <p class="text-sm text-slate-300">Each model is a parabola. Click the highest point on the graph to mark the maximum, then read off the coordinates and fill in the answers.</p>
+    <div class="space-y-4">
+      ${s4.problems.map((pr, i) => renderS4Card(pr, i)).join('')}
+    </div>
+  </section>`;
+}
+
+function initStage4() {
+  if (!s4.problems) return;
+  s4.problems.forEach((pr, i) => s4Draw(i));
+}
+
+function s4Draw(i) {
+  const svg = document.getElementById(`s4-graph-${i}`);
+  if (!svg) return;
+  const pr = s4.problems[i];
+  const problem = { a: pr.model.a, b: pr.model.b, c: pr.model.c };
+  problem.features = featuresOf(problem.a, problem.b, problem.c);
+  const found = s4.peaks[i];
+  drawParabolaSVG(svg, problem, {
+    domain: pr.domain,
+    curveColor: found ? '#34d399' : '#fbbf24',
+    showVertex: found,
+    vertexLabel: found ? `Max (${fmtNum(pr.vertex.x)}, ${fmtNum(pr.vertex.y)})` : '',
+    xLabel: pr.xLabel, yLabel: pr.yLabel
+  });
+  svg.onclick = ev => s4GraphClick(ev, i, svg);
+}
+
+function s4GraphClick(ev, i, svg) {
+  if (s4.solved[i] || s4.peaks[i]) return;
+  const pr = s4.problems[i];
+  const map = svg._map;
+  if (!map) return;
+  let vx, vy;
+  try {
+    const pt = svg.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    vx = loc.x; vy = loc.y;
+  } catch (e) { return; }
+  const px = map.sx(pr.vertex.x);
+  const py = map.sy(pr.vertex.y);
+  const dist = Math.hypot(vx - px, vy - py);
+  const fb = document.getElementById(`s4-fb-${i}`);
+  if (dist <= 45) {
+    s4.peaks[i] = true;
+    if (fb) { fb.className = 'text-xs font-semibold text-emerald-400'; fb.textContent = '✓ You found the maximum! Now enter the coordinates.'; }
+    const instr = document.getElementById(`s4-graph-instr-${i}`);
+    if (instr) {
+      instr.textContent = `✓ Maximum marked at (${fmtNum(pr.vertex.x)}, ${fmtNum(pr.vertex.y)}). Now enter the values.`;
+      instr.className = 'mt-2 text-xs text-emerald-300 font-semibold';
+    }
+    svg.classList.remove('cursor-crosshair');
+    s4Draw(i);
+  } else {
+    if (fb) { fb.className = 'text-xs font-semibold text-amber-400'; fb.textContent = 'Not quite — look for the highest point on the curve.'; }
+  }
+}
+
+function s4Check(i) {
+  if (s4.solved[i]) return;
+  const pr = s4.problems[i];
+  const fb = document.getElementById(`s4-fb-${i}`);
+  if (!s4.peaks[i]) {
+    if (fb) { fb.className = 'text-xs font-semibold text-amber-400'; fb.textContent = 'First click the highest point on the graph to mark the maximum.'; }
+    return;
+  }
+  let ok = true;
+  pr.fields.forEach((f, j) => {
+    const v = numVal(document.getElementById(`s4-${i}-${j}`)?.value);
+    if (!isFinite(v) || Math.abs(v - f.answer) > (f.tol ?? 0.05)) ok = false;
+  });
+  if (ok) {
+    s4.solved[i] = true;
+    registerSolved();
+    if (s4.solved.every(Boolean)) {
+      completeStage(3);
+    } else {
+      confettiPop();
+      showStage(3);
+    }
+  } else {
+    if (fb) { fb.className = 'text-xs font-semibold text-rose-400'; fb.textContent = 'Not quite — ' + pr.hint; }
+  }
+}
+
+// =====================================================================
+// ============ REFLECTIONS ============================================
+// =====================================================================
+const REFLECTION_POOL = [
+  { id: 'vertex', prompt: 'In vertex form y = a(x − h)² + k, why is the vertex at (h, k)? Explain in your own words.', keywords: ['vertex', 'h', 'k', 'shift', 'opposite', 'inside', 'zero'] },
+  { id: 'sign', prompt: 'How does the sign of a change the graph of a parabola?', keywords: ['up', 'down', 'open', 'reflect', 'negative', 'positive'] },
+  { id: 'factored', prompt: 'Which form makes it easiest to find the x-intercepts, and why?', keywords: ['factor', 'root', 'zero', 'intercept', 'bracket', 'product'] },
+  { id: 'mistake', prompt: 'A student writes y = (x − 3)(x + 5) and says the intercepts are at 3 and −5. Is the student correct? Explain.', keywords: ['no', 'wrong', 'opposite', 'sign', '3', '-5', '5', '-3', 'zero'] },
+  { id: 'yint', prompt: 'Why does the y-intercept come directly from c in standard form y = ax² + bx + c?', keywords: ['x=0', 'zero', 'c', 'substitute', 'plug', 'y-intercept'] },
+  { id: 'axis', prompt: 'Why is the axis of symmetry at x = −b/(2a)?', keywords: ['midpoint', 'roots', 'symmetry', 'halfway', 'formula', 'equal'] },
+  { id: 'disc', prompt: 'How can you tell from an equation how many x-intercepts a parabola has?', keywords: ['discriminant', 'b²', '4ac', 'positive', 'negative', 'zero', 'two', 'none'] },
+  { id: 'rocket', prompt: 'In a real-life rocket problem, what does the vertex represent?', keywords: ['max', 'height', 'time', 'peak', 'vertex', 'highest'] },
+  { id: 'process', prompt: 'Describe the steps you use to graph a quadratic from standard form.', keywords: ['vertex', 'intercept', 'axis', 'factor', 'complete', 'symmetry', 'plot'] },
+  { id: 'midpoint', prompt: 'Why does the vertex sit halfway between the two x-intercepts?', keywords: ['symmetry', 'midpoint', 'halfway', 'equal', 'mirror'] }
+];
+
+let reflectionOpen = false;
+let currentReflection = null;
+
+function openReflection() {
+  if (reflectionOpen) return;
+  reflectionOpen = true;
+  const usedIds = new Set(state.reflections.map(r => r.id));
+  let pool = REFLECTION_POOL.filter(p => !usedIds.has(p.id));
+  if (pool.length === 0) pool = REFLECTION_POOL;
+  currentReflection = pick(pool);
+  document.getElementById('refl-prompt').textContent = currentReflection.prompt;
+  document.getElementById('refl-text').value = '';
+  const fb = document.getElementById('refl-fb');
+  fb.textContent = '';
+  fb.className = 'text-xs font-semibold text-amber-300';
+  document.getElementById('reflection-modal').classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+}
+
+function submitReflection() {
+  if (!currentReflection) return;
+  const txt = document.getElementById('refl-text').value.trim();
+  const fb = document.getElementById('refl-fb');
+  if (txt.length < 25) {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Write a little more — a full sentence or two in your own words.';
+    return;
+  }
+  const l = txt.toLowerCase();
+  const hits = currentReflection.keywords.filter(k => l.includes(k)).length;
+  const pass = hits >= 1 || txt.length >= 80;
+  if (!pass) {
+    fb.className = 'text-xs font-semibold text-amber-400';
+    fb.textContent = 'Mention the key idea in your own words — e.g. ' + currentReflection.keywords.slice(0, 3).join(', ') + '.';
+    return;
+  }
+  state.reflections.push({ id: currentReflection.id, text: txt });
+  saveState();
+  fb.className = 'text-xs font-semibold text-emerald-400';
+  fb.textContent = '✓ Reflection recorded.';
+  closeReflection(true);
+}
+
+function closeReflection(passed) {
+  document.getElementById('reflection-modal').classList.add('hidden');
+  reflectionOpen = false;
+  currentReflection = null;
+  if (passed) confettiPop();
+  saveState();
+}
+
+function registerSolved() {
+  state.solvedSince = (state.solvedSince || 0) + 1;
+  saveState();
+  if (state.solvedSince >= 4) {
+    state.solvedSince = 0;
+    saveState();
+    setTimeout(openReflection, 400);
+  }
+}
+function registerWrong() {
+  saveState();
+}
+
+
+
+// =====================================================================
+// ============ CHAT ===================================================
+// =====================================================================
+function currentProblemContext() {
+  const stage = state.current + 1;
+  let eq = '';
+  if (state.current === 0 && s1.problem) eq = s1.problem.eqLatex;
+  if (state.current === 1 && s2.problem) eq = s2.problem.eqLatex;
+  if (state.current === 2 && s3.problem) eq = s3.problem.eqLatex;
+  return `Stage ${stage}. Current equation: ${eq || 'n/a'}`;
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  const stream = document.getElementById('chat-stream');
+  stream.innerHTML += `<div class="bg-purple-600 text-white p-2.5 rounded-xl text-xs self-end max-w-[85%]">${escapeHtml(msg)}</div>`;
+  const tid = 't-' + Date.now();
+  stream.innerHTML += `<div id="${tid}" class="bg-slate-800 p-2.5 rounded-xl text-xs text-slate-400 animate-pulse">Axiom is thinking...</div>`;
+  stream.scrollTop = stream.scrollHeight;
+  let reply = null;
+  try {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 12000);
+    const res = await fetch(BACKEND_URL + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({
+        message: msg,
+        student_id: 'quadratics-graphing-lab',
+        problem_text: currentProblemContext()
+      })
+    });
+    if (res.ok) {
+      const d = await res.json();
+      reply = d.reply || d.response || d.message;
+    }
+  } catch (e) {}
+  document.getElementById(tid)?.remove();
+  if (!reply) {
+    reply = 'Think about what each form shows directly: vertex form gives (h, k), factored form gives the x-intercepts, and standard form gives the y-intercept c. What do you notice?';
+  }
+  stream.innerHTML += `<div class="bg-slate-800 border border-slate-700 text-slate-200 p-2.5 rounded-xl text-xs"><span class="text-[10px] font-bold text-purple-400 block">Axiom AI</span>${reply}</div>`;
+  stream.scrollTop = stream.scrollHeight;
+}
+
+// =====================================================================
+// ============ RESET / LOAD ===========================================
+// =====================================================================
+function startFresh() {
+  if (!confirm('Start fresh? This clears your progress and reflections.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = { unlocked: 0, current: 0, progress: [0, 0, 0, 0], reflections: [], solvedSince: 0, wrongStreak: 0, nextReflectAt: 2 };
+  s1 = { problem: null, done: { opens: false, vertex: false, yInt: false, roots: false }, completed: false };
+  s2 = { problem: null, a: 1, h: 0, k: 0, solved: false };
+  s3 = { problem: null, solved: false };
+  s4 = { problems: null, solved: [] };
+  buildNav();
+  showStage(0);
+}
+
+window.addEventListener('load', () => {
+  loadState();
+  if (typeof state.nextReflectAt !== 'number') state.nextReflectAt = 2;
+  buildNav();
+  showStage(Math.min(state.current || 0, state.unlocked || 0));
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mystic Escape Room - The Equation Lock</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cinzel', serif; overflow: hidden; background: #050510; }
+        
+        /* ============ INTRO SCREEN ============ */
+        #intro-screen {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at 50% 40%, #1a1a3a 0%, #0a0a1a 45%, #050510 100%);
+            z-index: 2000;
+            display: flex; justify-content: center; align-items: center;
+            overflow-y: auto;
+        }
+        #intro-stars {
+            position: absolute; inset: 0; pointer-events: none;
+            background-image:
+                radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+                radial-gradient(1px 1px at 60% 70%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 80% 20%, #ffd700, transparent),
+                radial-gradient(1px 1px at 40% 80%, #fff, transparent),
+                radial-gradient(1px 1px at 90% 50%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 10% 60%, #88aaff, transparent),
+                radial-gradient(1px 1px at 35% 15%, #fff, transparent),
+                radial-gradient(1px 1px at 70% 90%, #ffd700, transparent);
+            background-size: 100% 100%;
+            animation: twinkle 4s ease-in-out infinite alternate;
+        }
+        @keyframes twinkle { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+        
+        .intro-content {
+            position: relative; text-align: center;
+            max-width: 820px; padding: 45px;
+            background: rgba(10, 8, 30, 0.75);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            border: 2px solid rgba(255, 215, 0, 0.4);
+            box-shadow: 0 0 80px rgba(255, 215, 0, 0.15), inset 0 0 60px rgba(100, 50, 200, 0.1);
+            margin: 20px;
+        }
+        .intro-title {
+            font-size: 52px; font-weight: 900; letter-spacing: 4px;
+            background: linear-gradient(135deg, #fff3a0, #ffd700, #ff8c00);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            margin-bottom: 8px; filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5));
+        }
+        .intro-subtitle {
+            font-family: 'Crimson Text', serif; font-style: italic;
+            font-size: 22px; color: #ccbbff; letter-spacing: 3px; margin-bottom: 25px;
+        }
+        .intro-story {
+            font-family: 'Crimson Text', serif; font-size: 17px;
+            color: #ddd; line-height: 1.7; margin-bottom: 30px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+        .feature-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px; margin: 30px 0; text-align: left;
+        }
+        .feature-card {
+            background: rgba(255,255,255,0.04);
+            padding: 16px; border-radius: 12px;
+            border-left: 3px solid #ffd700;
+            transition: transform 0.2s, background 0.2s;
+        }
+        .feature-card:hover { transform: translateY(-3px); background: rgba(255,215,0,0.08); }
+        .feature-card h4 { color: #ffd700; margin-bottom: 6px; font-size: 14px; letter-spacing: 1px; }
+        .feature-card p { font-size: 12px; color: #aaa; font-family: 'Crimson Text', serif; }
+        
+        .intro-buttons { display: flex; gap: 16px; justify-content: center; margin-top: 25px; flex-wrap: wrap; }
+        .intro-btn {
+            padding: 14px 34px; font-size: 16px; letter-spacing: 2px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            border: none; border-radius: 50px; color: #1a0a2a;
+            font-weight: 700; cursor: pointer; font-family: 'Cinzel', serif;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px 25px rgba(255, 165, 0, 0.4);
+        }
+        .intro-btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 35px rgba(255, 165, 0, 0.6); }
+        .intro-btn.secondary {
+            background: transparent; border: 2px solid #ffd700; color: #ffd700;
+            box-shadow: 0 0 20px rgba(255,215,0,0.2);
+        }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        
+        /* ============ GAME UI ============ */
+        #game-container { display: none; position: fixed; inset: 0; }
+        
+        #screen-effects {
+            position: fixed; inset: 0; pointer-events: none; z-index: 900;
+        }
+        .flash-overlay {
+            position: absolute; inset: 0; opacity: 0;
+            transition: opacity 0.15s;
+        }
+        
+        .game-title {
+            position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(26,10,42,0.95), rgba(42,26,58,0.95));
+            padding: 10px 28px; border-radius: 40px;
+            border: 2px solid #ffd700; z-index: 200; text-align: center;
+            pointer-events: none; white-space: nowrap;
+            box-shadow: 0 0 30px rgba(255,215,0,0.3);
+        }
+        .game-title h1 { margin: 0; font-size: 18px; color: #ffd700; letter-spacing: 3px; }
+        .game-title p { margin: 3px 0 0; font-size: 10px; color: #ccbbff; letter-spacing: 2px; }
+        
+        .stats-panel {
+            position: absolute; top: 18px; right: 18px;
+            background: rgba(0,0,0,0.75); backdrop-filter: blur(15px);
+            padding: 14px 20px; border-radius: 15px;
+            font-family: 'Courier New', monospace; font-size: 13px;
+            border: 2px solid rgba(255,215,0,0.5);
+            min-width: 230px; z-index: 200;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+        }
+        .stats-panel div { margin: 5px 0; }
+        .stat-label { color: #999; display: inline-block; width: 90px; }
+        .stat-value { color: #ffd700; font-weight: bold; float: right; }
+        
+        .room-info {
+            position: absolute; top: 18px; left: 18px;
+            background: rgba(0,0,0,0.75); backdrop-filter: blur(15px);
+            padding: 12px 20px; border-radius: 30px;
+            font-size: 15px; border: 1px solid rgba(255,215,0,0.5);
+            z-index: 200; letter-spacing: 2px;
+        }
+        .room-name { color: #ffd700; }
+        
+        .room-intro {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(5,5,20,0.95); padding: 35px 45px;
+            border-radius: 20px; border: 3px solid #ffd700;
+            text-align: center; z-index: 500; max-width: 540px;
+            animation: fadeInOut 4.5s forwards; pointer-events: none;
+            box-shadow: 0 0 60px rgba(255,215,0,0.4);
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+            15% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); visibility: hidden; }
+        }
+        .room-intro h2 { color: #ffd700; margin-bottom: 15px; font-size: 30px; letter-spacing: 3px; }
+        .room-intro p { color: #ddd; font-family: 'Crimson Text', serif; font-size: 17px; line-height: 1.6; }
+        
+        .question-panel {
+            position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+            background: rgba(5,5,20,0.92); backdrop-filter: blur(20px);
+            padding: 22px 38px; border-radius: 20px; text-align: center;
+            z-index: 300; border: 2px solid rgba(255,215,0,0.8);
+            min-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+        }
+        .question-text { font-family: 'Courier New', monospace; font-size: 30px; color: #ffd700; margin-bottom: 12px; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
+        .flavor-text { font-family: 'Crimson Text', serif; font-style: italic; font-size: 15px; color: #bbb; margin-bottom: 12px; }
+        .story-text { font-family: 'Crimson Text', serif; font-size: 15px; color: #ddd; margin-bottom: 15px; }
+        
+        .answer-input {
+            font-size: 22px; padding: 12px 20px; width: 190px;
+            text-align: center; background: #0a0a1a;
+            border: 2px solid #ffd700; border-radius: 10px;
+            color: #ffd700; margin-right: 10px; font-family: 'Courier New', monospace;
+        }
+        .answer-input:focus { outline: none; box-shadow: 0 0 25px rgba(255,215,0,0.5); }
+        .submit-btn {
+            font-size: 20px; padding: 12px 28px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            border: none; border-radius: 10px; color: #1a0a2a;
+            font-weight: 700; cursor: pointer; font-family: 'Cinzel', serif;
+            letter-spacing: 2px; transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 20px rgba(255,165,0,0.4);
+        }
+        .submit-btn:hover { transform: scale(1.05); box-shadow: 0 6px 30px rgba(255,165,0,0.6); }
+        
+        .lock-panel {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(5,5,20,0.95); backdrop-filter: blur(20px);
+            padding: 35px; border-radius: 20px;
+            border: 3px solid #ffd700; text-align: center; z-index: 400;
+            min-width: 440px; box-shadow: 0 0 60px rgba(255,215,0,0.4);
+        }
+        .lock-panel h2 { color: #ffd700; margin-bottom: 15px; letter-spacing: 3px; font-size: 24px; }
+        .lock-slots { display: flex; justify-content: center; gap: 22px; margin: 25px 0; }
+        .lock-slot { width: 90px; text-align: center; }
+        .lock-slot label { display: block; color: #aaa; font-size: 11px; margin-bottom: 6px; letter-spacing: 1px; }
+        .lock-input {
+            width: 90px; padding: 14px; font-size: 20px;
+            text-align: center; background: #0a0a1a;
+            border: 2px solid #ffd700; border-radius: 10px;
+            color: #ffd700; font-family: 'Courier New', monospace;
+        }
+        .lock-input:focus { outline: none; box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+        .lock-btn {
+            margin-top: 20px; padding: 14px 34px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            border: none; border-radius: 30px; cursor: pointer;
+            font-weight: 700; font-size: 16px; font-family: 'Cinzel', serif;
+            letter-spacing: 2px; color: #1a0a2a;
+            box-shadow: 0 6px 25px rgba(255,165,0,0.4); transition: transform 0.15s;
+        }
+        .lock-btn:hover { transform: scale(1.05); }
+        .wrong-answer-btn {
+            margin-top: 15px; padding: 10px 22px;
+            background: transparent; border: 1px solid #ff4444;
+            border-radius: 30px; cursor: pointer; color: #ff6666;
+            font-size: 13px; font-family: 'Cinzel', serif; letter-spacing: 1px;
+        }
+        .wrong-answer-btn:hover { background: rgba(255,68,68,0.1); }
+        
+        /* ============ FINAL PUZZLE PANEL ============ */
+        .final-lock-panel {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(5,5,20,0.96); backdrop-filter: blur(20px);
+            padding: 32px 40px; border-radius: 20px;
+            border: 3px solid #ffd700; text-align: center;
+            z-index: 400; min-width: 560px; max-width: 92vw;
+            max-height: 92vh; overflow-y: auto;
+            box-shadow: 0 0 80px rgba(255,215,0,0.5);
+        }
+        .final-lock-panel h2 { color: #ffd700; margin-bottom: 16px; letter-spacing: 3px; }
+        .final-story { font-family: 'Crimson Text', serif; color: #ddd; line-height: 1.7; font-size: 16px; text-align: left; }
+        .final-story p { margin-bottom: 12px; }
+        
+        .artifact-display {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+            margin: 16px 0; padding: 14px;
+            background: rgba(0,0,0,0.5); border-radius: 12px;
+            border: 1px solid rgba(255,215,0,0.35);
+        }
+        .artifact-item {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 10px 6px;
+            background: rgba(255,215,0,0.06); border-radius: 8px;
+            border: 1px solid rgba(255,215,0,0.25);
+        }
+        .artifact-icon { font-size: 26px; line-height: 1; }
+        .artifact-value {
+            font-family: 'Courier New', monospace;
+            color: #ffd700; font-size: 22px; font-weight: bold;
+            margin: 6px 0 2px;
+            text-shadow: 0 0 12px rgba(255,215,0,0.6);
+        }
+        .artifact-name {
+            font-size: 10px; color: #888;
+            letter-spacing: 1.5px; text-transform: uppercase;
+        }
+        
+        .challenge-box {
+            background: rgba(255,215,0,0.07);
+            border: 1px dashed rgba(255,215,0,0.5);
+            border-radius: 10px; padding: 14px 18px; margin: 14px 0;
+            text-align: left; color: #ddd; font-size: 14px; line-height: 1.8;
+        }
+        .challenge-box strong { color: #ffd700; display: block; margin-bottom: 8px; letter-spacing: 1px; }
+        .challenge-box ol { padding-left: 22px; }
+        .challenge-box li { margin-bottom: 4px; }
+        .challenge-formula {
+            font-family: 'Courier New', monospace;
+            color: #ffd700; font-size: 18px; font-weight: bold;
+            text-align: center; padding: 12px; margin-top: 10px;
+            background: rgba(0,0,0,0.5); border-radius: 8px;
+            text-shadow: 0 0 12px rgba(255,215,0,0.5);
+        }
+        .final-question { color: #ffd700; font-size: 18px; margin: 14px 0 10px; font-family: 'Crimson Text', serif; }
+        .final-input {
+            padding: 14px; font-size: 22px; text-align: center;
+            background: #0a0a1a; border: 2px solid #ffd700;
+            border-radius: 10px; color: #ffd700; width: 190px;
+            margin: 8px auto; font-family: 'Courier New', monospace;
+        }
+        .final-input:focus { outline: none; box-shadow: 0 0 25px rgba(255,215,0,0.6); }
+        
+        .notes-panel {
+            position: absolute; bottom: 80px; left: 18px;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+            padding: 16px 20px; border-radius: 15px;
+            max-width: 280px; z-index: 200;
+            border-left: 4px solid #ffd700; cursor: pointer;
+            font-family: 'Courier New', monospace; font-size: 12px;
+        }
+        .notes-panel:hover { background: rgba(0,0,0,0.95); }
+        .notes-title { color: #ffd700; font-weight: bold; margin-bottom: 8px; font-size: 13px; }
+        .notes-text { color: #ccc; line-height: 1.5; }
+        
+        .clue-panel {
+            position: absolute; bottom: 80px; right: 18px;
+            background: rgba(5,5,20,0.95); backdrop-filter: blur(15px);
+            padding: 18px 22px; border-radius: 15px;
+            max-width: 320px; z-index: 200;
+            border-right: 4px solid #ffd700;
+            box-shadow: 0 0 40px rgba(255,215,0,0.3);
+            animation: slideInRight 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .clue-title { color: #ffd700; font-size: 13px; margin-bottom: 6px; letter-spacing: 2px; }
+        .clue-text { color: #ddd; font-family: 'Crimson Text', serif; font-size: 14px; line-height: 1.5; }
+        
+        .flying-object {
+            position: absolute; pointer-events: none; z-index: 600;
+            font-size: 90px; filter: drop-shadow(0 0 30px rgba(255,215,0,0.9));
+        }
+        
+        .hint-btn {
+            position: absolute; bottom: 20px; right: 20px;
+            background: rgba(0,0,0,0.8); border: 2px solid #ffd700;
+            border-radius: 50%; width: 55px; height: 55px;
+            font-size: 26px; text-align: center; line-height: 50px;
+            cursor: pointer; z-index: 200;
+            box-shadow: 0 0 20px rgba(255,215,0,0.3);
+            transition: transform 0.15s;
+        }
+        .hint-btn:hover { transform: scale(1.1); }
+        
+        .inventory-panel {
+            position: absolute; bottom: 20px; left: 18px;
+            background: rgba(0,0,0,0.8); padding: 10px 14px;
+            border-radius: 12px; display: flex; gap: 8px; z-index: 200;
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+        .inventory-slot {
+            width: 46px; height: 46px; background: rgba(255,215,0,0.08);
+            border: 1px solid #ffd700; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; transition: all 0.3s;
+        }
+        .inventory-slot.filled { background: rgba(255,215,0,0.25); box-shadow: 0 0 15px rgba(255,215,0,0.5); }
+        
+        .victory-screen {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at center, #1a0a2a 0%, #0a0a1a 100%);
+            z-index: 1000; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+            animation: fadeIn 1s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .victory-title {
+            font-size: 60px; letter-spacing: 6px;
+            background: linear-gradient(135deg, #fff3a0, #ffd700, #ff8c00);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            margin-bottom: 30px; filter: drop-shadow(0 0 40px rgba(255,215,0,0.8));
+            animation: victoryPop 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes victoryPop {
+            0% { transform: scale(0.3); opacity: 0; }
+            60% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .victory-stats {
+            background: rgba(0,0,0,0.75); padding: 30px 50px;
+            border-radius: 20px; border: 2px solid #ffd700;
+            margin-bottom: 30px; font-size: 18px;
+            box-shadow: 0 0 60px rgba(255,215,0,0.4);
+        }
+        .victory-stats div { margin: 10px 0; font-family: 'Courier New', monospace; }
+    </style>
+</head>
+<body>
+    <div id="intro-screen">
+        <div id="intro-stars"></div>
+        <div class="intro-content">
+            <div class="intro-title">🔐 MYSTIC ESCAPE ROOM 🔐</div>
+            <div class="intro-subtitle">~ The Equation Lock ~</div>
+            <div class="intro-story">
+                You awaken in a forgotten realm, trapped within six mystical chambers. 
+                Each room holds ancient secrets, but the path forward is blocked by 
+                algebraic puzzles. Solve the equations, collect the answers, then 
+                unlock the door by entering them in the correct sequence!
+            </div>
+            <div class="feature-grid">
+                <div class="feature-card"><h4>🏰 6 Mystical Rooms</h4><p>Jungle • Castle • Wizard • Atlantis • Clockwork • Celestial</p></div>
+                <div class="feature-card"><h4>📐 THEMED EQUATIONS</h4><p>Each room's puzzles match the clue you find!</p></div>
+                <div class="feature-card"><h4>🔐 SEQUENCE LOCK</h4><p>Enter your answers in the right order to escape!</p></div>
+                <div class="feature-card"><h4>✨ MAGICAL SCENERY</h4><p>Particles, glowing orbs, and cinematic lighting await!</p></div>
+            </div>
+            <div class="intro-buttons">
+                <button class="intro-btn" id="start-game">🎮 BEGIN YOUR ESCAPE 🎮</button>
+                <button class="intro-btn secondary" id="how-to-play">📖 HOW TO PLAY</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="game-container">
+        <div id="screen-effects">
+            <div class="flash-overlay" id="flash-overlay"></div>
+        </div>
+        
+        <div class="game-title"><h1>🏰 MYSTIC ESCAPE ROOM 🏰</h1><p>⚡ THE EQUATION LOCK ⚡</p></div>
+        
+        <div class="stats-panel">
+            <div><span class="stat-label">⭐ SCORE</span><span class="stat-value" id="score">0</span></div>
+            <div><span class="stat-label">🔓 ROOM</span><span class="stat-value" id="room-num">1</span></div>
+            <div><span class="stat-label">💡 HINTS</span><span class="stat-value" id="hints-used">0</span></div>
+            <div><span class="stat-label">🎒 ITEMS</span><span class="stat-value" id="items-collected">0</span></div>
+            <div><span class="stat-label">📐 LEVEL</span><span class="stat-value" id="difficulty">EASY</span></div>
+            <div><span class="stat-label">🔍 CLUES</span><span class="stat-value" id="clues-found">0</span></div>
+        </div>
+        
+        <div class="room-info"><span class="room-name" id="room-name">🌴 JUNGLE TEMPLE</span></div>
+        
+        <div class="inventory-panel" id="inventory-panel"></div>
+        
+        <div class="hint-btn" id="hint-btn">💡</div>
+        
+        <div class="question-panel" id="question-panel" style="display: none;">
+            <div class="question-text" id="question-text">2x + 5 = 15</div>
+            <div class="flavor-text" id="flavor-text"></div>
+            <div class="story-text" id="story-text">The ancient scroll reveals a mathematical riddle...</div>
+            <div>
+                <input type="number" class="answer-input" id="answer-input" placeholder="?">
+                <button class="submit-btn" id="submit-btn">SUBMIT</button>
+            </div>
+        </div>
+        
+        <div class="lock-panel" id="lock-panel" style="display: none;">
+            <h2>🔐 UNLOCK THE DOOR 🔐</h2>
+            <p style="color:#ddd; margin-bottom:15px; font-family:'Crimson Text',serif;">Enter your answers in the correct order!</p>
+            <div class="lock-slots" id="lock-slots"></div>
+            <button class="lock-btn" id="unlock-btn">🔓 ATTEMPT TO UNLOCK 🔓</button>
+            <button class="wrong-answer-btn" id="retry-room-btn">❌ I got an answer wrong - let me retry ❌</button>
+        </div>
+        
+        <div class="final-lock-panel" id="final-lock-panel" style="display: none;">
+            <h2>🔮 THE FINAL SEAL 🔮</h2>
+            <div class="final-story" id="final-story"></div>
+            <div class="final-question" id="final-question"></div>
+            <input type="number" class="final-input" id="final-answer" placeholder="?">
+            <br>
+            <button class="lock-btn" id="final-unlock-btn">🔓 SHATTER THE SEAL 🔓</button>
+            <button class="wrong-answer-btn" id="retry-final-btn" style="margin-top:15px;">❌ Try Again ❌</button>
+        </div>
+        
+        <div class="notes-panel" id="notes-panel">
+            <div class="notes-title">📝 LOCK CODE NOTES</div>
+            <div class="notes-text" id="notes-text">Your answers will appear here after each room. Remember the sequence for the final lock!</div>
+        </div>
+        
+        <div class="clue-panel" id="clue-panel" style="display: none;">
+            <div class="clue-title">📜 MYSTIC CLUE!</div>
+            <div class="clue-text" id="clue-text"></div>
+        </div>
+    </div>
+    
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js" } }
+    </script>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        
+        /* =========================================================
+           ROOM DEFINITIONS
+           ========================================================= */
+        const rooms = {
+            1: { 
+                name: "🌴 JUNGLE TEMPLE", difficulty: "EASY",
+                intro: "You push through thick vines and enter an ancient jungle temple. Moss-covered stone and the scent of damp earth surround you...",
+                clue: "✨ Balance is key! Whatever you do to one side of an equation, you must do to the other.",
+                equationType: "one-step", clueObjectEmoji: "🔮",
+                bgColor: 0x0a2a12, fogColor: 0x0a2a12,
+                topColor: 0x1a3a1a, bottomColor: 0x051005,
+                lightColor: 0x88ff88, ambientColor: 0x334a33,
+                accentLight: 0x44ff88,
+                flavorTexts: ["🌿 The jungle vines whisper a simple equation...", "🏺 Ancient hieroglyphs reveal a balanced riddle...", "🔮 The stone altar pulses with the final challenge..."]
+            },
+            2: { 
+                name: "⚔️ MEDIEVAL CASTLE", difficulty: "EASY-MEDIUM",
+                intro: "Torchlight flickers across stone walls as you enter the great hall. A crystal on the throne glows mysteriously...",
+                clue: "Get all x terms on one side, constants on the other, then solve.",
+                equationType: "two-sided", clueObjectEmoji: "💎",
+                bgColor: 0x2a1010, fogColor: 0x2a1010,
+                topColor: 0x3a1a1a, bottomColor: 0x100505,
+                lightColor: 0xffaa66, ambientColor: 0x553333,
+                accentLight: 0xff8844,
+                flavorTexts: ["⚔️ A knight's ghost challenges you with a riddle...", "🏰 The castle walls echo with a balancing puzzle...", "👑 The throne room's crystal glows brighter..."]
+            },
+            3: { 
+                name: "🔮 WIZARDING TOWER", difficulty: "MEDIUM",
+                intro: "Stairs spiral upward into a tower filled with floating books and glowing crystals. Magic crackles in the air...",
+                clue: "Multiply the number outside parentheses by each term inside: a(bx + c) = abx + ac",
+                equationType: "distributive", clueObjectEmoji: "📖",
+                bgColor: 0x1a0a3a, fogColor: 0x1a0a3a,
+                topColor: 0x2a1a4a, bottomColor: 0x0a0520,
+                lightColor: 0xbbaaff, ambientColor: 0x443366,
+                accentLight: 0xaa88ff,
+                flavorTexts: ["📖 A floating spellbook opens to a magical equation...", "🔮 Crystals pulse with distributive energy...", "✨ Mystic runes glow as you approach the solution..."]
+            },
+            4: { 
+                name: "🌊 ATLANTIS DEPTHS", difficulty: "MEDIUM-HARD",
+                intro: "Bubbles rise around you in this underwater palace. A giant pearl sits on an altar, pulsing with energy...",
+                clue: "Clear fractions by multiplying both sides by the denominator.",
+                equationType: "fractions", clueObjectEmoji: "🐚",
+                bgColor: 0x0a1a3a, fogColor: 0x0a1a3a,
+                topColor: 0x1a2a5a, bottomColor: 0x051030,
+                lightColor: 0x66ccff, ambientColor: 0x224466,
+                accentLight: 0x44aaff,
+                flavorTexts: ["🌊 The ocean currents carry a fraction riddle...", "🐚 A giant pearl reveals a numeric mystery...", "🔱 Poseidon's trident pulses with the final equation..."]
+            },
+            5: { 
+                name: "⚙️ CLOCKWORK CITY", difficulty: "HARD",
+                intro: "Gears turn and steam hisses in this mechanical marvel. A complex gear mechanism glows in the center...",
+                clue: "Distribute first, then combine like terms, then solve.",
+                equationType: "multi-step", clueObjectEmoji: "⚙️",
+                bgColor: 0x3a2010, fogColor: 0x3a2010,
+                topColor: 0x4a2a1a, bottomColor: 0x1a0a05,
+                lightColor: 0xffbb55, ambientColor: 0x664422,
+                accentLight: 0xffaa44,
+                flavorTexts: ["⚙️ Gears click as a mechanical puzzle presents itself...", "🔧 Steam-powered mathematics challenge you...", "🎛️ The clockwork mechanism ticks toward the solution..."]
+            },
+            6: { 
+                name: "✨ CELESTIAL PALACE", difficulty: "EXPERT",
+                intro: "Stars swirl around you in this cosmic chamber. A brilliant crystal contains the power of the universe...",
+                clue: "Use all your algebra skills - combine everything you've learned!",
+                equationType: "mixed", clueObjectEmoji: "✨",
+                bgColor: 0x0a0a2a, fogColor: 0x0a0a2a,
+                topColor: 0x1a1a4a, bottomColor: 0x050515,
+                lightColor: 0xddaaff, ambientColor: 0x333366,
+                accentLight: 0xccaaff,
+                flavorTexts: ["🌟 A cosmic equation materializes from starlight...", "🌙 The celestial crystal pulses with numerical energy...", "✨ Constellations form a final mathematical challenge..."]
+            }
+        };
+        
+        /* =========================================================
+           GAME STATE
+           ========================================================= */
+        let scene, camera, renderer, clock;
+        let rayCaster, mouse;
+        let currentInteractiveObjects = [];
+        let clueMesh = null, clueAura = null;
+        let ambientParticles = null;
+        let animatedObjects = [];
+        let cameraBasePos = new THREE.Vector3(0, 2.2, 8);
+        
+        let clueFoundForRoom = false;
+        let roomComplete = false;
+        let currentQuestionIndex = 0;
+        let finalExpected = 0;
+        
+        let gameState = {
+            currentRoom: 1, collectedItems: [], cluesFound: [], roomAnswers: [],
+            totalScore: 0, hintsUsed: 0, isPlaying: true, awaitingAnswer: false,
+            currentAnswers: [], currentRoomQuestions: []
+        };
+        
+        /* =========================================================
+           AUDIO
+           ========================================================= */
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function tone(freq, dur, type='sine', vol=0.06, slideTo=null) {
+            if (!audioCtx) return;
+            const t0 = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t0);
+            if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+            gain.gain.setValueAtTime(vol, t0);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(t0); osc.stop(t0 + dur);
+        }
+        const sfxCorrect = () => { tone(523, 0.1, 'triangle', 0.08); setTimeout(()=>tone(784, 0.14, 'triangle', 0.08), 90); setTimeout(()=>tone(1046, 0.2, 'triangle', 0.08), 200); };
+        const sfxWrong   = () => tone(180, 0.3, 'sawtooth', 0.07, 90);
+        const sfxClue    = () => { tone(880, 0.1, 'sine', 0.07); setTimeout(()=>tone(1100, 0.15, 'sine', 0.07), 100); setTimeout(()=>tone(1320, 0.25, 'sine', 0.07), 220); };
+        const sfxUnlock  = () => { [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.15,'triangle',0.07),i*80)); };
+        const sfxClick   = () => tone(1200, 0.05, 'square', 0.03);
+        
+        /* =========================================================
+           VISUAL EFFECTS
+           ========================================================= */
+        function screenShake(intensity = 1) {
+            const container = document.getElementById('game-container');
+            const start = performance.now();
+            const duration = 400;
+            function shake() {
+                const elapsed = performance.now() - start;
+                if (elapsed > duration) { container.style.transform = ''; return; }
+                const progress = 1 - elapsed / duration;
+                const x = (Math.random() - 0.5) * 20 * intensity * progress;
+                const y = (Math.random() - 0.5) * 20 * intensity * progress;
+                container.style.transform = `translate(${x}px, ${y}px)`;
+                requestAnimationFrame(shake);
+            }
+            shake();
+        }
+        function flashScreen(color) {
+            const overlay = document.getElementById('flash-overlay');
+            overlay.style.background = color;
+            overlay.style.transition = 'none';
+            overlay.style.opacity = '0.6';
+            requestAnimationFrame(() => {
+                overlay.style.transition = 'opacity 0.5s';
+                overlay.style.opacity = '0';
+            });
+        }
+        
+        /* =========================================================
+           EQUATION GENERATION
+           ========================================================= */
+        // Cleaner term formatting: skips "+ 0" and "- 0"
+        function term(val) {
+            if (val === 0) return '';
+            return ` ${val >= 0 ? '+' : '-'} ${Math.abs(val)}`;
+        }
+        
+        function generateEquationByType(roomLevel, type) {
+            let x, equation;
+            let attempts = 0;
+            let valid = false;
+            while (!valid && attempts < 40) {
+                if (type === "one-step") {
+                    x = Math.floor(Math.random() * 12) + 1;
+                    const a = Math.floor(Math.random() * 5) + 1;
+                    const b = Math.floor(Math.random() * 11) - 5;
+                    equation = `${a}x${term(b)} = ${a * x + b}`;
+                    valid = true;
+                } else if (type === "two-sided") {
+                    x = Math.floor(Math.random() * 12) + 1;
+                    const a = Math.floor(Math.random() * 6) + 2;
+                    let c = Math.floor(Math.random() * 4) + 1;
+                    while (c === a) { c = Math.floor(Math.random() * 4) + 1; }
+                    const b = Math.floor(Math.random() * 20) - 10;
+                    const d = a * x + b - c * x;
+                    equation = `${a}x${term(b)} = ${c}x${term(d)}`;
+                    valid = true;
+                } else if (type === "distributive") {
+                    x = Math.floor(Math.random() * 12) + 1;
+                    const a = Math.floor(Math.random() * 3) + 2;
+                    const b = Math.floor(Math.random() * 3) + 1;
+                    const c = Math.floor(Math.random() * 10) - 3;
+                    const rightSide = a * (b * x + c);
+                    equation = `${a}(${b}x${term(c)}) = ${rightSide}`;
+                    valid = true;
+                } else if (type === "fractions") {
+                    x = Math.floor(Math.random() * 8) + 2;
+                    const numerator = Math.floor(Math.random() * 6) + 2;
+                    const denominator = Math.floor(Math.random() * 3) + 2;
+                    const result = (numerator * x) / denominator;
+                    if (Number.isInteger(result) && result < 30) {
+                        equation = `(${numerator}x)/${denominator} = ${result}`;
+                        valid = true;
+                    }
+                } else if (type === "multi-step") {
+                    x = Math.floor(Math.random() * 10) + 2;
+                    const a = Math.floor(Math.random() * 3) + 2;   // 2..4
+                    const b = Math.floor(Math.random() * 3) + 1;   // 1..3
+                    const c = Math.floor(Math.random() * 8) - 3;   // -3..4
+                    const d = Math.floor(Math.random() * 3) + 1;   // 1..3
+                    
+                    // CRITICAL: skip identity equations (a·b === d) — infinite solutions
+                    if (a * b === d) {
+                        attempts++;
+                        continue;
+                    }
+                    
+                    const e = (a * (b * x + c)) - (d * x);
+                    if (Math.abs(e) <= 20) {
+                        equation = `${a}(${b}x${term(c)}) = ${d}x${term(e)}`;
+                        valid = true;
+                    }
+                } else {
+                    x = Math.floor(Math.random() * 12) + 1;
+                    const a = Math.floor(Math.random() * 5) + 1;
+                    const b = Math.floor(Math.random() * 11) - 5;
+                    equation = `${a}x${term(b)} = ${a * x + b}`;
+                    valid = true;
+                }
+                attempts++;
+            }
+            return { equation, solution: x };
+        }
+        
+        function generateRoomProblems() {
+            const room = rooms[gameState.currentRoom];
+            const problems = [];
+            if (gameState.currentRoom === 5) {
+                for (let i = 0; i < 3; i++) problems.push(generateEquationByType(gameState.currentRoom, "multi-step"));
+            } else if (gameState.currentRoom === 6) {
+                const types = ["one-step", "two-sided", "distributive"];
+                for (let i = 0; i < 3; i++) problems.push(generateEquationByType(gameState.currentRoom, types[i]));
+            } else {
+                for (let i = 0; i < 3; i++) problems.push(generateEquationByType(gameState.currentRoom, room.equationType));
+            }
+            return problems;
+        }
+        
+        /* =========================================================
+           THREE.JS SETUP
+           ========================================================= */
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0a2a12, 0.035);
+            camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 200);
+            camera.position.copy(cameraBasePos);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.1;
+            document.body.insertBefore(renderer.domElement, document.body.firstChild);
+            renderer.domElement.style.position = 'fixed';
+            renderer.domElement.style.inset = '0';
+            renderer.domElement.style.zIndex = '0';
+            
+            rayCaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            clock = new THREE.Clock();
+            window.addEventListener('resize', onResize);
+            window.addEventListener('click', onClick);
+            animate();
+        }
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        function makeNoiseTexture(baseColor, variance = 30, size = 256) {
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            const ctx = c.getContext('2d');
+            const base = new THREE.Color(baseColor);
+            ctx.fillStyle = `rgb(${base.r*255|0},${base.g*255|0},${base.b*255|0})`;
+            ctx.fillRect(0, 0, size, size);
+            const img = ctx.getImageData(0, 0, size, size);
+            for (let i = 0; i < img.data.length; i += 4) {
+                const n = (Math.random() - 0.5) * variance;
+                img.data[i]   = Math.max(0, Math.min(255, img.data[i]   + n));
+                img.data[i+1] = Math.max(0, Math.min(255, img.data[i+1] + n));
+                img.data[i+2] = Math.max(0, Math.min(255, img.data[i+2] + n));
+            }
+            ctx.putImageData(img, 0, 0);
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+        
+        function createParticleSystem(count, options = {}) {
+            const {
+                color = 0xffffff, size = 0.08, spread = 14, yMin = 0, yMax = 6,
+                opacity = 0.8, blending = THREE.AdditiveBlending
+            } = options;
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const phases = new Float32Array(count);
+            const speeds = new Float32Array(count);
+            const baseY = new Float32Array(count);
+            const drifts = new Float32Array(count * 2);
+            for (let i = 0; i < count; i++) {
+                positions[i*3]   = (Math.random() - 0.5) * spread;
+                positions[i*3+1] = yMin + Math.random() * (yMax - yMin);
+                positions[i*3+2] = (Math.random() - 0.5) * spread;
+                phases[i] = Math.random() * Math.PI * 2;
+                speeds[i] = 0.3 + Math.random() * 0.7;
+                baseY[i] = positions[i*3+1];
+                drifts[i*2]   = (Math.random() - 0.5) * 0.3;
+                drifts[i*2+1] = (Math.random() - 0.5) * 0.3;
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+                color, size, transparent: true, opacity, blending, depthWrite: false, sizeAttenuation: true
+            });
+            const points = new THREE.Points(geo, mat);
+            points.userData = { phases, speeds, baseY, drifts, count, yMin, yMax, spread };
+            return points;
+        }
+        
+        function buildGradientSky(room) {
+            const skyGeo = new THREE.SphereGeometry(50, 32, 24);
+            const skyMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    topColor:    { value: new THREE.Color(room.topColor) },
+                    bottomColor: { value: new THREE.Color(room.bottomColor) },
+                    offset:      { value: 5.0 },
+                    exponent:    { value: 0.7 }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPosition = wp.xyz;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 topColor;
+                    uniform vec3 bottomColor;
+                    uniform float offset;
+                    uniform float exponent;
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        float h = normalize(vWorldPosition + offset).y;
+                        gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+                    }
+                `,
+                side: THREE.BackSide, depthWrite: false
+            });
+            scene.add(new THREE.Mesh(skyGeo, skyMat));
+        }
+        
+        function buildJungle() {
+            for (let i = 0; i < 14; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 4 + Math.random() * 5;
+                const px = Math.cos(angle) * radius;
+                const pz = Math.sin(angle) * radius;
+                const trunkH = 2.5 + Math.random() * 2;
+                const trunkMat = new THREE.MeshStandardMaterial({
+                    color: 0x3a2412, roughness: 0.95, map: makeNoiseTexture(0x3a2412, 25)
+                });
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, trunkH, 8), trunkMat);
+                trunk.position.set(px, trunkH / 2 - 0.5, pz);
+                trunk.castShadow = true;
+                scene.add(trunk);
+                for (let l = 0; l < 3; l++) {
+                    const r = 1.2 - l * 0.3;
+                    const leafMat = new THREE.MeshStandardMaterial({
+                        color: new THREE.Color().setHSL(0.32, 0.7, 0.2 + Math.random() * 0.15),
+                        roughness: 0.8, flatShading: true
+                    });
+                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(r, 1.5, 6), leafMat);
+                    leaf.position.set(px, trunkH - 0.5 + l * 1.0, pz);
+                    leaf.rotation.y = Math.random() * Math.PI;
+                    leaf.castShadow = true;
+                    scene.add(leaf);
+                }
+            }
+            for (let i = 0; i < 8; i++) {
+                const stoneMat = new THREE.MeshStandardMaterial({
+                    color: 0x4a5a4a, roughness: 0.9, flatShading: true,
+                    map: makeNoiseTexture(0x4a5a4a, 40)
+                });
+                const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4 + Math.random() * 0.5), stoneMat);
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 2 + Math.random() * 4;
+                stone.position.set(Math.cos(ang) * rad, -0.2, Math.sin(ang) * rad);
+                stone.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+                stone.castShadow = true;
+                scene.add(stone);
+            }
+            ambientParticles = createParticleSystem(80, {
+                color: 0xaaffaa, size: 0.1, spread: 16, yMin: 0.3, yMax: 4, opacity: 0.9
+            });
+            scene.add(ambientParticles);
+        }
+        
+        function buildCastle() {
+            for (let i = 0; i < 6; i++) {
+                const ang = (i / 6) * Math.PI * 2;
+                const rad = 5;
+                const pillarMat = new THREE.MeshStandardMaterial({
+                    color: 0x6a5a5a, roughness: 0.9, map: makeNoiseTexture(0x6a5a5a, 30)
+                });
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 6, 12), pillarMat);
+                pillar.position.set(Math.cos(ang) * rad, 2.5, Math.sin(ang) * rad);
+                pillar.castShadow = true;
+                scene.add(pillar);
+                const capMat = new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.7 });
+                const cap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.9), capMat);
+                cap.position.set(Math.cos(ang) * rad, 5.65, Math.sin(ang) * rad);
+                scene.add(cap);
+            }
+            for (let i = 0; i < 4; i++) {
+                const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+                const rad = 4.2;
+                const tx = Math.cos(ang) * rad, tz = Math.sin(ang) * rad;
+                const torchMat = new THREE.MeshStandardMaterial({ color: 0xffaa44, emissive: 0xff5500, emissiveIntensity: 1.5 });
+                const torch = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), torchMat);
+                torch.position.set(tx, 2.9, tz);
+                scene.add(torch);
+                const torchLight = new THREE.PointLight(0xff7733, 1.2, 6);
+                torchLight.position.set(tx, 3, tz);
+                scene.add(torchLight);
+            }
+            ambientParticles = createParticleSystem(50, {
+                color: 0xff8844, size: 0.07, spread: 14, yMin: 0.3, yMax: 5, opacity: 0.85
+            });
+            scene.add(ambientParticles);
+        }
+        
+        function buildWizardTower() {
+            for (let i = 0; i < 22; i++) {
+                const hue = Math.random();
+                const bookMat = new THREE.MeshStandardMaterial({
+                    color: new THREE.Color().setHSL(0.7 + hue * 0.15, 0.6, 0.4 + Math.random() * 0.2),
+                    roughness: 0.6, emissive: new THREE.Color().setHSL(0.75, 0.8, 0.15), emissiveIntensity: 0.4
+                });
+                const book = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.35 + Math.random() * 0.2, 0.8 + Math.random() * 0.3, 0.12), bookMat
+                );
+                book.position.set((Math.random() - 0.5) * 10, 1 + Math.random() * 4.5, (Math.random() - 0.5) * 10);
+                book.rotation.set(Math.random() * 0.5, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.3);
+                scene.add(book);
+                animatedObjects.push({
+                    mesh: book, rotSpeed: (Math.random() - 0.5) * 0.4,
+                    floatAmp: 0.15 + Math.random() * 0.15, floatSpeed: 0.3 + Math.random() * 0.5,
+                    baseY: book.position.y, phase: Math.random() * 6.28
+                });
+            }
+            for (let i = 0; i < 8; i++) {
+                const candleMat = new THREE.MeshStandardMaterial({ color: 0xfff5dd, emissive: 0xffaa44, emissiveIntensity: 0.6 });
+                const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), candleMat);
+                const cx = (Math.random() - 0.5) * 9;
+                const cz = (Math.random() - 0.5) * 9;
+                const cy = 1.5 + Math.random() * 3;
+                candle.position.set(cx, cy, cz);
+                scene.add(candle);
+                const flame = new THREE.PointLight(0xffaa66, 0.5, 3);
+                flame.position.set(cx, cy + 0.2, cz);
+                scene.add(flame);
+                animatedObjects.push({ mesh: candle, floatAmp: 0.1, floatSpeed: 0.5, baseY: cy, phase: Math.random() * 6.28 });
+            }
+            const circleMat = new THREE.MeshBasicMaterial({ color: 0xaa88ff, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+            const circle = new THREE.Mesh(new THREE.RingGeometry(2.5, 2.8, 64), circleMat);
+            circle.rotation.x = -Math.PI / 2; circle.position.y = -0.39;
+            scene.add(circle);
+            const innerCircle = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.6, 48), circleMat);
+            innerCircle.rotation.x = -Math.PI / 2; innerCircle.position.y = -0.39;
+            scene.add(innerCircle);
+            animatedObjects.push({ mesh: circle, rotSpeed: 0.2, floatAmp: 0, floatSpeed: 0, baseY: -0.39, phase: 0 });
+            animatedObjects.push({ mesh: innerCircle, rotSpeed: -0.3, floatAmp: 0, floatSpeed: 0, baseY: -0.39, phase: 0 });
+            ambientParticles = createParticleSystem(70, {
+                color: 0xddbbff, size: 0.08, spread: 14, yMin: 0.3, yMax: 5.5, opacity: 0.9
+            });
+            scene.add(ambientParticles);
+        }
+        
+        function buildAtlantis() {
+            for (let i = 0; i < 12; i++) {
+                const coralMat = new THREE.MeshStandardMaterial({
+                    color: new THREE.Color().setHSL(0.05 + Math.random() * 0.15, 0.7, 0.5),
+                    roughness: 0.8, emissive: new THREE.Color().setHSL(0.05, 0.8, 0.1), emissiveIntensity: 0.3
+                });
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 3 + Math.random() * 4;
+                const coralGroup = new THREE.Group();
+                const branches = 3 + Math.floor(Math.random() * 3);
+                for (let b = 0; b < branches; b++) {
+                    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.15, 1 + Math.random(), 6), coralMat);
+                    branch.position.set((Math.random() - 0.5) * 0.4, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4);
+                    branch.rotation.z = (Math.random() - 0.5) * 0.6;
+                    branch.rotation.x = (Math.random() - 0.5) * 0.6;
+                    coralGroup.add(branch);
+                }
+                coralGroup.position.set(Math.cos(ang) * rad, -0.4, Math.sin(ang) * rad);
+                scene.add(coralGroup);
+            }
+            for (let i = 0; i < 15; i++) {
+                const pearlMat = new THREE.MeshStandardMaterial({
+                    color: 0xffffff, roughness: 0.2, metalness: 0.3,
+                    emissive: 0x6688aa, emissiveIntensity: 0.3
+                });
+                const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.1 + Math.random() * 0.1, 12, 12), pearlMat);
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 1.5 + Math.random() * 4;
+                pearl.position.set(Math.cos(ang) * rad, -0.35, Math.sin(ang) * rad);
+                scene.add(pearl);
+            }
+            ambientParticles = createParticleSystem(120, {
+                color: 0x88ccff, size: 0.1, spread: 16, yMin: 0.3, yMax: 7, opacity: 0.6
+            });
+            scene.add(ambientParticles);
+            const surfaceMat = new THREE.MeshBasicMaterial({ color: 0x66aaff, transparent: true, opacity: 0.15, side: THREE.DoubleSide });
+            const surface = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), surfaceMat);
+            surface.rotation.x = Math.PI / 2; surface.position.y = 8;
+            scene.add(surface);
+        }
+        
+        function buildClockwork() {
+            function makeGear(radius, teeth, color) {
+                const gearGroup = new THREE.Group();
+                const metalMat = new THREE.MeshStandardMaterial({
+                    color, metalness: 0.85, roughness: 0.35, emissive: 0x331100, emissiveIntensity: 0.2
+                });
+                const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.15, 32), metalMat);
+                gearGroup.add(disc);
+                for (let t = 0; t < teeth; t++) {
+                    const ang = (t / teeth) * Math.PI * 2;
+                    const tooth = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.15, 0.18, radius * 0.25), metalMat);
+                    tooth.position.set(Math.cos(ang) * radius, 0, Math.sin(ang) * radius);
+                    tooth.rotation.y = -ang;
+                    gearGroup.add(tooth);
+                }
+                const hubMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.9, roughness: 0.4 });
+                const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.2, 16), hubMat);
+                gearGroup.add(hub);
+                return gearGroup;
+            }
+            for (let i = 0; i < 6; i++) {
+                const radius = 0.5 + Math.random() * 1.0;
+                const gear = makeGear(radius, 10 + Math.floor(Math.random() * 8), 0xcc8833);
+                gear.rotation.x = Math.PI / 2;
+                gear.position.set((Math.random() - 0.5) * 8, 0.5 + Math.random() * 3, (Math.random() - 0.5) * 8);
+                scene.add(gear);
+                animatedObjects.push({
+                    mesh: gear, rotSpeed: (Math.random() - 0.5) * 1.5,
+                    floatAmp: 0, floatSpeed: 0, baseY: gear.position.y, phase: Math.random() * 6.28, rotateAxis: 'y'
+                });
+            }
+            for (let i = 0; i < 5; i++) {
+                const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.8, roughness: 0.4 });
+                const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2 + Math.random() * 2, 12), pipeMat);
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 4 + Math.random() * 2;
+                pipe.position.set(Math.cos(ang) * rad, 1, Math.sin(ang) * rad);
+                pipe.rotation.z = Math.PI / 2;
+                pipe.rotation.y = Math.random() * Math.PI;
+                scene.add(pipe);
+            }
+            ambientParticles = createParticleSystem(60, {
+                color: 0xdddddd, size: 0.2, spread: 14, yMin: 0.3, yMax: 4, opacity: 0.4
+            });
+            scene.add(ambientParticles);
+        }
+        
+        function buildCelestial() {
+            for (let i = 0; i < 6; i++) {
+                const planetGroup = new THREE.Group();
+                const planetMat = new THREE.MeshStandardMaterial({
+                    color: new THREE.Color().setHSL(0.75 + Math.random() * 0.15, 0.6, 0.5),
+                    emissive: new THREE.Color().setHSL(0.78, 0.7, 0.2), emissiveIntensity: 0.6, roughness: 0.6
+                });
+                const planet = new THREE.Mesh(new THREE.SphereGeometry(0.5 + Math.random() * 0.4, 24, 24), planetMat);
+                planetGroup.add(planet);
+                if (Math.random() < 0.6) {
+                    const ringMat = new THREE.MeshStandardMaterial({
+                        color: 0xccaaff, transparent: true, opacity: 0.5,
+                        side: THREE.DoubleSide, emissive: 0x442288, emissiveIntensity: 0.4
+                    });
+                    const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.1, 32), ringMat);
+                    ring.rotation.x = Math.PI / 2.3;
+                    planetGroup.add(ring);
+                }
+                planetGroup.position.set((Math.random() - 0.5) * 12, 1.5 + Math.random() * 3.5, (Math.random() - 0.5) * 12);
+                scene.add(planetGroup);
+                animatedObjects.push({
+                    mesh: planetGroup, rotSpeed: (Math.random() - 0.5) * 0.5,
+                    floatAmp: 0.2, floatSpeed: 0.3, baseY: planetGroup.position.y, phase: Math.random() * 6.28
+                });
+            }
+            ambientParticles = createParticleSystem(200, {
+                color: 0xddddff, size: 0.06, spread: 20, yMin: 0, yMax: 10, opacity: 0.9
+            });
+            scene.add(ambientParticles);
+        }
+        
+        /* =========================================================
+           BUILD ROOM
+           ========================================================= */
+        function buildRoom() {
+            while (scene.children.length > 0) {
+                const child = scene.children[0];
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) {
+                    if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                    else child.material.dispose();
+                }
+                scene.remove(child);
+            }
+            currentInteractiveObjects = [];
+            animatedObjects = [];
+            ambientParticles = null;
+            clueMesh = null; clueAura = null;
+            clueFoundForRoom = false;
+            roomComplete = false;
+            
+            const room = rooms[gameState.currentRoom];
+            scene.fog = new THREE.FogExp2(room.fogColor, 0.035);
+            buildGradientSky(room);
+            
+            scene.add(new THREE.AmbientLight(room.ambientColor, 0.7));
+            const mainLight = new THREE.DirectionalLight(room.lightColor, 1.3);
+            mainLight.position.set(5, 10, 7);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.set(1024, 1024);
+            mainLight.shadow.camera.left = -10; mainLight.shadow.camera.right = 10;
+            mainLight.shadow.camera.top = 10; mainLight.shadow.camera.bottom = -10;
+            mainLight.shadow.camera.near = 0.5; mainLight.shadow.camera.far = 30;
+            mainLight.shadow.bias = -0.0005;
+            scene.add(mainLight);
+            const accentLight = new THREE.PointLight(room.accentLight, 1.5, 12);
+            accentLight.position.set(0, 1.5, 0);
+            scene.add(accentLight);
+            const rimLight = new THREE.DirectionalLight(room.accentLight, 0.8);
+            rimLight.position.set(-5, 5, -7);
+            scene.add(rimLight);
+            
+            const floorTex = makeNoiseTexture(
+                gameState.currentRoom === 1 ? 0x2a3a2a :
+                gameState.currentRoom === 2 ? 0x4a3a3a :
+                gameState.currentRoom === 3 ? 0x2a2a4a :
+                gameState.currentRoom === 4 ? 0x2a3a5a :
+                gameState.currentRoom === 5 ? 0x4a3a2a : 0x2a2a4a, 25);
+            floorTex.repeat.set(4, 4);
+            const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85, metalness: 0.1 });
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), floorMat);
+            floor.rotation.x = -Math.PI / 2; floor.position.y = -0.5;
+            floor.receiveShadow = true;
+            scene.add(floor);
+            
+            const builders = [buildJungle, buildCastle, buildWizardTower, buildAtlantis, buildClockwork, buildCelestial];
+            builders[gameState.currentRoom - 1]();
+            
+            const pedMat = new THREE.MeshStandardMaterial({
+                color: 0x4a3a2a, roughness: 0.7, metalness: 0.2, map: makeNoiseTexture(0x4a3a2a, 30)
+            });
+            const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 0.8, 12), pedMat);
+            pedestal.position.set(0, -0.1, 0);
+            pedestal.castShadow = true; pedestal.receiveShadow = true;
+            scene.add(pedestal);
+            
+            const rimMat = new THREE.MeshStandardMaterial({
+                color: room.lightColor, emissive: room.lightColor, emissiveIntensity: 1.2
+            });
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 8, 32), rimMat);
+            rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.3, 0);
+            scene.add(rim);
+            animatedObjects.push({ mesh: rim, rotSpeed: 0.4, floatAmp: 0, floatSpeed: 0, baseY: 0.3, phase: 0 });
+            
+            const glowMat = new THREE.MeshStandardMaterial({
+                color: room.lightColor, emissive: room.lightColor, emissiveIntensity: 1.4,
+                metalness: 0.8, roughness: 0.15
+            });
+            clueMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 2), glowMat);
+            clueMesh.position.set(0, 0.85, 0);
+            clueMesh.castShadow = true;
+            clueMesh.userData = { clue: true };
+            scene.add(clueMesh);
+            currentInteractiveObjects.push(clueMesh);
+            
+            clueAura = new THREE.Mesh(
+                new THREE.SphereGeometry(0.9, 24, 24),
+                new THREE.MeshBasicMaterial({
+                    color: room.lightColor, transparent: true, opacity: 0.18,
+                    blending: THREE.AdditiveBlending, depthWrite: false
+                })
+            );
+            clueAura.position.set(0, 0.85, 0);
+            scene.add(clueAura);
+            
+            const orbLight = new THREE.PointLight(room.lightColor, 2, 5);
+            orbLight.position.set(0, 0.85, 0);
+            scene.add(orbLight);
+            clueMesh.userData.orbLight = orbLight;
+            
+            const orbParticles = createParticleSystem(30, {
+                color: room.lightColor, size: 0.06, spread: 2.5, yMin: 0.5, yMax: 1.2, opacity: 0.9
+            });
+            scene.add(orbParticles);
+            clueMesh.userData.sparkles = orbParticles;
+            
+            camera.position.copy(cameraBasePos);
+            camera.lookAt(0, 0.8, 0);
+        }
+        
+        /* =========================================================
+           ANIMATION LOOP
+           ========================================================= */
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock ? clock.getDelta() : 0;
+            const t = clock ? clock.elapsedTime : 0;
+            
+            if (gameState.isPlaying && gameState.currentRoom) {
+                camera.position.x = cameraBasePos.x + Math.sin(t * 0.3) * 0.15;
+                camera.position.y = cameraBasePos.y + Math.cos(t * 0.4) * 0.08;
+                camera.lookAt(0, 0.8, 0);
+            }
+            
+            for (const obj of animatedObjects) {
+                if (!obj.mesh) continue;
+                if (obj.rotSpeed) {
+                    if (obj.rotateAxis === 'y') obj.mesh.rotation.z += obj.rotSpeed * dt;
+                    else obj.mesh.rotation.y += obj.rotSpeed * dt;
+                }
+                if (obj.floatAmp > 0) {
+                    obj.mesh.position.y = obj.baseY + Math.sin(t * obj.floatSpeed + obj.phase) * obj.floatAmp;
+                }
+            }
+            
+            if (clueMesh && !clueFoundForRoom) {
+                clueMesh.rotation.y += dt * 0.8;
+                clueMesh.rotation.x += dt * 0.3;
+                const pulse = 1 + Math.sin(t * 2.5) * 0.1;
+                clueMesh.scale.setScalar(pulse);
+                if (clueAura) {
+                    clueAura.scale.setScalar(pulse * (1 + Math.sin(t * 1.5) * 0.15));
+                    clueAura.material.opacity = 0.15 + Math.sin(t * 2) * 0.08;
+                }
+                if (clueMesh.userData.orbLight) {
+                    clueMesh.userData.orbLight.intensity = 2 + Math.sin(t * 3) * 0.8;
+                }
+            }
+            
+            if (ambientParticles) updateParticlePositions(ambientParticles, t, dt);
+            if (clueMesh && clueMesh.userData.sparkles && !clueFoundForRoom) {
+                updateParticlePositions(clueMesh.userData.sparkles, t, dt);
+            }
+            
+            if (renderer && scene && camera) renderer.render(scene, camera);
+        }
+        
+        function updateParticlePositions(particles, t, dt) {
+            const pos = particles.geometry.attributes.position;
+            const arr = pos.array;
+            const { phases, speeds, baseY, drifts, count } = particles.userData;
+            for (let i = 0; i < count; i++) {
+                arr[i*3]   += drifts[i*2] * dt;
+                arr[i*3+2] += drifts[i*2+1] * dt;
+                arr[i*3+1] = baseY[i] + Math.sin(t * speeds[i] + phases[i]) * 0.3;
+            }
+            pos.needsUpdate = true;
+        }
+        
+        /* =========================================================
+           INTERACTION
+           ========================================================= */
+        function onClick(event) {
+            if (!gameState.isPlaying || clueFoundForRoom || roomComplete) return;
+            if (!renderer || !renderer.domElement) return;
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            rayCaster.setFromCamera(mouse, camera);
+            const intersects = rayCaster.intersectObjects(currentInteractiveObjects, true);
+            if (intersects.length > 0) {
+                const room = rooms[gameState.currentRoom];
+                if (!gameState.cluesFound.includes(room.clue)) {
+                    gameState.cluesFound.push(room.clue);
+                    gameState.totalScore += 25;
+                    updateUI();
+                    clueFoundForRoom = true;
+                    initAudio(); sfxClue();
+                    spawnBurst(clueMesh.position);
+                    if (clueMesh) {
+                        scene.remove(clueMesh);
+                        scene.remove(clueAura);
+                        if (clueMesh.userData.sparkles) scene.remove(clueMesh.userData.sparkles);
+                        if (clueMesh.userData.orbLight) scene.remove(clueMesh.userData.orbLight);
+                        clueMesh = null; clueAura = null;
+                    }
+                    currentInteractiveObjects = [];
+                    showFlyingObject(room.clueObjectEmoji);
+                    document.getElementById('clue-text').innerHTML = `🔮 ${room.clue}`;
+                    document.getElementById('clue-panel').style.display = 'block';
+                    setTimeout(() => document.getElementById('clue-panel').style.display = 'none', 6000);
+                    flashScreen('rgba(255,215,0,0.4)');
+                    showFloatingMessage(`✨ You found the clue! +25 points ✨`, "#ffd700");
+                }
+            }
+        }
+        
+        function spawnBurst(position) {
+            const colors = [0xffd700, 0xffee88, 0xffaa44];
+            for (let i = 0; i < 40; i++) {
+                const geo = new THREE.SphereGeometry(0.05 + Math.random() * 0.08, 6, 6);
+                const mat = new THREE.MeshBasicMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)], transparent: true
+                });
+                const particle = new THREE.Mesh(geo, mat);
+                particle.position.copy(position);
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 4;
+                particle.userData.velocity = new THREE.Vector3(
+                    Math.cos(angle) * speed, Math.random() * speed - 1, Math.sin(angle) * speed
+                );
+                scene.add(particle);
+                animatedObjects.push({
+                    mesh: particle, isBurst: true,
+                    floatAmp: 0, floatSpeed: 0, baseY: 0, phase: 0
+                });
+            }
+        }
+        
+        /* =========================================================
+           DOM HELPERS
+           ========================================================= */
+        function showFlyingObject(emoji) {
+            const flyingDiv = document.createElement('div');
+            flyingDiv.className = 'flying-object';
+            flyingDiv.textContent = emoji;
+            const side = Math.floor(Math.random() * 4);
+            let startX, startY;
+            if (side === 0) { startX = -50; startY = Math.random() * window.innerHeight; }
+            else if (side === 1) { startX = Math.random() * window.innerWidth; startY = -50; }
+            else if (side === 2) { startX = window.innerWidth + 50; startY = Math.random() * window.innerHeight; }
+            else { startX = Math.random() * window.innerWidth; startY = window.innerHeight + 50; }
+            flyingDiv.style.left = startX + 'px';
+            flyingDiv.style.top = startY + 'px';
+            document.body.appendChild(flyingDiv);
+            let posX = startX, posY = startY;
+            const targetX = window.innerWidth / 2;
+            const targetY = window.innerHeight / 2;
+            const steps = 60;
+            let step = 0;
+            const interval = setInterval(() => {
+                step++;
+                const t = step / steps;
+                const easeOut = 1 - Math.pow(1 - t, 3);
+                posX = startX + (targetX - startX) * easeOut;
+                posY = startY + (targetY - startY) * easeOut;
+                flyingDiv.style.left = posX + 'px';
+                flyingDiv.style.top = posY + 'px';
+                flyingDiv.style.transform = `scale(${1 + easeOut * 0.5}) rotate(${easeOut * 360}deg)`;
+                if (step >= steps) {
+                    clearInterval(interval);
+                    flyingDiv.style.transition = 'opacity 0.5s, transform 0.5s';
+                    flyingDiv.style.opacity = '0';
+                    flyingDiv.style.transform = 'scale(2) rotate(720deg)';
+                    setTimeout(() => flyingDiv.remove(), 500);
+                }
+            }, 16);
+        }
+        
+        function showFloatingMessage(text, color) {
+            const msgDiv = document.createElement('div');
+            Object.assign(msgDiv.style, {
+                position: 'absolute', bottom: '200px', left: '50%',
+                transform: 'translateX(-50%)', background: 'rgba(5,5,20,0.95)',
+                color, padding: '12px 24px', borderRadius: '12px',
+                fontSize: '17px', fontWeight: 'bold', zIndex: '400',
+                border: `2px solid ${color}`, whiteSpace: 'nowrap',
+                boxShadow: `0 0 30px ${color}66`
+            });
+            msgDiv.textContent = text;
+            document.body.appendChild(msgDiv);
+            setTimeout(() => msgDiv.remove(), 2500);
+        }
+        
+        /* =========================================================
+           ROOM FLOW
+           ========================================================= */
+        function showRoomIntro() {
+            return new Promise((resolve) => {
+                const room = rooms[gameState.currentRoom];
+                const introDiv = document.createElement('div');
+                introDiv.className = 'room-intro';
+                introDiv.innerHTML = `<h2>${room.name}</h2><p>${room.intro}</p>`;
+                document.body.appendChild(introDiv);
+                setTimeout(() => { introDiv.remove(); resolve(); }, 4500);
+            });
+        }
+        
+        function showLockPanel() {
+            const panel = document.getElementById('lock-panel');
+            const slots = document.getElementById('lock-slots');
+            slots.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const slotDiv = document.createElement('div');
+                slotDiv.className = 'lock-slot';
+                slotDiv.innerHTML = `
+                    <label>ANSWER ${i + 1}</label>
+                    <input type="number" class="lock-input" id="lock-input-${i}" placeholder="?">
+                `;
+                slots.appendChild(slotDiv);
+            }
+            panel.style.display = 'block';
+            document.getElementById('question-panel').style.display = 'none';
+        }
+        
+        /* =========================================================
+           NEW FINAL PUZZLE — uses all 6 room answers
+           ========================================================= */
+        function showFinalWordProblem() {
+            const j  = gameState.roomAnswers[0];
+            const c  = gameState.roomAnswers[1];
+            const w  = gameState.roomAnswers[2];
+            const a  = gameState.roomAnswers[3];
+            const k  = gameState.roomAnswers[4];
+            const ce = gameState.roomAnswers[5];
+            
+            finalExpected = (j * c) + (w * a) + (k * ce);
+            
+            const artifacts = [
+                { icon: '🌿', name: 'Jungle',    value: j  },
+                { icon: '⚔️', name: 'Castle',    value: c  },
+                { icon: '🔮', name: 'Wizard',    value: w  },
+                { icon: '🌊', name: 'Atlantis',  value: a  },
+                { icon: '⚙️', name: 'Clockwork', value: k  },
+                { icon: '✨', name: 'Celestial', value: ce }
+            ];
+            const artifactHTML = artifacts.map(art => `
+                <div class="artifact-item">
+                    <span class="artifact-icon">${art.icon}</span>
+                    <span class="artifact-value">${art.value}</span>
+                    <span class="artifact-name">${art.name}</span>
+                </div>
+            `).join('');
+            
+            document.getElementById('final-story').innerHTML = `
+                <p>The Cosmic Crystal awakens. Six artifacts orbit around you — each one humming with the answer from its chamber. Their power is contained... but not combined.</p>
+                <p style="text-align:center;color:#ffd700;font-style:italic;margin:14px 0;">"To shatter the final seal," the Crystal intones,<br>"you must weave them into the ultimate equation."</p>
+                <div class="artifact-display">${artifactHTML}</div>
+                <div class="challenge-box">
+                    <strong>⚡ THE CRYSTAL'S FINAL TEST ⚡</strong>
+                    <ol>
+                        <li>Multiply the <b style="color:#88ff88;">Jungle's</b> number by the <b style="color:#ffaa66;">Castle's</b>.</li>
+                        <li>Multiply the <b style="color:#bbaaff;">Wizard's</b> number by the <b style="color:#66ccff;">Atlantis's</b>.</li>
+                        <li>Multiply the <b style="color:#ffbb55;">Clockwork's</b> number by the <b style="color:#ddaaff;">Celestial's</b>.</li>
+                        <li>Add the three products together.</li>
+                    </ol>
+                    <div class="challenge-formula">🌿×⚔️ &nbsp;+&nbsp; 🔮×🌊 &nbsp;+&nbsp; ⚙️×✨</div>
+                </div>
+            `;
+            document.getElementById('final-question').innerHTML =
+                "What is the final number that shatters the seal?";
+            document.getElementById('final-answer').value = '';
+            document.getElementById('final-answer').setAttribute('data-expected', finalExpected);
+            document.getElementById('final-lock-panel').style.display = 'block';
+        }
+        
+        async function startRoom() {
+            roomComplete = false;
+            gameState.awaitingAnswer = false;
+            document.getElementById('question-panel').style.display = 'none';
+            document.getElementById('lock-panel').style.display = 'none';
+            document.getElementById('final-lock-panel').style.display = 'none';
+            await showRoomIntro();
+            gameState.currentRoomQuestions = generateRoomProblems();
+            gameState.currentAnswers = [];
+            currentQuestionIndex = 0;
+            buildRoom();
+            updateUI();
+            setTimeout(() => showQuestion(), 800);
+        }
+        
+        function showQuestion() {
+            if (currentQuestionIndex >= 3) { showLockPanel(); return; }
+            gameState.awaitingAnswer = true;
+            const q = gameState.currentRoomQuestions[currentQuestionIndex];
+            const room = rooms[gameState.currentRoom];
+            document.getElementById('flavor-text').innerHTML = room.flavorTexts[currentQuestionIndex];
+            document.getElementById('story-text').innerHTML = `"${q.equation}"`;
+            document.getElementById('question-text').innerHTML = q.equation;
+            document.getElementById('question-panel').style.display = 'block';
+            document.getElementById('answer-input').value = '';
+            document.getElementById('answer-input').focus();
+        }
+        
+        /* =========================================================
+           LOCK / UNLOCK
+           ========================================================= */
+        function updateLockCode() {
+            const notesText = document.getElementById('notes-text');
+            if (gameState.roomAnswers.length > 0) {
+                notesText.innerHTML = `📝 Collected answers:<br>${gameState.roomAnswers.map((a, i) => `Room ${i+1}: ${a}`).join('<br>')}<br><br>🔐 Remember these!`;
+            } else {
+                notesText.innerHTML = `Your answers will appear here after each room. You'll need them for the final word problem!`;
+            }
+        }
+        
+        function attemptUnlock() {
+            const userAnswers = [];
+            for (let i = 0; i < 3; i++) {
+                userAnswers.push(parseInt(document.getElementById(`lock-input-${i}`).value));
+            }
+            const correctAnswers = gameState.currentRoomQuestions.map(q => q.solution);
+            const allCorrect = userAnswers.every((a, i) => a === correctAnswers[i]);
+            if (allCorrect) {
+                initAudio(); sfxUnlock();
+                flashScreen('rgba(16,185,129,0.5)');
+                document.getElementById('lock-panel').style.display = 'none';
+                gameState.totalScore += 100;
+                gameState.roomAnswers.push(correctAnswers[2]);
+                const roomArtifacts = {1:"🔑",2:"⚔️",3:"🔮",4:"🌊",5:"⚙️",6:"✨"};
+                gameState.collectedItems.push(roomArtifacts[gameState.currentRoom]);
+                updateUI();
+                updateLockCode();
+                const slots = document.querySelectorAll('.inventory-slot');
+                slots.forEach((slot, i) => {
+                    if (i < gameState.collectedItems.length) {
+                        slot.textContent = gameState.collectedItems[i];
+                        slot.classList.add('filled');
+                    }
+                });
+                showFloatingMessage(`🎉 ${rooms[gameState.currentRoom].name} COMPLETE! +100! 🎉`, "#ffd700");
+                if (gameState.currentRoom < 6) {
+                    gameState.currentRoom++;
+                    setTimeout(() => startRoom(), 2000);
+                } else {
+                    setTimeout(() => showFinalWordProblem(), 1500);
+                }
+            } else {
+                initAudio(); sfxWrong();
+                flashScreen('rgba(239,68,68,0.5)');
+                screenShake(1.2);
+                showFloatingMessage(`❌ Wrong sequence! Try again or retry the room.`, "#ff4444");
+                gameState.totalScore = Math.max(0, gameState.totalScore - 15);
+                updateUI();
+            }
+        }
+        
+        function retryRoom() {
+            initAudio(); sfxClick();
+            document.getElementById('lock-panel').style.display = 'none';
+            gameState.currentAnswers = [];
+            currentQuestionIndex = 0;
+            roomComplete = false;
+            gameState.awaitingAnswer = false;
+            gameState.currentRoomQuestions = generateRoomProblems();
+            showQuestion();
+        }
+        
+        function submitAnswer() {
+            if (!gameState.awaitingAnswer || roomComplete) return;
+            const answer = parseInt(document.getElementById('answer-input').value);
+            if (isNaN(answer)) { showFloatingMessage("❌ Enter a number!", "#ff4444"); return; }
+            initAudio(); sfxCorrect();
+            gameState.currentAnswers.push(answer);
+            gameState.totalScore += 20;
+            updateUI();
+            currentQuestionIndex++;
+            if (currentQuestionIndex >= 3) {
+                document.getElementById('question-panel').style.display = 'none';
+                gameState.awaitingAnswer = false;
+                showLockPanel();
+            } else {
+                showQuestion();
+            }
+        }
+        
+        function submitFinalAnswer() {
+            const answer = parseInt(document.getElementById('final-answer').value);
+            if (isNaN(answer)) { showFloatingMessage("❌ Enter a number!", "#ff4444"); return; }
+            if (answer === finalExpected) {
+                initAudio(); sfxUnlock();
+                showVictory();
+            } else {
+                initAudio(); sfxWrong();
+                flashScreen('rgba(239,68,68,0.6)');
+                screenShake(1.5);
+                showFloatingMessage(`❌ The seal rejects your answer. Double-check your three products before adding!`, "#ff4444");
+                gameState.totalScore = Math.max(0, gameState.totalScore - 20);
+                updateUI();
+            }
+        }
+        
+        function showVictory() {
+            const finalScore = gameState.totalScore + gameState.cluesFound.length * 25;
+            const victoryDiv = document.createElement('div');
+            victoryDiv.className = 'victory-screen';
+            victoryDiv.innerHTML = `
+                <div class="victory-title">🏆 ESCAPE COMPLETE! 🏆</div>
+                <div class="victory-stats">
+                    <div>⭐ FINAL SCORE: ${finalScore}</div>
+                    <div>🎒 ARTIFACTS: ${gameState.collectedItems.length}/6</div>
+                    <div>📜 CLUES: ${gameState.cluesFound.length}/6</div>
+                    <div>💡 HINTS: ${gameState.hintsUsed}</div>
+                    <div>🔐 SEAL CODE: ${finalExpected}</div>
+                    <div style="color:#ffd700;margin-top:15px;">✨ MASTER ALGEBRAIST! ✨</div>
+                </div>
+                <button id="play-again" style="padding: 14px 40px; font-size: 18px; background: linear-gradient(135deg, #ffd700, #ff8c00); border: none; border-radius: 50px; cursor: pointer; font-weight: bold; font-family: 'Cinzel', serif; letter-spacing: 2px;">🎮 PLAY AGAIN 🎮</button>
+            `;
+            document.body.appendChild(victoryDiv);
+            document.getElementById('play-again').addEventListener('click', () => location.reload());
+        }
+        
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.totalScore;
+            document.getElementById('room-num').textContent = gameState.currentRoom;
+            document.getElementById('hints-used').textContent = gameState.hintsUsed;
+            document.getElementById('items-collected').textContent = gameState.collectedItems.length;
+            document.getElementById('difficulty').textContent = rooms[gameState.currentRoom].difficulty;
+            document.getElementById('room-name').textContent = rooms[gameState.currentRoom].name;
+            document.getElementById('clues-found').textContent = gameState.cluesFound.length;
+        }
+        
+        function init() {
+            initThreeJS();
+            const invPanel = document.getElementById('inventory-panel');
+            invPanel.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'inventory-slot';
+                slot.textContent = '✨';
+                invPanel.appendChild(slot);
+            }
+            document.getElementById('submit-btn').addEventListener('click', submitAnswer);
+            document.getElementById('answer-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') submitAnswer(); });
+            document.getElementById('unlock-btn').addEventListener('click', attemptUnlock);
+            document.getElementById('retry-room-btn').addEventListener('click', retryRoom);
+            document.getElementById('final-unlock-btn').addEventListener('click', submitFinalAnswer);
+            document.getElementById('retry-final-btn').addEventListener('click', () => {
+                document.getElementById('final-answer').value = '';
+                document.getElementById('final-answer').focus();
+            });
+            document.getElementById('start-game').addEventListener('click', () => {
+                initAudio();
+                document.getElementById('intro-screen').style.animation = 'fadeOut 0.5s ease';
+                setTimeout(() => {
+                    document.getElementById('intro-screen').style.display = 'none';
+                    document.getElementById('game-container').style.display = 'block';
+                    startRoom();
+                }, 500);
+            });
+            document.getElementById('how-to-play').addEventListener('click', () => {
+                alert("🔍 HOW TO PLAY:\n\n1. Each room has a GLOWING orb — click it for a helpful clue!\n2. Solve 3 equations per room\n3. After solving all 3, enter your answers in the LOCK in the correct order\n4. If wrong, you can retry the room (new equations will appear)\n5. After all 6 rooms, solve the FINAL PUZZLE using your six collected answers!\n\nGood luck, brave mathematician!");
+            });
+            document.getElementById('hint-btn').addEventListener('click', () => {
+                gameState.hintsUsed++;
+                gameState.totalScore = Math.max(0, gameState.totalScore - 5);
+                updateUI();
+                initAudio(); sfxClick();
+                showFloatingMessage(`💡 Tip: Isolate x, then check your work!`, "#ffd700");
+            });
+        }
+        
+        init();
+    </script>
+</body>
+</html>

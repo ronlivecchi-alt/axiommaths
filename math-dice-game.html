@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Math Dice — The Dark Roll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --panel: #1a1a26;
+    --border: #2a2a40;
+    --accent: #c8a84b;
+    --accent2: #e85d3a;
+    --blue: #3a8ae8;
+    --text: #e8e4d8;
+    --muted: #7a7a9a;
+    --correct: #4caf7d;
+    --wrong: #e85d3a;
+    --streak: #ff6b35;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(200,168,75,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 20% 100%, rgba(232,93,58,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    max-width: 950px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 0 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  header h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 5vw, 38px);
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(200,168,75,0.5);
+    letter-spacing: 2px;
+  }
+
+  header p {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; gap: 20px; flex: 1; }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 560px) { .setup-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .card h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .option-btn {
+    display: block;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 12px 16px;
+    text-align: left;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+  }
+
+  .option-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,168,75,0.05); }
+  .option-btn.selected { background: rgba(200,168,75,0.12); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 12px rgba(200,168,75,0.15); }
+
+  .score-input {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    justify-content: center;
+  }
+
+  .score-input button {
+    width: 40px; height: 40px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--accent);
+    font-size: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .score-input button:hover { background: rgba(200,168,75,0.1); border-color: var(--accent); }
+
+  .score-val {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 28px;
+    color: var(--accent);
+    min-width: 50px;
+    text-align: center;
+    text-shadow: 0 0 20px rgba(200,168,75,0.4);
+  }
+
+  .start-btn {
+    background: linear-gradient(135deg, #c8a84b, #a07830);
+    border: none;
+    border-radius: 10px;
+    color: #0a0a0f;
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 16px 32px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    width: 100%;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(200,168,75,0.3);
+  }
+
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(200,168,75,0.5); }
+
+  .game-layout {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 16px;
+    flex: 1;
+  }
+
+  @media (max-width: 640px) { .game-layout { grid-template-columns: 1fr; } }
+
+  .game-main { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ============ DICE ARENA ============ */
+  .dice-arena {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    min-height: 280px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dice-arena::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(200,168,75,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .dice-row {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .dice-group {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.02);
+    border: 1px dashed rgba(255,255,255,0.06);
+  }
+
+  .die {
+    width: clamp(52px, 11vw, 74px);
+    height: clamp(52px, 11vw, 74px);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: clamp(26px, 6vw, 36px);
+    font-weight: 900;
+    color: #fff;
+    user-select: none;
+    position: relative;
+    transition: transform 0.15s;
+    box-shadow:
+      inset -3px -3px 8px rgba(0,0,0,0.5),
+      inset 3px 3px 8px rgba(255,255,255,0.25),
+      0 6px 16px rgba(0,0,0,0.5);
+  }
+
+  .die.op {
+    background: linear-gradient(135deg, #c8a84b, #8a6f2a);
+    color: #1a1a0a;
+  }
+
+  .die.orange {
+    background: linear-gradient(135deg, #e85d3a, #a03418);
+  }
+
+  .die.blue {
+    background: linear-gradient(135deg, #3a8ae8, #1850a0);
+  }
+
+  .die.unknown {
+    background: linear-gradient(135deg, #2a2a40, #1a1a26);
+    color: #555;
+    box-shadow:
+      inset -3px -3px 8px rgba(0,0,0,0.5),
+      inset 3px 3px 8px rgba(255,255,255,0.05),
+      0 6px 16px rgba(0,0,0,0.5);
+  }
+
+  @keyframes shakeAnim {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    10% { transform: translateX(-5px) rotate(-2.5deg); }
+    25% { transform: translateX(5px) rotate(2.5deg); }
+    40% { transform: translateX(-4px) rotate(-2deg); }
+    55% { transform: translateX(4px) rotate(2deg); }
+    70% { transform: translateX(-3px) rotate(-1.5deg); }
+    85% { transform: translateX(2px) rotate(1deg); }
+  }
+
+  .dice-row.shaking { animation: shakeAnim 0.6s ease-in-out; }
+  .dice-row.shaking .die { animation: shakeAnim 0.35s ease-in-out infinite alternate; }
+
+  @keyframes landBounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.12); }
+    70% { transform: scale(0.96); }
+    100% { transform: scale(1); }
+  }
+
+  .dice-row.landed .die { animation: landBounce 0.4s ease-out; }
+
+  .question-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    text-align: center;
+  }
+
+  .question-label {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .equation-display {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 5vw, 38px);
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(200,168,75,0.4);
+    letter-spacing: 3px;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    word-break: break-word;
+  }
+
+  .equation-display.shake {
+    animation: shakeAnim 0.4s ease;
+    color: var(--wrong);
+  }
+
+  .answer-row { display: flex; gap: 10px; }
+
+  .answer-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 24px;
+    padding: 14px 20px;
+    text-align: center;
+    outline: none;
+  }
+
+  .answer-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(200,168,75,0.1); }
+  .answer-input:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .answer-input::-webkit-outer-spin-button,
+  .answer-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .answer-input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+  .submit-btn, .roll-btn {
+    border-radius: 10px;
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px 24px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .submit-btn {
+    background: var(--accent2);
+    border: none;
+    color: white;
+  }
+
+  .submit-btn:hover { background: #ff7a55; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(232,93,58,0.4); }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .roll-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+  }
+
+  .roll-btn:hover:not(:disabled) { background: rgba(200,168,75,0.1); box-shadow: 0 0 20px rgba(200,168,75,0.2); }
+  .roll-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .feedback {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    min-height: 52px;
+    transition: all 0.3s;
+  }
+
+  .feedback.correct { border-color: var(--correct); color: var(--correct); background: rgba(76,175,125,0.08); }
+  .feedback.wrong { border-color: var(--wrong); color: var(--wrong); background: rgba(232,93,58,0.08); }
+  .feedback.info { border-color: var(--accent); color: var(--accent); }
+
+  .sidebar { display: flex; flex-direction: column; gap: 14px; }
+
+  .score-card, .ai-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .score-card h3, .ai-card h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .score-name { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .score-num { font-family: 'Cinzel Decorative', serif; font-size: 26px; color: var(--accent); }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--surface);
+    border-radius: 3px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #ff9f43);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-fill.ai { background: linear-gradient(90deg, #e85d3a, #ff6b6b); }
+
+  .streak-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .streak-label { font-size: 13px; color: var(--muted); }
+  .streak-flames { font-size: 18px; letter-spacing: 2px; }
+
+  .round-info {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  .ai-result {
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    padding: 8px;
+    border-radius: 6px;
+  }
+
+  .ai-result.correct { color: var(--correct); }
+  .ai-result.wrong { color: var(--wrong); }
+
+  .menu-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    padding: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .menu-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .gameover-screen {
+    text-align: center;
+    padding: 40px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .gameover-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(32px, 8vw, 60px);
+  }
+
+  .gameover-title.win { color: var(--accent); text-shadow: 0 0 40px rgba(200,168,75,0.6); }
+  .gameover-title.lose { color: var(--wrong); text-shadow: 0 0 40px rgba(232,93,58,0.5); }
+
+  .final-scores {
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .final-score-block { text-align: center; }
+
+  .final-score-block .label {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .final-score-block .num {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 48px;
+    color: var(--accent);
+  }
+
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    font-size: 20px;
+    animation: floatUp 1.2s ease-out forwards;
+    z-index: 100;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+  }
+
+  .timer-row {
+    width: 100%;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .timer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .timer-header span:first-child {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  .timer-number {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 18px;
+    color: var(--accent);
+  }
+
+  .timer-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: var(--surface);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .timer-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #4caf7d, #c8a84b, #e85d3a);
+    border-radius: 3px;
+    transition: width 1s linear;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>⚔ MATH DICE ⚔</h1>
+    <p>The Dark Roll — Master the Integers</p>
+  </header>
+
+  <!-- SETUP -->
+  <div id="setupScreen" class="screen active">
+    <div class="setup-grid">
+      <div class="card">
+        <h3>Game Mode</h3>
+        <button class="option-btn selected" data-group="mode" data-val="practice">⚔ Practice Solo</button>
+        <button class="option-btn" data-group="mode" data-val="vs_ai">🤖 Challenge the AI</button>
+      </div>
+      <div class="card">
+        <h3>Difficulty (Operations)</h3>
+        <button class="option-btn selected" data-group="level" data-val="1">🗡 Level I — + and −</button>
+        <button class="option-btn" data-group="level" data-val="2">⚔ Level II — + − ×</button>
+        <button class="option-btn" data-group="level" data-val="3">💀 Level III — All four</button>
+      </div>
+    </div>
+    <div class="card" style="max-width:460px; align-self:center; width:100%;">
+      <h3>Score to Win</h3>
+      <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+        <button class="option-btn" data-group="score" data-val="10" style="flex:1;text-align:center;">10</button>
+        <button class="option-btn selected" data-group="score" data-val="20" style="flex:1;text-align:center;">20</button>
+        <button class="option-btn" data-group="score" data-val="40" style="flex:1;text-align:center;">40</button>
+        <button class="option-btn" data-group="score" data-val="custom" style="flex:1;text-align:center;">Custom</button>
+      </div>
+      <div id="customScoreRow" style="display:none;" class="score-input">
+        <button id="scoreDown">−</button>
+        <div class="score-val" id="scoreDisplay">20</div>
+        <button id="scoreUp">+</button>
+      </div>
+    </div>
+    <button class="start-btn" id="startBtn">⚔ Begin the Roll ⚔</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" class="screen">
+    <div class="game-layout">
+      <div class="game-main">
+        <div class="dice-arena">
+          <div class="dice-row" id="diceRow">
+            <div class="die op unknown" id="dieOp">?</div>
+            <div class="dice-group">
+              <div class="die orange unknown" id="dieSign1">?</div>
+              <div class="die orange unknown" id="dieNum1">?</div>
+            </div>
+            <div class="dice-group">
+              <div class="die blue unknown" id="dieSign2">?</div>
+              <div class="die blue unknown" id="dieNum2">?</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="question-box">
+          <div class="question-label">Your Challenge</div>
+          <div class="equation-display" id="equationDisplay">Roll the dice to begin</div>
+          <div id="timerRow" class="timer-row">
+            <div class="timer-header">
+              <span>⏱ TIME</span>
+              <span class="timer-number" id="timerNum">12</span>
+            </div>
+            <div class="timer-bar-bg">
+              <div class="timer-bar-fill" id="timerBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="answer-row">
+          <input class="answer-input" id="answerInput" type="number" placeholder="Your answer..." disabled />
+          <button class="submit-btn" id="submitBtn" disabled>Submit</button>
+          <button class="roll-btn" id="rollBtn">🎲 Shake &amp; Roll</button>
+        </div>
+        <div class="feedback" id="feedback">Click Shake &amp; Roll to begin your challenge!</div>
+      </div>
+
+      <div class="sidebar">
+        <div class="score-card">
+          <h3>Scoreboard</h3>
+          <div class="score-row">
+            <span class="score-name">YOU</span>
+            <span class="score-num" id="p1ScoreDisplay">0</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="p1Bar" style="width:0%"></div></div>
+          <div id="aiScoreSection">
+            <div class="score-row" style="margin-top:12px;">
+              <span class="score-name">AI</span>
+              <span class="score-num" id="aiScoreDisplay">0</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill ai" id="aiBar" style="width:0%"></div></div>
+          </div>
+          <div class="streak-display">
+            <span class="streak-label">YOUR STREAK</span>
+            <span class="streak-flames" id="streakFlames">—</span>
+          </div>
+          <div class="round-info" id="roundInfo">Round 1</div>
+        </div>
+
+        <div class="ai-card" id="aiCard">
+          <h3>AI Opponent</h3>
+          <div class="ai-result" id="aiResult">Waiting...</div>
+        </div>
+
+        <button class="menu-btn" id="menuBtn">↩ Back to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameoverScreen" class="screen">
+    <div class="gameover-screen">
+      <div class="gameover-title" id="gameoverTitle">YOU WIN</div>
+      <div class="final-scores" id="finalScores"></div>
+      <button class="start-btn" id="playAgainBtn" style="max-width:320px;">⚔ Play Again ⚔</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ STATE ============
+const state = {
+  mode: 'practice',
+  level: 1,
+  targetScore: 20,
+  p1Score: 0,
+  aiScore: 0,
+  p1Streak: 0,
+  aiStreak: 0,
+  bestStreak: 0,
+  round: 1,
+  phase: 'roll',
+  current: null,
+  rolling: false,
+  timerInterval: null,
+  timeLeft: 12,
+  questionStartTime: 0,
+};
+
+const QUESTION_TIME = 12;
+
+const rc = arr => arr[Math.floor(Math.random() * arr.length)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const displayNum = n => n < 0 ? `−${Math.abs(n)}` : `${n}`;
+
+// ============ DICE GENERATION ============
+function generateDice() {
+  const ops = state.level === 1 ? ['+', '−']
+            : state.level === 2 ? ['+', '−', '×']
+            : ['+', '−', '×', '÷'];
+  const op = rc(ops);
+  const sign1Val = Math.random() < 0.5 ? 1 : -1;
+  const sign2Val = Math.random() < 0.5 ? 1 : -1;
+  const sign1Char = sign1Val > 0 ? '+' : '−';
+  const sign2Char = sign2Val > 0 ? '+' : '−';
+
+  let num1, num2;
+  if (op === '÷') {
+    // Only pair numbers that divide evenly
+    const pairs = [];
+    for (let a = 1; a <= 12; a++) {
+      for (let b = 1; b <= 12; b++) {
+        if (a % b === 0) pairs.push([a, b]);
+      }
+    }
+    const [a, b] = rc(pairs);
+    num1 = a;
+    num2 = b;
+  } else {
+    num1 = Math.floor(Math.random() * 12) + 1;
+    num2 = Math.floor(Math.random() * 12) + 1;
+  }
+
+  const signed1 = sign1Val * num1;
+  const signed2 = sign2Val * num2;
+  let answer;
+  switch (op) {
+    case '+': answer = signed1 + signed2; break;
+    case '−': answer = signed1 - signed2; break;
+    case '×': answer = signed1 * signed2; break;
+    case '÷': answer = signed1 / signed2; break;
+  }
+
+  return {
+    op, sign1Char, sign2Char, num1, num2, signed1, signed2, answer,
+    eqString: `(${sign1Char}${num1}) ${op} (${sign2Char}${num2})`
+  };
+}
+
+// ============ SETUP SCREEN ============
+let customScore = 20;
+
+document.querySelectorAll('.option-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.dataset.group;
+    document.querySelectorAll(`[data-group="${group}"]`).forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    if (group === 'mode') state.mode = btn.dataset.val;
+    if (group === 'level') state.level = parseInt(btn.dataset.val);
+    if (group === 'score') {
+      if (btn.dataset.val === 'custom') {
+        document.getElementById('customScoreRow').style.display = 'flex';
+        state.targetScore = customScore;
+        document.getElementById('scoreDisplay').textContent = customScore;
+      } else {
+        document.getElementById('customScoreRow').style.display = 'none';
+        state.targetScore = parseInt(btn.dataset.val);
+      }
+    }
+  });
+});
+
+document.getElementById('scoreDown').addEventListener('click', () => {
+  if (customScore > 5) {
+    customScore--;
+    state.targetScore = customScore;
+    document.getElementById('scoreDisplay').textContent = customScore;
+  }
+});
+document.getElementById('scoreUp').addEventListener('click', () => {
+  if (customScore < 100) {
+    customScore++;
+    state.targetScore = customScore;
+    document.getElementById('scoreDisplay').textContent = customScore;
+  }
+});
+
+// ============ SCREENS ============
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============ FEEDBACK / SCORE / HELPERS ============
+function setFeedback(msg, type = '') {
+  const el = document.getElementById('feedback');
+  el.textContent = msg;
+  el.className = 'feedback' + (type ? ' ' + type : '');
+}
+
+function updateScoreboard() {
+  const t = state.targetScore;
+  document.getElementById('p1ScoreDisplay').textContent = state.p1Score;
+  document.getElementById('aiScoreDisplay').textContent = state.aiScore;
+  document.getElementById('p1Bar').style.width = Math.min(100, state.p1Score / t * 100) + '%';
+  document.getElementById('aiBar').style.width = Math.min(100, state.aiScore / t * 100) + '%';
+  document.getElementById('roundInfo').textContent = `Round ${state.round}  |  First to ${t}`;
+
+  const flames = state.p1Streak >= 5 ? '🔥🔥🔥' : state.p1Streak >= 3 ? '🔥🔥' : state.p1Streak >= 1 ? '🔥' : '—';
+  document.getElementById('streakFlames').textContent = `${flames} ×${state.p1Streak}`;
+
+  document.getElementById('aiCard').style.display = state.mode === 'vs_ai' ? 'block' : 'none';
+  document.getElementById('aiScoreSection').style.display = state.mode === 'vs_ai' ? 'block' : 'none';
+}
+
+function spawnParticle(x, y, emoji) {
+  const el = document.createElement('div');
+  el.className = 'particle';
+  el.textContent = emoji;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function burstParticles(correct) {
+  const emojis = correct ? ['⭐', '✨', '💫', '🔥', '🎯'] : ['💥', '❌', '💀'];
+  const btn = document.getElementById('submitBtn');
+  const rect = btn.getBoundingClientRect();
+  for (let i = 0; i < 8; i++) {
+    setTimeout(() => {
+      spawnParticle(
+        rect.left + Math.random() * rect.width,
+        rect.top + Math.random() * 30,
+        rc(emojis)
+      );
+    }, i * 70);
+  }
+}
+
+// ============ AUDIO ============
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTone(freq, type, dur, vol = 0.3) {
+  try {
+    const ac = getAudio();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    osc.start();
+    osc.stop(ac.currentTime + dur);
+  } catch(e) {}
+}
+const playCorrect = () => {
+  playTone(523, 'sine', 0.15, 0.3);
+  setTimeout(() => playTone(659, 'sine', 0.15, 0.3), 100);
+  setTimeout(() => playTone(784, 'sine', 0.25, 0.3), 200);
+};
+const playWrong = () => {
+  playTone(200, 'sawtooth', 0.3, 0.25);
+  setTimeout(() => playTone(150, 'sawtooth', 0.3, 0.2), 150);
+};
+const playRoll = () => {
+  for (let i = 0; i < 10; i++) {
+    setTimeout(() => playTone(Math.floor(Math.random() * 320) + 80, 'square', 0.05, 0.07), i * 70);
+  }
+};
+const playLand = () => playTone(180, 'sine', 0.12, 0.18);
+const playStreak = () => {
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.2, 0.35), i * 80));
+};
+
+// ============ TIMER ============
+function startTimer() {
+  if (state.mode !== 'vs_ai') return;
+  stopTimer();
+  state.timeLeft = QUESTION_TIME;
+  document.getElementById('timerRow').style.display = 'block';
+  document.getElementById('timerNum').textContent = QUESTION_TIME;
+  document.getElementById('timerNum').style.color = 'var(--accent)';
+  const bar = document.getElementById('timerBar');
+  bar.style.transition = 'none';
+  bar.style.width = '100%';
+
+  setTimeout(() => {
+    bar.style.transition = `width ${QUESTION_TIME}s linear`;
+    bar.style.width = '0%';
+  }, 30);
+
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    document.getElementById('timerNum').textContent = state.timeLeft;
+    if (state.timeLeft <= 3) document.getElementById('timerNum').style.color = 'var(--wrong)';
+    else if (state.timeLeft <= 6) document.getElementById('timerNum').style.color = 'var(--streak)';
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      timeUp();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(state.timerInterval);
+  document.getElementById('timerRow').style.display = 'none';
+}
+
+function timeUp() {
+  if (state.phase !== 'answer') return;
+  state.phase = 'wait';
+  stopTimer();
+  state.p1Streak = 0;
+  state.p1Score = Math.max(0, state.p1Score - 2);
+  setFeedback(`⏱ Time's up! Answer was ${displayNum(state.current.answer)}  −2 pts`, 'wrong');
+  playWrong();
+  burstParticles(false);
+  resolveAI();
+  updateScoreboard();
+  if (checkWin()) return;
+  endRound();
+}
+
+// ============ AI ============
+function resolveAI() {
+  if (state.mode !== 'vs_ai') return;
+  const accuracy = state.level === 1 ? 0.70 : state.level === 2 ? 0.75 : 0.80;
+  const aiRight = Math.random() < accuracy;
+  if (aiRight) {
+    state.aiStreak++;
+    state.aiScore += state.aiStreak;
+    document.getElementById('aiResult').textContent = `✓ Correct! +${state.aiStreak}`;
+    document.getElementById('aiResult').className = 'ai-result correct';
+  } else {
+    state.aiStreak = 0;
+    document.getElementById('aiResult').textContent = `✗ Missed!`;
+    document.getElementById('aiResult').className = 'ai-result wrong';
+  }
+}
+
+// ============ START ============
+document.getElementById('startBtn').addEventListener('click', () => {
+  state.p1Score = 0;
+  state.aiScore = 0;
+  state.p1Streak = 0;
+  state.aiStreak = 0;
+  state.bestStreak = 0;
+  state.round = 1;
+  state.phase = 'roll';
+  state.rolling = false;
+  state.current = null;
+
+  document.getElementById('equationDisplay').textContent = 'Roll the dice to begin';
+  document.getElementById('equationDisplay').classList.remove('shake');
+  document.getElementById('answerInput').value = '';
+  document.getElementById('answerInput').disabled = true;
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('rollBtn').disabled = false;
+  document.getElementById('aiResult').textContent = 'Waiting...';
+  resetDiceDisplay();
+  setFeedback('Click Shake & Roll to begin your challenge!', 'info');
+  updateScoreboard();
+  showScreen('gameScreen');
+});
+
+document.getElementById('menuBtn').addEventListener('click', () => { stopTimer(); showScreen('setupScreen'); });
+document.getElementById('playAgainBtn').addEventListener('click', () => { stopTimer(); showScreen('setupScreen'); });
+
+// ============ DICE DISPLAY ============
+function resetDiceDisplay() {
+  const ids = ['dieOp', 'dieSign1', 'dieNum1', 'dieSign2', 'dieNum2'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    el.textContent = '?';
+    el.classList.add('unknown');
+  });
+}
+
+function showDiceValues(dice) {
+  const set = (id, val, cls) => {
+    const el = document.getElementById(id);
+    el.textContent = val;
+    el.classList.remove('unknown');
+  };
+  set('dieOp', dice.op);
+  set('dieSign1', dice.sign1Char);
+  set('dieNum1', dice.num1);
+  set('dieSign2', dice.sign2Char);
+  set('dieNum2', dice.num2);
+}
+
+// ============ ROLL ============
+document.getElementById('rollBtn').addEventListener('click', async () => {
+  if (state.rolling || state.phase !== 'roll') return;
+  state.rolling = true;
+  state.phase = 'rolling';
+
+  const rollBtn = document.getElementById('rollBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const input = document.getElementById('answerInput');
+  const eq = document.getElementById('equationDisplay');
+  const row = document.getElementById('diceRow');
+
+  rollBtn.disabled = true;
+  submitBtn.disabled = true;
+  input.disabled = true;
+  eq.textContent = 'Shaking the dice...';
+  eq.classList.remove('shake');
+
+  // Pre-determine final values
+  state.current = generateDice();
+
+  playRoll();
+  row.classList.add('shaking');
+
+  // Rapidly cycle values (dice rattle)
+  const diceEls = [
+    document.getElementById('dieOp'),
+    document.getElementById('dieSign1'),
+    document.getElementById('dieNum1'),
+    document.getElementById('dieSign2'),
+    document.getElementById('dieNum2')
+  ];
+  diceEls.forEach(el => el.classList.remove('unknown'));
+
+  const cycleInterval = setInterval(() => {
+    diceEls[0].textContent = rc(['+', '−', '×', '÷']);
+    diceEls[1].textContent = rc(['+', '−']);
+    diceEls[2].textContent = Math.floor(Math.random() * 12) + 1;
+    diceEls[3].textContent = rc(['+', '−']);
+    diceEls[4].textContent = Math.floor(Math.random() * 12) + 1;
+  }, 55);
+
+  await sleep(650);
+  clearInterval(cycleInterval);
+
+  // Land on final values
+  showDiceValues(state.current);
+  row.classList.remove('shaking');
+  row.classList.add('landed');
+  setTimeout(() => row.classList.remove('landed'), 450);
+  playLand();
+
+  await sleep(200);
+
+  // Reveal equation
+  eq.textContent = `${state.current.eqString} = ?`;
+  rollBtn.disabled = true;
+  submitBtn.disabled = false;
+  input.disabled = false;
+  input.value = '';
+  input.focus();
+  setFeedback('Enter your answer', 'info');
+
+  state.phase = 'answer';
+  state.rolling = false;
+  state.questionStartTime = performance.now();
+
+  if (state.mode === 'vs_ai') startTimer();
+});
+
+// ============ SUBMIT ============
+function submitAnswer() {
+  if (state.phase !== 'answer') return;
+  const raw = document.getElementById('answerInput').value.trim();
+  if (raw === '') return;
+  const num = Number(raw);
+  if (!Number.isInteger(num)) {
+    setFeedback('Please enter a whole number!', 'wrong');
+    return;
+  }
+
+  stopTimer();
+  document.getElementById('answerInput').disabled = true;
+  document.getElementById('submitBtn').disabled = true;
+
+  const correct = num === state.current.answer;
+  const eq = document.getElementById('equationDisplay');
+
+  if (correct) {
+    state.p1Streak++;
+    if (state.p1Streak > state.bestStreak) state.bestStreak = state.p1Streak;
+
+    let pts;
+    if (state.mode === 'vs_ai') {
+      const elapsed = (performance.now() - state.questionStartTime) / 1000;
+      pts = elapsed <= 3 ? 3 : elapsed <= 6 ? 2 : 1;
+    } else {
+      pts = 1 + state.p1Streak;
+    }
+    state.p1Score += pts;
+
+    const streakMsg = state.p1Streak >= 3 ? ' 🔥 STREAK!' : '';
+    const speedMsg = state.mode === 'vs_ai' && pts === 3 ? ' ⚡ Fast!' : '';
+    setFeedback(`✓ Correct! +${pts} pt${pts > 1 ? 's' : ''}${streakMsg}${speedMsg}`, 'correct');
+    playCorrect();
+    if (state.p1Streak >= 3) playStreak();
+    burstParticles(true);
+  } else {
+    state.p1Streak = 0;
+    if (state.mode === 'vs_ai') {
+      state.p1Score = Math.max(0, state.p1Score - 2);
+      setFeedback(`✗ Wrong! Answer: ${displayNum(state.current.answer)}  −2 pts`, 'wrong');
+    } else {
+      setFeedback(`✗ Wrong! The answer was ${displayNum(state.current.answer)}`, 'wrong');
+    }
+    playWrong();
+    burstParticles(false);
+    eq.classList.add('shake');
+    setTimeout(() => eq.classList.remove('shake'), 500);
+  }
+
+  resolveAI();
+  updateScoreboard();
+  if (checkWin()) return;
+  endRound();
+}
+
+document.getElementById('submitBtn').addEventListener('click', submitAnswer);
+document.getElementById('answerInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitAnswer();
+});
+
+// ============ END ROUND / WIN ============
+function endRound() {
+  state.round++;
+  state.phase = 'wait';
+  setTimeout(() => {
+    if (state.phase !== 'wait') return;
+    state.phase = 'roll';
+    state.current = null;
+    const eq = document.getElementById('equationDisplay');
+    eq.textContent = 'Click Shake & Roll for the next problem';
+    resetDiceDisplay();
+    document.getElementById('submitBtn').disabled = true;
+    document.getElementById('answerInput').disabled = true;
+    document.getElementById('rollBtn').disabled = false;
+    setFeedback('Click Shake & Roll for the next problem', 'info');
+    updateScoreboard();
+  }, 1600);
+}
+
+function checkWin() {
+  if (state.p1Score >= state.targetScore) {
+    setTimeout(() => showGameOver(true), 900);
+    return true;
+  }
+  if (state.mode === 'vs_ai' && state.aiScore >= state.targetScore) {
+    setTimeout(() => showGameOver(false), 900);
+    return true;
+  }
+  return false;
+}
+
+// ============ GAME OVER ============
+function showGameOver(playerWon) {
+  stopTimer();
+  state.phase = 'over';
+  const title = document.getElementById('gameoverTitle');
+  if (playerWon) {
+    title.textContent = '⚔ VICTORY ⚔';
+    title.className = 'gameover-title win';
+    playStreak();
+    for (let i = 0; i < 30; i++) {
+      setTimeout(() => spawnParticle(
+        Math.floor(Math.random() * window.innerWidth),
+        Math.floor(Math.random() * 400),
+        rc(['⭐', '🔥', '✨', '💫', '🎯', '🏆'])
+      ), i * 60);
+    }
+  } else {
+    title.textContent = '💀 DEFEATED 💀';
+    title.className = 'gameover-title lose';
+    playWrong();
+  }
+
+  const scoresEl = document.getElementById('finalScores');
+  scoresEl.innerHTML = `
+    <div class="final-score-block">
+      <div class="label">Your Score</div>
+      <div class="num" style="color:var(--accent)">${state.p1Score}</div>
+    </div>
+    ${state.mode === 'vs_ai' ? `
+    <div class="final-score-block">
+      <div class="label">AI Score</div>
+      <div class="num" style="color:var(--wrong)">${state.aiScore}</div>
+    </div>` : ''}
+    <div class="final-score-block">
+      <div class="label">Best Streak</div>
+      <div class="num" style="color:var(--streak)">${state.bestStreak}</div>
+    </div>
+    <div class="final-score-block">
+      <div class="label">Rounds</div>
+      <div class="num" style="color:var(--muted)">${state.round - 1}</div>
+    </div>
+  `;
+
+  showScreen('gameoverScreen');
+}
+</script>
+</body>
+</html>

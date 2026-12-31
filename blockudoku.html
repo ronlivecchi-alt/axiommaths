@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom Arcade — Blockudoku</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .bcell {
+    width: 36px; height: 36px;
+    background: #0f172a; border: 3px solid #1e293b;
+    border-radius: 4px; cursor: pointer;
+    transition: background .12s, transform .08s;
+  }
+  .bcell.filled {
+    background: #a855f7; border-color: #d8b4fe;
+    box-shadow: inset 0 0 6px rgba(255,255,255,.3);
+  }
+  .bcell.preview-ok  { background: #22d3ee !important; opacity: .8; }
+  .bcell.preview-bad { background: #ef4444 !important; opacity: .55; }
+
+  .thick-r { margin-right: 3px; }
+  .thick-b { margin-bottom: 3px; }
+
+  /* Thicker dividers every 3 cells */
+  .thick-r { border-right: 3px solid #94a3b8 !important; }
+  .thick-b { border-bottom: 3px solid #94a3b8 !important; }
+  .thick-l { border-left: 3px solid #94a3b8 !important; }
+  .thick-t { border-top: 3px solid #94a3b8 !important; }
+
+  .shape-btn {
+    display: grid; gap: 2px; padding: 6px; border-radius: 8px;
+    background: #1e293b; border: 3px solid #334155; cursor: pointer;
+    transition: border-color .15s, transform .1s;
+  }
+  .shape-btn:hover { transform: translateY(-2px); }
+  .shape-btn.active { border-color: #c084fc; box-shadow: 0 0 0 2px rgba(168,85,247,.45); }
+
+  .shape-dot { width: 15px; height: 15px; border-radius: 3px; }
+  .shape-dot.on  { background: #c084fc; }
+  .shape-dot.off { background: transparent; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-4 select-none">
+
+<div class="w-full max-w-md space-y-4">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-purple-400">Axiom Blockudoku</h1>
+      <p class="text-xs text-slate-400">Bars 2–5 (horizontal &amp; vertical) • Clear rows, columns &amp; 3×3 boxes</p>
+    </div>
+    <a href="index.html" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-cyan-300 font-bold">Portal</a>
+  </div>
+
+  <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs">
+    <div>Score: <strong id="score" class="text-emerald-400 font-mono">0</strong></div>
+    <div>Best: <strong id="best" class="text-amber-300 font-mono">0</strong></div>
+    <button onclick="startBlockudoku()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1 rounded-lg">Restart</button>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex justify-center">
+    <div id="bboard" class="grid grid-cols-9 gap-[2px]"></div>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
+    <p class="text-[11px] text-slate-400 mb-2 text-center">Pick a shape, then click a grid cell to place its top-left corner</p>
+    <div id="tray" class="flex items-center justify-center gap-5 min-h-[86px] overflow-x-auto"></div>
+  </div>
+
+  <div id="gameover" class="hidden bg-rose-950/60 border border-rose-500/50 rounded-xl p-4 text-center space-y-2">
+    <h3 class="text-base font-bold text-rose-300">No moves left!</h3>
+    <p class="text-xs text-rose-200">Final score: <span id="final-score" class="font-mono font-bold"></span></p>
+    <button onclick="startBlockudoku()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-4 py-1.5 rounded-lg">Play Again</button>
+  </div>
+</div>
+
+<script>
+// Horizontal & vertical bars 1–5 + 2×2 + L-shapes + T-shape
+const SHAPES = [
+  // Single
+  [[0,0]],
+
+  // Horizontal bars (2–5)
+  [[0,0],[0,1]],
+  [[0,0],[0,1],[0,2]],
+  [[0,0],[0,1],[0,2],[0,3]],
+  [[0,0],[0,1],[0,2],[0,3],[0,4]],
+
+  // Vertical bars (2–5)
+  [[0,0],[1,0]],
+  [[0,0],[1,0],[2,0]],
+  [[0,0],[1,0],[2,0],[3,0]],
+  [[0,0],[1,0],[2,0],[3,0],[4,0]],
+
+  // Blocky shapes
+  [[0,0],[0,1],[1,0],[1,1]],
+  [[0,0],[1,0],[1,1]],
+  [[0,0],[0,1],[1,1]],
+  [[0,0],[1,0],[2,0],[2,1]],
+  [[0,0],[0,1],[0,2],[1,1]]
+];
+
+let grid = Array.from({length:9}, () => Array(9).fill(0));
+let tray = [];
+let selectedShapeIdx = null;
+let score = 0;
+let best = +(localStorage.getItem('axiom-blockudoku-best') || 0);
+
+function startBlockudoku() {
+  grid = Array.from({length:9}, () => Array(9).fill(0));
+  score = 0;
+  selectedShapeIdx = 0;
+  document.getElementById('gameover').classList.add('hidden');
+  document.getElementById('best').textContent = best;
+  refillTray();
+  renderAll();
+}
+
+function refillTray() {
+  tray = [0,1,2].map(() => SHAPES[Math.floor(Math.random() * SHAPES.length)]);
+  selectedShapeIdx = 0;
+}
+
+function renderAll() {
+  document.getElementById('score').textContent = score;
+  renderBoard();
+  renderTray();
+}
+
+function renderBoard() {
+  const root = document.getElementById('bboard');
+  root.innerHTML = '';
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const d = document.createElement('div');
+    d.className = `bcell ${grid[r][c] ? 'filled' : ''} ${(c+1)%3===0 && c<8 ? 'thick-r' : ''} ${(r+1)%3===0 && r<8 ? 'thick-b' : ''}`;
+    d.dataset.r = r; d.dataset.c = c;
+    d.onclick = () => placeAt(r, c);
+    d.onmouseenter = () => previewShape(r, c);
+    d.onmouseleave = clearPreview;
+    root.appendChild(d);
+  }
+}
+
+function previewShape(r0, c0) {
+  clearPreview();
+  if (selectedShapeIdx === null) return;
+  const shape = tray[selectedShapeIdx];
+  if (!shape) return;
+
+  const ok = canFit(shape, r0, c0);
+  shape.forEach(([dr, dc]) => {
+    const r = r0 + dr, c = c0 + dc;
+    if (r >= 0 && r < 9 && c >= 0 && c < 9) {
+      const el = document.querySelector(`#bboard .bcell[data-r="${r}"][data-c="${c}"]`);
+      if (el) el.classList.add(ok ? 'preview-ok' : 'preview-bad');
+    }
+  });
+}
+
+function clearPreview() {
+  document.querySelectorAll('#bboard .bcell').forEach(el => {
+    el.classList.remove('preview-ok', 'preview-bad');
+  });
+}
+
+function renderTray() {
+  const trayEl = document.getElementById('tray');
+  trayEl.innerHTML = '';
+  tray.forEach((shape, idx) => {
+    if (!shape) return;
+    const maxR = Math.max(...shape.map(p => p[0]));
+    const maxC = Math.max(...shape.map(p => p[1]));
+    const btn = document.createElement('button');
+    btn.className = `shape-btn ${selectedShapeIdx === idx ? 'active' : ''}`;
+    btn.style.gridTemplateColumns = `repeat(${maxC + 1}, 15px)`;
+    for (let r = 0; r <= maxR; r++) for (let c = 0; c <= maxC; c++) {
+      const on = shape.some(p => p[0] === r && p[1] === c);
+      const dot = document.createElement('div');
+      dot.className = `shape-dot ${on ? 'on' : 'off'}`;
+      btn.appendChild(dot);
+    }
+    btn.onclick = () => { selectedShapeIdx = idx; renderTray(); };
+    trayEl.appendChild(btn);
+  });
+}
+
+function canFit(shape, r0, c0) {
+  return shape.every(([dr, dc]) => {
+    const r = r0 + dr, c = c0 + dc;
+    return r >= 0 && r < 9 && c >= 0 && c < 9 && grid[r][c] === 0;
+  });
+}
+
+function placeAt(r, c) {
+  if (selectedShapeIdx === null) return;
+  const shape = tray[selectedShapeIdx];
+  if (!shape || !canFit(shape, r, c)) return;
+
+  shape.forEach(([dr, dc]) => { grid[r + dr][c + dc] = 1; });
+  score += shape.length;
+
+  const cleared = clearLines();
+  if (cleared > 0) score += cleared * 18;
+
+  tray[selectedShapeIdx] = null;
+  if (tray.every(s => !s)) refillTray();
+  else {
+    const nextIdx = tray.findIndex(s => s);
+    selectedShapeIdx = nextIdx >= 0 ? nextIdx : 0;
+  }
+
+  renderAll();
+  checkGameOver();
+}
+
+function clearLines() {
+  let clearedCount = 0;
+  for (let r = 0; r < 9; r++) {
+    if (grid[r].every(v => v === 1)) {
+      grid[r].fill(0);
+      clearedCount++;
+    }
+  }
+  for (let c = 0; c < 9; c++) {
+    if (grid.every(row => row[c] === 1)) {
+      for (let r = 0; r < 9; r++) grid[r][c] = 0;
+      clearedCount++;
+    }
+  }
+  for (let br = 0; br < 3; br++) for (let bc = 0; bc < 3; bc++) {
+    let full = true;
+    for (let r = br*3; r < br*3+3; r++) for (let c = bc*3; c < bc*3+3; c++) {
+      if (grid[r][c] === 0) full = false;
+    }
+    if (full) {
+      for (let r = br*3; r < br*3+3; r++) for (let c = bc*3; c < bc*3+3; c++) grid[r][c] = 0;
+      clearedCount++;
+    }
+  }
+  return clearedCount;
+}
+
+function checkGameOver() {
+  const anyMove = tray.some(shape => {
+    if (!shape) return false;
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      if (canFit(shape, r, c)) return true;
+    }
+    return false;
+  });
+  if (!anyMove) {
+    if (score > best) {
+      best = score;
+      localStorage.setItem('axiom-blockudoku-best', best);
+      document.getElementById('best').textContent = best;
+    }
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('gameover').classList.remove('hidden');
+  }
+}
+
+startBlockudoku();
+</script>
+</body>
+</html>

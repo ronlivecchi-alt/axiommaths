@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meteor Intercept — A Game of Line of Fire</title>
+<style>
+  :root {
+    --bg:#04060f; --panel:#0a1024; --panel-2:#0e1730;
+    --cyan:#22d3ee; --cyan-soft:#67e8f9; --amber:#fbbf24;
+    --red:#f87171; --green:#10b981; --text:#e2e8f0; --muted:#7c8db5; --border:#1b2747;
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    margin: 0; height: 100dvh; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 0%, #0b1530 0%, #04060f 60%);
+    color: var(--text); font-family:'Segoe UI', system-ui, sans-serif;
+    display: flex; justify-content: center; padding: 8px;
+    -webkit-user-select:none; user-select:none;
+  }
+  .game-shell {
+    width: 100%; max-width: 1150px; height: 100%; min-height: 0;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  /* ---------- HUD ---------- */
+  .hud {
+    flex: 0 0 auto;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px 14px;
+  }
+  .hud-item { display: flex; flex-direction: column; gap: 0; }
+  .hud-center { align-items: center; }
+  .hud-right { align-items: flex-end; }
+  .hud-label { font-size: 0.58rem; letter-spacing: 0.18em; color: var(--muted); font-weight: 700; }
+  .hud-value { font-family: ui-monospace, monospace; font-size: 1.05rem; font-weight: 700; color: var(--cyan-soft); }
+  #wave { color: var(--amber); }
+  .lives { display: flex; gap: 4px; }
+  .life {
+    width: 12px; height: 12px; border-radius: 3px;
+    background: var(--cyan); box-shadow: 0 0 8px rgba(34,211,238,0.6);
+    transition: all 0.25s;
+  }
+  .life.off { background: #1b2747; box-shadow: none; opacity: 0.5; }
+
+  /* ---------- MAIN LAYOUT ---------- */
+  .main-content {
+    flex: 1 1 auto; display: flex; gap: 12px; min-height: 0;
+  }
+
+  .canvas-area {
+    flex: 1 1 auto; position: relative; border-radius: 12px;
+    border: 1px solid var(--border); background: #04060f;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  #game { display: block; width: 100%; height: 100%; }
+
+  #messages {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    pointer-events: none; z-index: 5;
+  }
+  .msg {
+    font-weight: 800; font-size: 1rem; letter-spacing: 0.05em;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    animation: msgRise 1.4s ease-out forwards; white-space: nowrap;
+  }
+  @keyframes msgRise {
+    0%   { opacity: 0; transform: translateY(10px) scale(0.9); }
+    15%  { opacity: 1; transform: translateY(0) scale(1); }
+    70%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-18px) scale(1); }
+  }
+  #banner {
+    position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%);
+    font-size: 2rem; font-weight: 900; letter-spacing: 0.15em;
+    color: var(--amber); text-shadow: 0 0 24px rgba(251,191,36,0.8), 0 4px 10px rgba(0,0,0,0.8);
+    pointer-events: none; opacity: 0; z-index: 6; white-space: nowrap;
+  }
+  #banner.show { animation: bannerPop 1.3s ease-out forwards; }
+  @keyframes bannerPop {
+    0%   { opacity: 0; transform: translate(-50%,-50%) scale(0.6); }
+    20%  { opacity: 1; transform: translate(-50%,-50%) scale(1.12); }
+    35%  { transform: translate(-50%,-50%) scale(1); }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%,-50%) scale(1.05); }
+  }
+
+  /* ---------- SIDE PANEL ---------- */
+  .side-panel {
+    width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto;
+  }
+
+  .radar-box {
+    background: #050b14; border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .radar-title {
+    font-size: 0.7rem; color: var(--cyan); letter-spacing: 0.15em;
+    font-weight: 700; margin-bottom: 6px;
+  }
+  #radar {
+    background: #020408; border-radius: 50%; border: 2px solid rgba(34,211,238,0.3);
+    width: 200px; height: 200px; display: block; flex-shrink: 0;
+    box-shadow: inset 0 0 20px rgba(34,211,238,0.1);
+  }
+  
+  /* Radar Legend */
+  .radar-legend {
+    margin-top: 8px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 0 10px;
+  }
+  .legend-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.03);
+    opacity: 0.3; /* Hidden until revealed */
+    transition: opacity 0.3s, background 0.3s;
+  }
+  .legend-item.revealed {
+    opacity: 1;
+    background: rgba(251, 191, 36, 0.1);
+    border-left: 3px solid var(--amber);
+  }
+  .legend-label { color: var(--amber); font-weight: bold; }
+  .legend-value { color: var(--cyan-soft); }
+
+  .controls-box {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .expert-toggle {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.75rem; color: var(--amber); font-weight: bold;
+    cursor: pointer; margin-bottom: 2px;
+  }
+  .expert-toggle input { accent-color: var(--amber); cursor: pointer; }
+
+  .step-box {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px;
+    opacity: 0.4; pointer-events: none; transition: 0.3s;
+  }
+  .step-box.active { opacity: 1; pointer-events: auto; border-color: var(--cyan); }
+  .step-title { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.1em; font-weight: 700; margin-bottom: 4px; }
+  
+  .math-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; font-family: ui-monospace, monospace; font-size: 1.1rem; margin: 6px 0;
+  }
+  .math-input {
+    width: 60px; background: #000; color: var(--amber);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px; font-family: inherit; font-size: inherit; text-align: center;
+  }
+  .math-input:focus { outline: none; border-color: var(--cyan); }
+  
+  .math-input::-webkit-outer-spin-button,
+  .math-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .math-input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+  .btn {
+    width: 100%; padding: 8px; border: none; border-radius: 6px;
+    font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+  }
+  .btn.primary { background: var(--border); color: var(--text); }
+  .btn.primary:hover:not(:disabled) { background: #324779; }
+  .btn.primary:disabled { cursor: not-allowed; }
+  .btn.fire {
+    background: linear-gradient(135deg,#e11d48,#fb7185); color: #fff;
+    letter-spacing: 0.1em; font-size: 1rem; margin-top: 2px; padding: 10px;
+  }
+  .btn.fire:disabled { filter: grayscale(0.8) brightness(0.4); cursor: not-allowed; box-shadow: none; }
+  .btn.fire:not(:disabled) { box-shadow: 0 4px 15px rgba(225,29,72,0.4); }
+
+  /* ---------- OVERLAY ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(4,8,20,0.88);
+    backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
+    padding: 20px; z-index: 100; transition: opacity 0.25s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay-card {
+    max-width: 500px; max-height: 90dvh; overflow-y: auto; text-align: center;
+    background: rgba(10,16,36,0.94); border: 1px solid #24345c; border-radius: 14px;
+    padding: 22px; line-height: 1.5;
+  }
+  .overlay-card h2 { margin: 0 0 4px; font-size: 1.35rem; color: var(--cyan); letter-spacing: 0.06em; }
+  .ov-subtitle { margin: 0 0 12px; font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .ov-subtitle b { color: var(--amber); }
+  #ovText { color: var(--muted); font-size: 0.88rem; text-align: left; }
+  #ovText p { margin: 0 0 8px; }
+  #ovText ul { margin: 0 0 8px; padding-left: 20px; }
+  #ovText li { margin-bottom: 4px; }
+  #ovText b { color: var(--cyan-soft); }
+  .ov-note { color: var(--amber); font-size: 0.8rem; margin-top: 12px; }
+  #ovBtn {
+    margin-top: 14px; padding: 12px 28px; border: none; border-radius: 8px;
+    background: linear-gradient(135deg,#0891b2,#22d3ee); color: #041018;
+    font-weight: 900; letter-spacing: 0.1em; font-size: 0.92rem; cursor: pointer;
+    box-shadow: 0 0 24px rgba(34,211,238,0.4);
+  }
+  #ovBtn:hover { filter: brightness(1.1); }
+
+  @media (max-width: 900px) {
+    .main-content { flex-direction: column; }
+    .side-panel { width: 100%; flex-direction: row; overflow-x: auto; }
+    .radar-box { flex: 1; min-width: 250px; }
+    .controls-box { flex: 1; min-width: 250px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game-shell">
+  <div class="hud">
+    <div class="hud-item">
+      <span class="hud-label">SCORE</span>
+      <span class="hud-value" id="score">0</span>
+      <span class="hud-label" style="margin-top: 4px;">WAVE <span id="wave" style="color: var(--amber);">1</span></span>
+    </div>
+    <div class="hud-item hud-center">
+      <span class="hud-label" id="phase-label">RADAR</span>
+      <span class="hud-value" id="phase-timer">45s</span>
+    </div>
+    <div class="hud-item hud-right">
+      <span class="hud-label">SHIELDS</span>
+      <div class="lives" id="lives"></div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="canvas-area" id="canvasArea">
+      <canvas id="game" width="840" height="520"></canvas>
+      <div id="messages"></div>
+      <div id="banner"></div>
+    </div>
+
+    <div class="side-panel">
+      <div class="radar-box">
+        <div class="radar-title">📡 LONG-RANGE RADAR</div>
+        <canvas id="radar" width="200" height="200"></canvas>
+        
+        <div class="radar-legend" id="radar-legend">
+          <div class="legend-item" id="legend-1"><span class="legend-label">P₁</span> <span class="legend-value">( ? , ? )</span></div>
+          <div class="legend-item" id="legend-2"><span class="legend-label">P₂</span> <span class="legend-value">( ? , ? )</span></div>
+          <div class="legend-item" id="legend-3"><span class="legend-label">P₃</span> <span class="legend-value">( ? , ? )</span></div>
+        </div>
+      </div>
+
+      <div class="controls-box">
+        <label class="expert-toggle">
+          <input type="checkbox" id="expert-mode"> Expert Mode (Decimals)
+        </label>
+
+        <div class="step-box active" id="step-eq">
+          <div class="step-title">1. METEOR EQUATION</div>
+          <div class="math-row">
+            y = <input type="text" id="m-in" class="math-input" placeholder="m"> x + <input type="text" id="c-in" class="math-input" placeholder="c">
+          </div>
+          <button id="verify-eq" class="btn primary">VERIFY EQUATION</button>
+        </div>
+
+        <div class="step-box" id="step-perp">
+          <div class="step-title">2. PERPENDICULAR SLOPE</div>
+          <div class="math-row">
+            m<sub>⊥</sub> = <input type="text" id="m-perp-in" class="math-input" placeholder="m⊥">
+          </div>
+          <button id="verify-perp" class="btn primary">DRAW LASER PATH</button>
+        </div>
+
+        <div class="step-box" id="step-target">
+          <div class="step-title">3. INTERSECTION POINT</div>
+          <div class="math-row">
+            ( <input type="number" id="tx-in" class="math-input" placeholder="x" step="any"> , <input type="number" id="ty-in" class="math-input" placeholder="y" step="any"> )
+          </div>
+          <button id="verify-target" class="btn primary">LOCK TARGET</button>
+        </div>
+
+        <button id="fireBtn" class="btn fire" disabled>FIRE LASER</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <h2 id="ovTitle">🚀 METEOR INTERCEPT</h2>
+    <p class="ov-subtitle" id="ovSubtitle">A GAME OF <b>LINE OF FIRE</b></p>
+    <div id="ovText"></div>
+    <button id="ovBtn">START MISSION</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   DOM
+   ========================================================= */
+const canvas     = document.getElementById('game');
+const ctx        = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+const scoreEl    = document.getElementById('score');
+const waveEl     = document.getElementById('wave');
+const phaseLabel = document.getElementById('phase-label');
+const phaseTimer = document.getElementById('phase-timer');
+const livesEl    = document.getElementById('lives');
+const messagesEl = document.getElementById('messages');
+const bannerEl   = document.getElementById('banner');
+const overlay    = document.getElementById('overlay');
+const ovTitle    = document.getElementById('ovTitle');
+const ovText     = document.getElementById('ovText');
+const ovBtn      = document.getElementById('ovBtn');
+
+const stepEq     = document.getElementById('step-eq');
+const stepPerp   = document.getElementById('step-perp');
+const stepTarget = document.getElementById('step-target');
+const fireBtn = document.getElementById('fireBtn');
+const verifyEqBtn = document.getElementById('verify-eq');
+const verifyPerpBtn = document.getElementById('verify-perp');
+const verifyTargetBtn = document.getElementById('verify-target');
+const expertToggle = document.getElementById('expert-mode');
+
+const radarCanvas = document.getElementById('radar');
+const rc = radarCanvas.getContext('2d');
+
+/* =========================================================
+   HELPERS & MATH CONFIG
+   ========================================================= */
+const rand  = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const XMIN = -12, XMAX = 12, YMIN = 0, YMAX = 12;
+const PAD_L = 40, PAD_T = 20;
+const SCALE = 32.5;
+const GRID_BOTTOM = PAD_T + (YMAX - YMIN) * SCALE;
+const SHIP_Y = GRID_BOTTOM + 62;
+
+const sx = x => PAD_L + (x - XMIN) * SCALE;
+const sy = y => PAD_T + (YMAX - y) * SCALE;
+
+// Normal Mode: Whole integer math
+const validConfigs = [
+  { startX: 0, dx: 1, dy: -1 }, { startX: -2, dx: 1, dy: -1 }, { startX: -4, dx: 1, dy: -1 }, 
+  { startX: -6, dx: 1, dy: -1 }, { startX: -8, dx: 1, dy: -1 }, { startX: 2, dx: 1, dy: -1 }, 
+  { startX: 4, dx: 1, dy: -1 }, { startX: 6, dx: 1, dy: -1 }, { startX: 8, dx: 1, dy: -1 },
+  { startX: 0, dx: -1, dy: -1 }, { startX: 2, dx: -1, dy: -1 }, { startX: 4, dx: -1, dy: -1 }, 
+  { startX: 6, dx: -1, dy: -1 }, { startX: 8, dx: -1, dy: -1 }, { startX: -2, dx: -1, dy: -1 }, 
+  { startX: -4, dx: -1, dy: -1 }, { startX: -6, dx: -1, dy: -1 }, { startX: -8, dx: -1, dy: -1 },
+  { startX: -1, dx: 1, dy: -2 }, { startX: 4, dx: 1, dy: -2 }, { startX: 9, dx: 1, dy: -2 },
+  { startX: 1, dx: -1, dy: -2 }, { startX: -4, dx: -1, dy: -2 }, { startX: -9, dx: -1, dy: -2 },
+  { startX: 6, dx: 2, dy: -1 }, { startX: -4, dx: 2, dy: -1 }, { startX: 4, dx: -2, dy: -1 },
+  { startX: 6, dx: 1, dy: -3 }, { startX: -6, dx: -1, dy: -3 },
+];
+
+// Expert Mode: Decimal slopes and intersections
+const expertConfigs = [
+  { startX: 4, dx: 2, dy: 1 },   // m=0.5,  Ix=-4,   Iy=8,   c=10
+  { startX: 14, dx: 2, dy: 1 },  // m=0.5,  Ix=-2,   Iy=4,   c=5
+  { startX: -4, dx: 2, dy: -1 }, // m=-0.5, Ix=4,    Iy=8,   c=10
+  { startX: 1, dx: 2, dy: -1 },  // m=-0.5, Ix=5,    Iy=10,  c=12.5
+  { startX: 11, dx: 4, dy: 3 },  // m=0.75, Ix=-1.8, Iy=2.4, c=3.75
+  { startX: 9, dx: 4, dy: -3 },  // m=-0.75,Ix=9,    Iy=12,  c=18.75
+];
+
+/* =========================================================
+   AUDIO
+   ========================================================= */
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(freq, dur, type = 'sine', vol = 0.06, slideTo = null) {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0 + dur);
+}
+const sfxFire   = () => tone(880, 0.12, 'square', 0.04, 220);
+const sfxHit    = () => { tone(523, 0.10, 'triangle', 0.07); setTimeout(() => tone(784, 0.16, 'triangle', 0.07), 80); };
+const sfxMiss   = () => tone(160, 0.18, 'sawtooth', 0.04, 100);
+const sfxImpact = () => tone(90, 0.45, 'sawtooth', 0.09, 40);
+const sfxWave   = () => { tone(440, 0.12, 'sine', 0.06); setTimeout(()=>tone(660,0.12,'sine',0.06),120); setTimeout(()=>tone(880,0.22,'sine',0.06),240); };
+const sfxLock   = () => { tone(600, 0.08, 'square', 0.05); setTimeout(()=>tone(800, 0.12, 'square', 0.05), 80); };
+const sfxPing   = () => tone(1200, 0.1, 'sine', 0.05);
+
+/* =========================================================
+   GAME STATE
+   ========================================================= */
+const game = {
+  running: false,
+  phase: 'radar',
+  score: 0, wave: 1, hits: 0,
+  lives: 3, maxLives: 3,
+  meteor: null,
+  beams: [],
+  particles: [],
+  radarRipples: [],
+  shake: 0, flash: 0, flashColor: '#22d3ee',
+  radarTimer: 45,
+  radarSweep: 0,
+  targetLockout: 0
+};
+
+let highScore = parseInt(localStorage.getItem('meteor-high') || '0', 10) || 0;
+
+/* =========================================================
+   METEOR GENERATION
+   ========================================================= */
+function spawnMeteor() {
+  const isExpert = expertToggle.checked;
+  const pool = isExpert ? expertConfigs : validConfigs;
+  const cfg = pool[Math.floor(Math.random() * pool.length)];
+  
+  const m = cfg.dy / cfg.dx;
+  const c = 12 - m * cfg.startX;
+  
+  // Calculate exact intersection (Ix, Iy)
+  const denom = cfg.dx * cfg.dx + cfg.dy * cfg.dy;
+  const Ix = (cfg.dy * cfg.dy * cfg.startX - 12 * cfg.dx * cfg.dy) / denom;
+  const Iy = -(cfg.dx / cfg.dy) * Ix;
+  
+  // Calculate exactly 3 radar points before entering the screen
+  const radarPoints = [];
+  for (let k = 1; k <= 3; k++) {
+    const px = cfg.startX - k * cfg.dx;
+    const py = 12 - k * cfg.dy;
+    radarPoints.push({ x: px, y: py, revealed: false });
+  }
+  
+  game.meteor = {
+    m, c, Ix, Iy, startX: cfg.startX, startY: 12, dx: cfg.dx, dy: cfg.dy,
+    t: 0, speed: 0.033, // SLOWED DOWN: ~30 seconds to reach intersection
+    eqSolved: false, perpSolved: false, targetSolved: false, targetAnim: 0, perpAnim: 0,
+    radarPoints,
+    spin: rand(0, Math.PI*2)
+  };
+  
+  game.phase = 'radar';
+  game.radarTimer = 45;
+  game.radarSweep = 0;
+  game.targetLockout = 0;
+  game.radarRipples = [];
+  
+  // Reset UI
+  document.getElementById('m-in').value = '';
+  document.getElementById('c-in').value = '';
+  document.getElementById('m-perp-in').value = '';
+  document.getElementById('tx-in').value = '';
+  document.getElementById('ty-in').value = '';
+  
+  stepEq.classList.add('active');
+  stepPerp.classList.remove('active');
+  stepTarget.classList.remove('active');
+  
+  verifyEqBtn.textContent = 'VERIFY EQUATION';
+  verifyEqBtn.style.background = '';
+  verifyEqBtn.disabled = false;
+  
+  verifyPerpBtn.textContent = 'DRAW LASER PATH';
+  verifyPerpBtn.style.background = '';
+  verifyPerpBtn.disabled = false;
+  
+  verifyTargetBtn.textContent = 'LOCK TARGET';
+  verifyTargetBtn.style.background = '';
+  verifyTargetBtn.disabled = false;
+  
+  fireBtn.disabled = true;
+  phaseLabel.textContent = 'RADAR';
+  phaseLabel.style.color = 'var(--cyan)';
+  phaseTimer.textContent = '45s';
+  phaseTimer.style.color = 'var(--cyan-soft)';
+  
+  // Reset legend
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`legend-${i}`);
+    el.classList.remove('revealed');
+    el.querySelector('.legend-value').textContent = '( ? , ? )';
+  }
+  
+  drawRadar();
+}
+
+function revealLegend(index, x, y) {
+  const el = document.getElementById(`legend-${index}`);
+  el.classList.add('revealed');
+  el.querySelector('.legend-value').textContent = `( ${x} , ${y} )`;
+}
+
+/* =========================================================
+   RADAR DRAWING & LOGIC
+   ========================================================= */
+function drawRadar() {
+  const rw = radarCanvas.width, rh = radarCanvas.height;
+  const cx = rw / 2, cy = rh / 2;
+  const radius = rw / 2 - 10;
+  
+  rc.fillStyle = '#020408';
+  rc.fillRect(0, 0, rw, rh);
+  
+  // Draw grid rings
+  rc.strokeStyle = 'rgba(34, 211, 238, 0.15)';
+  rc.lineWidth = 1;
+  for (let r = 25; r <= radius; r += 25) {
+    rc.beginPath(); rc.arc(cx, cy, r, 0, Math.PI * 2); rc.stroke();
+  }
+  // Crosshairs
+  rc.beginPath(); rc.moveTo(cx, cy - radius); rc.lineTo(cx, cy + radius); rc.stroke();
+  rc.beginPath(); rc.moveTo(cx - radius, cy); rc.lineTo(cx + radius, cy); rc.stroke();
+
+  // Draw sweep line
+  rc.save();
+  rc.translate(cx, cy);
+  rc.rotate(game.radarSweep);
+  const grad = rc.createLinearGradient(0, 0, radius, 0);
+  grad.addColorStop(0, 'rgba(34, 211, 238, 0.8)');
+  grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+  rc.fillStyle = grad;
+  rc.beginPath();
+  rc.moveTo(0, 0);
+  rc.arc(0, 0, radius, -0.3, 0); // A trailing wedge
+  rc.lineTo(0, 0);
+  rc.fill();
+  
+  rc.strokeStyle = 'rgba(34, 211, 238, 1)';
+  rc.lineWidth = 2;
+  rc.beginPath(); rc.moveTo(0, 0); rc.lineTo(radius, 0); rc.stroke();
+  rc.restore();
+
+  // Draw ripples
+  game.radarRipples.forEach(r => {
+    rc.beginPath();
+    rc.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    rc.strokeStyle = `rgba(251, 191, 36, ${r.alpha})`;
+    rc.lineWidth = 2;
+    rc.stroke();
+  });
+
+  // Draw pings
+  if (game.meteor) {
+    game.meteor.radarPoints.forEach((pt, i) => {
+      if (!pt.revealed) return;
+      
+      // Map coordinates to radar screen
+      const rx = cx + (pt.x / 20) * (radius * 0.85);
+      const ry = cy - ((pt.y - 12) / 20) * (radius * 0.85);
+      
+      rc.beginPath();
+      rc.arc(rx, ry, 4, 0, Math.PI * 2);
+      rc.fillStyle = '#fbbf24';
+      rc.fill();
+      
+      // Draw P1, P2, P3 label next to dot
+      rc.fillStyle = '#fbbf24';
+      rc.font = 'bold 11px monospace';
+      rc.textAlign = 'left';
+      rc.fillText(`P${i+1}`, rx + 8, ry - 6);
+    });
+  }
+}
+
+function updateRadar(dt) {
+  if (game.phase !== 'radar') return;
+  
+  game.radarSweep += dt * 2; // Speed of sweep
+  if (game.radarSweep > Math.PI * 2) game.radarSweep -= Math.PI * 2;
+
+  // Check if sweep hit a point
+  if (game.meteor) {
+    game.meteor.radarPoints.forEach((pt, i) => {
+      if (pt.revealed) return;
+      
+      // Calculate angle of point relative to center
+      const rx = (pt.x / 20) * 0.85;
+      const ry = -((pt.y - 12) / 20) * 0.85;
+      let angle = Math.atan2(ry, rx);
+      if (angle < 0) angle += Math.PI * 2;
+      
+      // Did we cross it this frame?
+      const prevSweep = game.radarSweep - dt * 2;
+      if ((prevSweep < angle && game.radarSweep >= angle) || 
+          (game.radarSweep < prevSweep && (angle < game.radarSweep || angle >= prevSweep))) {
+        pt.revealed = true;
+        sfxPing();
+        
+        // Update legend
+        revealLegend(i+1, pt.x, pt.y);
+        
+        // Add ripple
+        const rw = radarCanvas.width;
+        game.radarRipples.push({
+          x: rw/2 + (pt.x/20)*(rw/2 - 10)*0.85,
+          y: rw/2 - ((pt.y-12)/20)*(rw/2 - 10)*0.85,
+          radius: 5, alpha: 1
+        });
+      }
+    });
+  }
+
+  // Update ripples
+  game.radarRipples.forEach(r => {
+    r.radius += 50 * dt;
+    r.alpha -= 1.5 * dt;
+  });
+  game.radarRipples = game.radarRipples.filter(r => r.alpha > 0);
+}
+
+/* =========================================================
+   UPDATE LOOP
+   ========================================================= */
+function update(dt) {
+  game.shake = Math.max(0, game.shake - dt);
+  game.flash = Math.max(0, game.flash - dt);
+  
+  updateRadar(dt);
+  
+  if (game.targetLockout > 0) {
+    game.targetLockout -= dt;
+    if (game.targetLockout <= 0) {
+      verifyTargetBtn.disabled = false;
+      verifyTargetBtn.textContent = 'LOCK TARGET';
+      verifyTargetBtn.style.background = '';
+    } else {
+      verifyTargetBtn.textContent = `RECHECK (${Math.ceil(game.targetLockout)}s)`;
+      verifyTargetBtn.style.background = '#e11d48';
+    }
+  }
+  
+  if (game.phase === 'radar') {
+    game.radarTimer -= dt;
+    phaseTimer.textContent = Math.max(0, Math.ceil(game.radarTimer)) + 's';
+    if (game.radarTimer <= 0) {
+      game.phase = 'target';
+      phaseLabel.textContent = 'INBOUND';
+      phaseLabel.style.color = 'var(--red)';
+      showBanner('METEOR INBOUND!');
+      sfxWave();
+    }
+  } else if (game.phase === 'target') {
+    const met = game.meteor;
+    if (met) {
+      met.t += met.speed * dt;
+      
+      if (met.perpSolved && met.perpAnim < 1) {
+        met.perpAnim += dt * 3;
+        if (met.perpAnim >= 1) met.perpAnim = 1;
+      }
+      if (met.targetSolved && met.targetAnim < 1) {
+        met.targetAnim += dt * 2;
+        if (met.targetAnim >= 1) met.targetAnim = 1;
+      }
+      
+      // pulse reticle if locked
+      if (met.targetSolved && met.t > 0.85 && met.t < 1.15) {
+        if (!fireBtn.classList.contains('ready')) {
+          fireBtn.classList.add('ready');
+          phaseTimer.textContent = 'FIRE!';
+          phaseTimer.style.color = 'var(--green)';
+        }
+      } else {
+        fireBtn.classList.remove('ready');
+        phaseTimer.textContent = '⚠️';
+        phaseTimer.style.color = 'var(--red)';
+      }
+      
+      if (met.t >= 1.5) {
+        impact(met);
+      }
+    }
+  }
+  
+  for (const b of game.beams) b.life -= dt;
+  game.beams = game.beams.filter(b => b.life > 0);
+
+  for (const p of game.particles) {
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.97; p.vy *= 0.97;
+    p.life -= dt;
+  }
+  game.particles = game.particles.filter(p => p.life > 0);
+}
+
+/* =========================================================
+   INTERACTIONS
+   ========================================================= */
+verifyEqBtn.addEventListener('click', () => {
+  if (!game.meteor || game.meteor.eqSolved) return;
+  const m = parseFloat(document.getElementById('m-in').value);
+  const c = parseFloat(document.getElementById('c-in').value);
+  
+  if (Math.abs(m - game.meteor.m) < 0.02 && Math.abs(c - game.meteor.c) < 0.02) {
+    game.meteor.eqSolved = true;
+    verifyEqBtn.textContent = '✅ CORRECT';
+    verifyEqBtn.style.background = '#10b981';
+    stepPerp.classList.add('active');
+    sfxLock();
+    
+    if (game.phase === 'radar') {
+      game.phase = 'target';
+      game.radarTimer = 0;
+      phaseLabel.textContent = 'INBOUND';
+      phaseLabel.style.color = 'var(--red)';
+      showBanner('METEOR SIGHTED');
+    }
+  } else {
+    showMessage('Incorrect equation! Check slope and intercept.', '#f87171');
+    sfxMiss();
+  }
+});
+
+verifyPerpBtn.addEventListener('click', () => {
+  if (!game.meteor || !game.meteor.eqSolved || game.meteor.perpSolved) return;
+  const mPerp = parseFloat(document.getElementById('m-perp-in').value);
+  const expectedPerp = -1 / game.meteor.m;
+  
+  if (Math.abs(mPerp - expectedPerp) < 0.02) {
+    game.meteor.perpSolved = true;
+    verifyPerpBtn.textContent = '✅ CORRECT';
+    verifyPerpBtn.style.background = '#10b981';
+    stepTarget.classList.add('active');
+    sfxLock();
+  } else {
+    showMessage('Incorrect perpendicular slope! (Hint: negative reciprocal)', '#f87171');
+    sfxMiss();
+  }
+});
+
+verifyTargetBtn.addEventListener('click', () => {
+  if (!game.meteor || !game.meteor.perpSolved || game.targetLockout > 0) return;
+  const tx = parseFloat(document.getElementById('tx-in').value);
+  const ty = parseFloat(document.getElementById('ty-in').value);
+  
+  if (Math.abs(tx - game.meteor.Ix) < 0.05 && Math.abs(ty - game.meteor.Iy) < 0.05) {
+    game.meteor.targetSolved = true;
+    verifyTargetBtn.textContent = '✅ LOCKED';
+    verifyTargetBtn.style.background = '#10b981';
+    verifyTargetBtn.disabled = true;
+    fireBtn.disabled = false;
+    sfxLock();
+  } else {
+    showMessage('Incorrect intercept! Deducting 10 pts.', '#f87171');
+    sfxMiss();
+    game.score = Math.max(0, game.score - 10);
+    updateHUD();
+    
+    // Anti-Brute-Force Lockout
+    game.targetLockout = 5.0;
+    verifyTargetBtn.disabled = true;
+    verifyTargetBtn.textContent = 'RECHECK (5s)';
+    verifyTargetBtn.style.background = '#e11d48';
+  }
+});
+
+fireBtn.addEventListener('click', () => {
+  if (!game.meteor || !game.meteor.targetSolved || game.phase !== 'target') return;
+  const met = game.meteor;
+  
+  // Must be in the reticle window
+  if (met.t < 0.85 || met.t > 1.15) {
+    showMessage('MISS! You fired too early/late!', '#f87171');
+    sfxMiss();
+    game.beams.push({ x1: 0, y1: 0, x2: met.Ix, y2: met.Iy, life: 0.8, max: 0.8, hit: false });
+    fireBtn.disabled = true;
+    return;
+  }
+  
+  // HIT!
+  met.dead = true;
+  game.beams.push({ x1: 0, y1: 0, x2: met.Ix, y2: met.Iy, life: 1, max: 1, hit: true });
+  sfxHit();
+  game.score += 100;
+  game.hits++;
+  game.flash = 0.3;
+  game.flashColor = '#22d3ee';
+  spawnBurst(sx(met.Ix), sy(met.Iy), 40, '#22d3ee');
+  fireBtn.disabled = true;
+  game.phase = 'firing';
+  
+  setTimeout(() => {
+    game.meteor = null;
+    if (game.hits % 3 === 0) {
+      game.wave++;
+      showBanner('WAVE ' + game.wave);
+    }
+    spawnMeteor();
+  }, 1500);
+});
+
+/* =========================================================
+   DAMAGE & PARTICLES
+   ========================================================= */
+function impact(met) {
+  if (met.dead) return;
+  met.dead = true;
+  spawnBurst(sx(met.Ix), sy(0), 40, '#f87171');
+  game.lives--;
+  game.shake = 0.45;
+  game.flash = 0.35;
+  game.flashColor = '#f87171';
+  showMessage('SHIELD IMPACT!', '#f87171');
+  sfxImpact();
+  updateHUD();
+  game.meteor = null;
+  
+  if (game.lives <= 0) {
+    gameOver();
+  } else {
+    setTimeout(spawnMeteor, 1500);
+  }
+}
+
+function spawnBurst(x, y, n, color) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = rand(20, 150);
+    game.particles.push({
+      x, y,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: rand(0.4, 0.9), max: 0.9, color, r: rand(1, 3)
+    });
+  }
+}
+
+function showMessage(text, color) {
+  const el = document.createElement('div');
+  el.className = 'msg';
+  el.textContent = text;
+  el.style.color = color;
+  messagesEl.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function showBanner(text) {
+  bannerEl.textContent = text;
+  bannerEl.classList.remove('show');
+  void bannerEl.offsetWidth;
+  bannerEl.classList.add('show');
+}
+
+function updateHUD() {
+  scoreEl.textContent = game.score;
+  waveEl.textContent = game.wave;
+  livesEl.innerHTML = '';
+  for (let i = 0; i < game.maxLives; i++) {
+    const s = document.createElement('span');
+    s.className = 'life' + (i < game.lives ? '' : ' off');
+    livesEl.appendChild(s);
+  }
+}
+
+/* =========================================================
+   RENDER LOOP
+   ========================================================= */
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#04060f';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  if (game.shake > 0) {
+    const s = game.shake * 14;
+    ctx.translate(rand(-s, s), rand(-s, s));
+  }
+
+  // Draw background stars
+  const t = performance.now() / 1000;
+  for (let i = 0; i < 50; i++) {
+    const x = (i * 137.5) % W;
+    const y = (i * 73.1) % H;
+    ctx.fillStyle = `rgba(200,220,255,${0.2 + 0.3 * Math.sin(t + i)})`;
+    ctx.beginPath(); ctx.arc(x, y, 1, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Draw grid
+  ctx.strokeStyle = 'rgba(120,170,255,0.1)';
+  ctx.lineWidth = 1;
+  for (let x = XMIN; x <= XMAX; x++) {
+    if (x === 0) continue; // Skip x=0 axis for now
+    ctx.beginPath(); ctx.moveTo(sx(x), sy(YMAX)); ctx.lineTo(sx(x), sy(YMIN)); ctx.stroke();
+  }
+  for (let y = YMIN; y <= YMAX; y++) {
+    if (y === 0) continue; // Skip y=0 axis for now
+    ctx.beginPath(); ctx.moveTo(sx(XMIN), sy(y)); ctx.lineTo(sx(XMAX), sy(y)); ctx.stroke();
+  }
+
+  // Draw prominent X and Y Axes
+  ctx.strokeStyle = 'rgba(120,170,255,0.4)';
+  ctx.lineWidth = 2;
+  // Y-axis (x=0)
+  ctx.beginPath(); ctx.moveTo(sx(0), sy(YMAX)); ctx.lineTo(sx(0), sy(0)); ctx.stroke();
+  // X-axis (y=0) - The shield line is drawn below
+  ctx.beginPath(); ctx.moveTo(sx(XMIN), sy(0)); ctx.lineTo(sx(XMAX), sy(0)); ctx.stroke();
+
+  // Draw axis numbers
+  ctx.fillStyle = 'rgba(120,170,255,0.6)';
+  ctx.font = '11px ui-monospace, monospace';
+  
+  // X-axis numbers (bottom of grid)
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let x = XMIN; x <= XMAX; x += 2) {
+    if (x === 0) continue;
+    ctx.fillText(x, sx(x), sy(0) + 8);
+  }
+
+  // Y-axis numbers (left of grid)
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let y = YMIN; y <= YMAX; y += 2) {
+    if (y === 0) continue;
+    ctx.fillText(y, sx(XMIN) - 10, sy(y));
+  }
+
+  // Draw ship & shield
+  ctx.strokeStyle = 'rgba(34,211,238,0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(sx(XMIN), sy(0)); ctx.lineTo(sx(XMAX), sy(0)); ctx.stroke();
+
+  ctx.fillStyle = '#0ea5e9';
+  ctx.beginPath();
+  ctx.moveTo(sx(0), SHIP_Y - 20); ctx.lineTo(sx(0) + 15, SHIP_Y + 10);
+  ctx.lineTo(sx(0), SHIP_Y); ctx.lineTo(sx(0) - 15, SHIP_Y + 10);
+  ctx.closePath(); ctx.fill();
+
+  const met = game.meteor;
+  if (met) {
+    // Draw meteor equation line if solved
+    if (met.eqSolved) {
+      ctx.beginPath();
+      ctx.moveTo(sx(XMIN), sy(met.m * XMIN + met.c));
+      ctx.lineTo(sx(XMAX), sy(met.m * XMAX + met.c));
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.6)';
+      ctx.setLineDash([8, 4]);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Draw perpendicular laser path if perp solved
+    if (met.perpSolved) {
+      const anim = met.perpAnim || 1;
+      const mPerp = -1 / met.m;
+      // FIXED: Draw towards the correct quadrant based on intersection X
+      const targetX = met.Ix > 0 ? XMAX : XMIN;
+      const endX = targetX * anim;
+      
+      ctx.beginPath();
+      ctx.moveTo(sx(0), sy(0));
+      ctx.lineTo(sx(endX), sy(mPerp * endX));
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Draw target reticle if target solved
+    if (met.targetSolved) {
+      const anim = met.targetAnim || 1;
+      
+      // Draw solid aim line up to intersection
+      ctx.beginPath();
+      ctx.moveTo(sx(0), sy(0));
+      ctx.lineTo(sx(met.Ix * anim), sy(met.Iy * anim));
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Draw reticle ring
+      if (anim >= 1) {
+        ctx.beginPath();
+        ctx.arc(sx(met.Ix), sy(met.Iy), 12, 0, Math.PI*2);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(sx(met.Ix) - 18, sy(met.Iy));
+        ctx.lineTo(sx(met.Ix) + 18, sy(met.Iy));
+        ctx.moveTo(sx(met.Ix), sy(met.Iy) - 18);
+        ctx.lineTo(sx(met.Ix), sy(met.Iy) + 18);
+        ctx.stroke();
+      }
+    }
+
+    // Draw meteor
+    if (game.phase === 'target' || game.phase === 'firing') {
+      const px = met.startX + (met.Ix - met.startX) * met.t;
+      const py = met.startY + (met.Iy - met.startY) * met.t;
+      
+      if (py >= 0 && py <= 12) {
+        const X = sx(px), Y = sy(py);
+        const R = (0.35 + 0.85 * met.t) * SCALE;
+        
+        // Trail
+        const tX = sx(met.startX), tY = sy(met.startY);
+        const grad = ctx.createLinearGradient(tX, tY, X, Y);
+        grad.addColorStop(0, 'rgba(251,146,60,0)');
+        grad.addColorStop(1, 'rgba(251,146,60,0.55)');
+        ctx.strokeStyle = grad; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(tX, tY); ctx.lineTo(X, Y); ctx.stroke();
+
+        // Glow
+        const g = ctx.createRadialGradient(X, Y, 0, X, Y, R * 2.4);
+        g.addColorStop(0, 'rgba(251,146,60,0.5)');
+        g.addColorStop(1, 'rgba(251,146,60,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, R * 2.4, 0, Math.PI * 2); ctx.fill();
+
+        // Rock
+        ctx.fillStyle = '#a16207';
+        ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  // Draw beams
+  for (const b of game.beams) {
+    const a = b.life / b.max;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = b.hit ? '#67e8f9' : '#f87171';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(sx(b.x1), sy(b.y1));
+    ctx.lineTo(sx(b.x2), sy(b.y2));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw particles
+  for (const p of game.particles) {
+    const a = clamp(p.life / p.max, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+
+  if (game.flash > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, game.flash * 2.2);
+    ctx.fillStyle = game.flashColor;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+  
+  // Draw radar
+  drawRadar();
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (game.running) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* =========================================================
+   FLOW
+   ========================================================= */
+function startGame() {
+  initAudio();
+  overlay.classList.add('hidden');
+  game.running = true;
+  game.score = 0; game.wave = 1; game.hits = 0;
+  game.lives = game.maxLives;
+  game.beams = []; game.particles = [];
+  game.shake = 0; game.flash = 0;
+  updateHUD();
+  spawnMeteor();
+}
+
+function gameOver() {
+  game.running = false;
+  ovTitle.textContent = '💥 SHIELDS DOWN';
+  ovText.innerHTML = `
+    <p>Final score: <b>${game.score}</b></p>
+    <p>Reached wave <b>${game.wave}</b> · Best score: <b>${highScore}</b></p>
+  `;
+  ovBtn.textContent = 'PLAY AGAIN';
+  ovBtn.onclick = startGame;
+  overlay.classList.remove('hidden');
+}
+
+function showStart() {
+  ovTitle.textContent = '🚀 METEOR INTERCEPT';
+  ovText.innerHTML = `
+    <p>Meteors fall along straight lines. Use the radar pings to find the meteor's equation <b>y = mx + c</b>!</p>
+    <ul>
+      <li><b>1.</b> Type the equation and click <b>VERIFY</b>.</li>
+      <li><b>2.</b> Enter the <b>perpendicular slope</b> to draw your laser path.</li>
+      <li><b>3.</b> Find where the lines cross, type the <b>(x, y)</b> target.</li>
+      <li><b>4.</b> Wait for the meteor to hit the reticle, then <b>FIRE</b>.</li>
+    </ul>
+    <p class="ov-note">If you guess the intersection wrong, you'll lose points and face a lockout penalty!</p>
+    <p style="margin-top: 10px; font-size: 0.8rem; color: #888;">Toggle <b>Expert Mode</b> in the side panel to play with decimal slopes and fractions!</p>
+  `;
+  ovBtn.textContent = 'START MISSION';
+  ovBtn.onclick = startGame;
+  overlay.classList.remove('hidden');
+}
+
+updateHUD();
+showStart();
+})();
+</script>
+</body>
+</html>
